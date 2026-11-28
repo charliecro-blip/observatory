@@ -226,7 +226,7 @@ function plan() {
 }
 function clash(w) { var a = +new Date(w.at || w.start), b = a + ((w.goal && w.goal.dur) || 30) * 60000; return BUSY.filter(function (e) { return +e.start < b && +e.end > a; })[0] || null; }
 function allWaves() { var p = plan(); if (!p) return []; var out = []; p.goals.forEach(function (pg) { out = out.concat(pg.windows); }); return out.sort(function (a, b) { return new Date(a.start) - new Date(b.start); }); }
-function findWave(id) { var p = plan(); if (!p) return null; var hit = null; p.goals.forEach(function (pg) { pg.windows.concat(pg.spans).forEach(function (w) { if (w.id === id) hit = w; }); }); return hit; }
+function findWave(id) { if (FOUND[id]) return FOUND[id]; var p = plan(); if (!p) return null; var hit = null; p.goals.forEach(function (pg) { pg.windows.concat(pg.spans).forEach(function (w) { if (w.id === id) hit = w; }); }); return hit; }
 
 // ---------- views ----------
 var TAB = 'today', NOW_OFF = 0, WEEK_GOAL = 'all', LONG = 0;
@@ -329,6 +329,7 @@ function today() {
   h += rareBanner();
   h += reflectCard();
   h += next ? heroCard(next) : '<div class="card">No standout waves in the next eight days. Open <strong>Now</strong> to see what the sky suits as it goes.</div>';
+  h += '<button class="btn soft wide" data-act="find">Find a time for something</button>';
   if (spanNow) h += '<button class="span" data-act="wave" data-id="' + spanNow.id + '">' + g(spanNow.planet) + '<span style="min-width:0"><span class="eyebrow">' + (+new Date(spanNow.start) <= now ? 'Running now' : 'Starting tomorrow') + '</span><br><strong>' + esc(spanRange(spanNow)) + '</strong> is a good stretch for ' + esc(goalName(spanNow.goal.mine)).toLowerCase() + '<br><span class="small muted">' + esc(word(spanNow.planet, spanNow.goal.mine)) + ' · ' + esc(spanNow.reason) + '</span></span></button>';
   var m = momentAt(new Date());
   h += '<button class="span" data-tab="now" style="background:var(--surface)"><span class="g" style="color:var(--warm)">' + (GL[m.head && m.head.planet] || '✦') + V + '</span><span><span class="eyebrow">The sky right now</span><br><strong>A time to ' + esc((word(m.head && m.head.planet) || 'pause').toLowerCase()) + '</strong>' + (m.head ? '<span class="muted"> · ' + esc(m.head.say) + '</span>' : '') + '<br><span class="small muted">Suits ' + m.ranked.slice(0, 2).map(function (r) { return esc(r.short.toLowerCase()); }).join(' and ') + '</span></span></button>';
@@ -399,7 +400,8 @@ function nowView() {
   var t = new Date(Date.now() + NOW_OFF * 60000), m = momentAt(t), mine = S.goals.map(function (x) { return x.want; });
   var max = Math.max(4, m.ranked[0] ? m.ranked[0].score : 4);
   var lbl = NOW_OFF === 0 ? 'Right now' : dayName(t) + ' at ' + tm(t);
-  var h = '<div class="between"><h1>' + (NOW_OFF === 0 ? 'The sky right now' : 'The sky ' + (dayName(t) === 'Today' ? 'at ' + tm(t) : dayName(t).toLowerCase() + ' at ' + tm(t))) + '</h1></div>';
+  var h = '<button class="btn soft wide" data-act="find">Find a time for something</button>';
+  h += '<div class="between"><h1>' + (NOW_OFF === 0 ? 'The sky right now' : 'The sky ' + (dayName(t) === 'Today' ? 'at ' + tm(t) : dayName(t).toLowerCase() + ' at ' + tm(t))) + '</h1></div>';
   h += '<div class="row" style="flex-wrap:wrap;gap:6px">' + [[0, 'Now'], [60, 'In an hour'], [180, 'In three hours'], [eveningOff(), 'This evening'], [morningOff(), 'Tomorrow morning']].map(function (c) { return '<button class="chip' + (NOW_OFF === c[0] ? ' on' : '') + '" data-act="now-off" data-v="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>';
   h += '<input type="range" id="now-range" min="0" max="1440" step="15" value="' + NOW_OFF + '" aria-label="Look ahead up to a day" style="width:100%;accent-color:var(--accent)">';
   var hp = m.head && m.head.planet;
@@ -587,6 +589,51 @@ function sendFeedback(kind, note, wid) {
     .then(function (r) { if (!r.ok) throw 0; FB_DRAFT = ''; closeSheet(); toast('Sent. Thank you.'); })
     .catch(function () { toast('That didn\u2019t send. Your note is still here; try again in a minute.'); });
 }
+// ---------- Find a time: what, how long, and when ----------
+var FIND = { want: null, minutes: null, when: null }, FOUND = {};
+function windows() {
+  var now = new Date(), lh = localHour(now), m0 = +now - lh * 3600e3, at = function (h) { return new Date(m0 + h * 3600e3); };
+  var w = [];
+  w.push(['next3', 'The next three hours', now, new Date(+now + 3 * 3600e3)]);
+  if (lh < 11.5) w.push(['morning', 'This morning', at(Math.max(S.wake, lh)), at(12)]);
+  if (lh < 16.5) w.push(['afternoon', 'This afternoon', at(Math.max(12, lh)), at(17)]);
+  if (lh < S.sleep - 0.75) w.push(['evening', 'This evening', at(Math.max(17, lh)), at(S.sleep)]);
+  w.push(['tomorrow', 'Tomorrow', at(24 + S.wake), at(24 + S.sleep)]);
+  w.push(['week', 'Any time this week', now, at(24 * 7 + S.sleep)]);
+  return w;
+}
+function findSheet() {
+  var mine = S.goals.map(function (x) { return x.want; }), others = Object.keys(P.GOALS).filter(function (k) { return mine.indexOf(k) < 0; });
+  if (!FIND.want) FIND.want = mine[0] || 'move';
+  var ws = windows(); if (!FIND.when || !ws.some(function (x) { return x[0] === FIND.when; })) FIND.when = ws[1] ? ws[1][0] : ws[0][0];
+  var mins = FIND.minutes || P.GOALS[FIND.want].dur;
+  var chip = function (act, v, label, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + v + '">' + label + '</button>'; };
+  sheet('<h2>Find a time</h2>' +
+    '<div class="field"><label for="find-want">For</label><select id="find-want">' + (mine.length ? '<optgroup label="Yours">' + S.goals.map(function (x) { return '<option value="' + x.want + '"' + (x.want === FIND.want ? ' selected' : '') + '>' + esc(goalName(x)) + '</option>'; }).join('') + '</optgroup>' : '') +
+      '<optgroup label="Something else">' + others.map(function (k) { return '<option value="' + k + '"' + (k === FIND.want ? ' selected' : '') + '>' + esc(P.GOALS[k].name) + '</option>'; }).join('') + '</optgroup></select></div>' +
+    '<div class="field"><label>How long</label><div class="row" style="flex-wrap:wrap;gap:6px">' + [20, 30, 45, 60, 90, 120].map(function (n) { return chip('find-min', n, n < 60 ? n + ' min' : (n / 60) + ' h', n === mins); }).join('') + '</div></div>' +
+    '<div class="field"><label>When</label><div class="row" style="flex-wrap:wrap;gap:6px">' + ws.map(function (x) { return chip('find-when', x[0], x[1], x[0] === FIND.when); }).join('') + '</div></div>' +
+    '<button class="btn wide" data-act="find-go">Find the best times</button>');
+}
+function findResults() {
+  var ws = windows(), win = ws.filter(function (x) { return x[0] === FIND.when; })[0], mins = FIND.minutes || P.GOALS[FIND.want].dur;
+  var r = P.findTime({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep, want: FIND.want, minutes: mins, from: win[2], to: win[3], busy: BUSY });
+  var mine = S.goals.filter(function (x) { return x.want === FIND.want; })[0] || { want: FIND.want, label: P.GOALS[FIND.want].name };
+  var goal = { want: FIND.want, mine: mine, dur: mins, lead: P.GOALS[FIND.want].lead };
+  FOUND = {};
+  var picks = r.picks.map(function (p) { var w = { id: 'find:' + FIND.want + ':' + (+p.start), kind: 'crossing', start: p.start, end: p.end, at: new Date(+p.start + 5 * 60000), planet: p.planet, why: p.why, warn: p.warn, reason: p.why[0] || '', tier: p.tier, goal: goal }; FOUND[w.id] = w; return w; });
+  var name = esc(goalName(mine)).toLowerCase(), span = win[1].toLowerCase();
+  var lead = !picks.length ? (r.note === 'busy' ? 'Your calendar is full ' + span + ', with no gap long enough.' : r.note === 'too-short' ? 'There isn\u2019t enough time left ' + span + '.' : 'That stretch falls outside your waking hours.')
+    : r.note === 'quiet' ? 'Nothing stands out ' + span + ', and ' + tm(picks[0].start) + ' is the best of it.' : picks.length === 1 ? 'The best time ' + span + '.' : 'The best times ' + span + '.';
+  sheet('<div class="eyebrow">' + esc(goalName(mine)) + ' \u00B7 ' + (mins < 60 ? mins + ' min' : (mins / 60) + ' h') + ' \u00B7 ' + esc(win[1]) + '</div><h2>' + lead + '</h2>' +
+    '<div class="list">' + picks.map(function (w, i) {
+      return '<div style="padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px"><div class="between"><span><span class="num" style="font-size:' + (i ? 22 : 30) + 'px">' + (FIND.when === 'week' || FIND.when === 'tomorrow' ? parts(w.start, { weekday: 'short' }) + ' ' : '') + tm(w.start) + '</span> <span class="small muted">to ' + tm(w.end) + '</span></span><span class="tier ' + w.tier + '">' + ({ strong: 'Strong', supportive: 'Supportive', open: 'Open' })[w.tier] + '</span></div>' +
+        '<div>' + (w.planet ? g(w.planet) + ' <strong>' + esc(word(w.planet, mine)) + '</strong> \u00B7 ' : '') + '<span class="muted">' + esc(w.why.slice(0, 3).join(', ') || 'nothing in particular') + (w.warn.length ? '; against it: ' + esc(w.warn.join(', ')) : '') + '</span></div>' +
+        '<div class="row" style="gap:6px"><button class="btn" data-act="cal" data-id="' + w.id + '">Put it on my calendar</button><button class="btn soft" data-act="remind" data-id="' + w.id + '">Remind me</button></div></div>';
+    }).join('') + '</div>' +
+    (r.skipped.busy ? '<p class="small muted">Times that would run into something on your calendar are left out.</p>' : '') +
+    '<button class="btn soft wide" data-act="find">Change the search</button>');
+}
 function goalSheet(i) {
   var gl = i == null ? { label: '', want: '', times: 3, per: 'week' } : S.goals[i];
   var opts = Object.keys(P.GOALS).map(function (k) { return '<option value="' + k + '"' + (gl.want === k ? ' selected' : '') + '>' + esc(P.GOALS[k].name) + '</option>'; }).join('');
@@ -699,6 +746,10 @@ document.addEventListener('click', function (ev) {
     case 'fb': FB_DRAFT = ''; fbSheet(el.getAttribute('data-kind'), id); break;
     case 'fb-kind': FB_DRAFT = (document.getElementById('fb-note') || {}).value || ''; fbSheet(el.getAttribute('data-kind'), id); break;
     case 'fb-send': { var k = el.getAttribute('data-kind'); if (!k) { toast('Pick what kind of note it is'); return; } FB_DRAFT = document.getElementById('fb-note').value.trim(); sendFeedback(k, FB_DRAFT, id); break; }
+    case 'find': findSheet(); break;
+    case 'find-min': FIND.minutes = +v; findSheet(); break;
+    case 'find-when': FIND.when = v; findSheet(); break;
+    case 'find-go': el.textContent = 'Looking\u2026'; el.disabled = true; setTimeout(findResults, 30); break;
     case 'reset': if (el.getAttribute('data-sure')) { S = blank(); save(); OB = { step: 0, text: '', guess: [], pick: null, times: 3, per: 'week' }; render(); } else { el.setAttribute('data-sure', '1'); el.textContent = 'Tap again to erase everything'; } break;
   }
 });
@@ -711,6 +762,7 @@ document.addEventListener('input', function (ev) {
 document.addEventListener('change', function (ev) {
   var t = ev.target;
   if (t.getAttribute('data-set')) { S[t.getAttribute('data-set')] = +t.value; save(); render(); }
+  if (t.id === 'find-want') { FIND.want = t.value; FIND.minutes = null; findSheet(); }
   if (t.id === 'glyphs') { S.glyphs = t.checked; save(); render(); }
   if (t.id === 'freeview') { S.freeView = t.checked; save(); render(); }
   if (t.id === 'you-city' && t.value !== '') { var c = CITIES[+t.value]; S.loc = { lat: c[1], lon: c[2], tz: c[3], city: c[0] }; SUN = null; save(); render(); }
