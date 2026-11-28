@@ -1617,6 +1617,72 @@ var StarswellPlan = (function () {
     return out;
   }
 
+  // ---- One scorer for any moment, shared by Now and the time finder ----------------------------
+  function nearness(a, t) { var dt = Math.abs(+a.at - +t) / 60000; return dt <= 15 ? 1 : dt <= 75 ? 1 - (dt - 15) / 60 : 0; }
+  function scoreAt(k, t, ctx, o, pre) {
+    pre = pre || {};
+    var G = GOALS[k], A = ACTS[G.act], P = A.planets || {}, why = [], warn = [], score = 0, lead = null, leadV = 0;
+    var pos = pre.pos || Sky.positions(t), moonSign = pre.moonSign || Sky.signOf(pos.Moon);
+    var asc = pre.asc || Sky.SIGNS[Math.floor(Sky.chartAngles(t, ctx.lat, ctx.lon).asc / 30)];
+    var hour = pre.hour !== undefined ? pre.hour : ctx.hours.filter(function (h) { return t >= h.start && t < h.end; })[0];
+    var isVoid = pre.isVoid !== undefined ? pre.isVoid : ctx.tl.voids.some(function (v) { return t >= v.start && t < v.end; });
+    ctx.angs.forEach(function (a) {
+      var n = nearness(a, t); if (!n || !P[a.planet]) return;
+      var v = P[a.planet] * ANGLE[a.kind].w * ((FIT[k] || {})[a.kind] || 1) * n; score += v;
+      why.push(a.planet + ' ' + ANGLE[a.kind].say); if (v > leadV) { leadV = v; lead = a.planet; }
+    });
+    if (hour && (A.hourRulers || []).indexOf(hour.planet) >= 0) { score += 1.2; why.push(hour.planet + ' hour'); if (!lead) lead = hour.planet; }
+    else if (hour && P[hour.planet]) { score += 0.8 * P[hour.planet]; why.push(hour.planet + ' hour'); if (!lead) lead = hour.planet; }
+    ctx.tl.perfections.forEach(function (p) {
+      if (!P[p.planet] || Math.abs(p.t - t) > 2 * 3600e3) return;
+      var fit = p.aspect === 'conjunction' ? 1 : SOFT[p.aspect] ? (A.aspects === 'effort' ? 0.6 : 1.5) : HARD[p.aspect] ? (A.aspects === 'effort' ? 1.4 : -1) : 0;
+      if (!fit) return; score += fit * P[p.planet];
+      (fit > 0 ? why : warn).push('Moon ' + ({ conjunction: 'conjunct', opposition: 'opposite' }[p.aspect] || p.aspect) + ' ' + p.planet);
+    });
+    if (A.signs && A.signs[moonSign]) { score += 0.8; why.push('Moon in ' + moonSign); }
+    if (A.signs && A.signs[asc]) { score += 1; why.push(asc + ' rising'); } else if (A.element && RB.weather.signElement[asc] === A.element) { score += 0.4; why.push(asc + ' rising'); }
+    if (isVoid) { if (A.voc === 'avoid') { score -= 2; warn.push('void Moon'); } else if (A.voc === 'favor') { score += 0.8; why.push('void Moon'); } }
+    if (WIND[k] && o.sleep != null && windDown(localHour(t, ctx.tz), o.sleep)) { score -= 2.5; warn.push('close to bedtime'); }
+    return { want: k, name: G.name, short: G.short, dfor: G.dfor, score: Math.round(score * 10) / 10, planet: lead, word: lead ? WORD[lead] : '', why: why, warn: warn };
+  }
+
+  // ---- Find me a time: an activity, how long, and a stretch of the day ------------------------
+  // "When this afternoon should I work out, for 45 minutes?" Candidate starts every 5 minutes. The start
+  // counts most (start on the wave and keep going), the rest of the session counts a little, and anything
+  // that overlaps the calendar, falls outside waking hours or runs into wind-down is left out with a reason.
+  function findTime(o) {
+    var want = o.want, mins = o.minutes || (GOALS[want] || {}).dur || 45, from = new Date(Math.max(+new Date(o.from), +o.now + 5 * 60000)), to = new Date(o.to);
+    var out = { want: want, minutes: mins, from: from, to: to, picks: [], skipped: { busy: 0, asleep: 0 } };
+    if (!GOALS[want] || +to - +from < mins * 60000) { out.note = 'too-short'; return out; }
+    var lat = o.lat, lon = o.lon, tz = o.tz, angs = [], hours = [], seen = {};
+    for (var d = new Date(+from - 80 * 60000); +d < +to + DAY; d = new Date(+localMidnightOf(new Date(+d + DAY), tz))) {
+      var sk = Sky.scan(lat, lon, tz, d);
+      sk.angles.forEach(function (a) { if (!ANGLE[a.kind]) return; var at = Sky.zodiacal(a.planet, a.kind, a.start, lat, lon) || a.start, key = a.planet + a.kind + Math.round(+at / 6e5); if (seen[key]) return; seen[key] = 1; angs.push({ planet: a.planet, kind: a.kind, at: at }); });
+      sk.hours.forEach(function (h) { if (!hours.some(function (x) { return +x.start === +h.start; })) hours.push(h); });
+      if (+d > +to) break;
+    }
+    var ctx = { angs: angs, hours: hours, tl: Sky.lunarTimeline(new Date(+from - 3 * 3600e3), new Date(+to + 3 * 3600e3), 15), lat: lat, lon: lon, tz: tz };
+    var wake = o.wake == null ? 6.5 : o.wake, sleep = o.sleep == null ? 22.5 : o.sleep, busy = (o.busy || []).map(function (b) { return { s: +new Date(b.start), e: +new Date(b.end), title: b.title }; });
+    var cands = [], step = (+to - +from > 12 * 3600e3 ? 15 : 5) * 60000, first = Math.ceil(+from / step) * step;
+    for (var t0 = first; t0 + mins * 60000 <= +to; t0 += step) {
+      var st = new Date(t0), en = t0 + mins * 60000;
+      if (!awake(localHour(st, tz), wake, sleep)) { out.skipped.asleep++; continue; }
+      if (busy.some(function (b) { return b.s < en && b.e > t0; })) { out.skipped.busy++; continue; }
+      var s0 = scoreAt(want, st, ctx, o), rest = 0, n = 0;
+      for (var u = t0 + 15 * 60000; u < en; u += 15 * 60000) { rest += scoreAt(want, new Date(u), ctx, o).score; n++; }
+      cands.push({ start: st, end: new Date(en), score: s0.score + (n ? 0.35 * rest / n : 0), at: s0, });
+    }
+    cands.sort(function (a, b) { return b.score - a.score; });
+    cands.forEach(function (c) { if (out.picks.length < 3 && out.picks.every(function (p) { return Math.abs(+p.start - +c.start) >= 40 * 60000; })) out.picks.push(c); });
+    out.picks = out.picks.map(function (c) {
+      var sc = Math.round(c.score * 10) / 10;
+      return { start: c.start, end: c.end, score: sc, tier: sc >= 4 ? 'strong' : sc >= 2 ? 'supportive' : 'open', planet: c.at.planet, word: c.at.word, why: c.at.why, warn: c.at.warn };
+    });
+    if (!out.picks.length) out.note = out.skipped.busy ? 'busy' : 'asleep';
+    else if (out.picks[0].tier === 'open') out.note = 'quiet';
+    return out;
+  }
+
   // ---- The sky right now: what is this moment good for? ----------------------------------------
   // Scores every intention for one moment, names the moment by its strongest planet, and says what comes next.
   function moment(o) {
@@ -1629,29 +1695,10 @@ var StarswellPlan = (function () {
     var tl = Sky.lunarTimeline(new Date(+t - 3 * 3600e3), new Date(+t + 3 * 3600e3), 30);
     var pos = Sky.positions(t), moonSign = Sky.signOf(pos.Moon), asc = Sky.SIGNS[Math.floor(Sky.chartAngles(t, lat, lon).asc / 30)];
     var isVoid = tl.voids.some(function (v) { return t >= v.start && t < v.end; });
-    var near = function (a) { var dt = Math.abs(+a.at - +t) / 60000; return dt <= 15 ? 1 : dt <= 75 ? 1 - (dt - 15) / 60 : 0; };
+    var ctx = { angs: angs, hours: sky.hours, tl: tl, lat: lat, lon: lon, tz: tz };
+    var near = function (a) { return nearness(a, t); };
     var keys = o.wants || Object.keys(GOALS);
-    var ranked = keys.map(function (k) {
-      var G = GOALS[k], A = ACTS[G.act], P = A.planets || {}, why = [], warn = [], score = 0, lead = null, leadV = 0;
-      angs.forEach(function (a) {
-        var n = near(a); if (!n || !P[a.planet]) return;
-        var v = P[a.planet] * ANGLE[a.kind].w * ((FIT[k] || {})[a.kind] || 1) * n; score += v;
-        why.push(a.planet + ' ' + ANGLE[a.kind].say); if (v > leadV) { leadV = v; lead = a.planet; }
-      });
-      if (hour && (A.hourRulers || []).indexOf(hour.planet) >= 0) { score += 1.2; why.push(hour.planet + ' hour'); if (!lead) lead = hour.planet; }
-      else if (hour && P[hour.planet]) { score += 0.8 * P[hour.planet]; why.push(hour.planet + ' hour'); if (!lead) lead = hour.planet; }
-      tl.perfections.forEach(function (p) {
-        if (!P[p.planet] || Math.abs(p.t - t) > 2 * 3600e3) return;
-        var fit = p.aspect === 'conjunction' ? 1 : SOFT[p.aspect] ? (A.aspects === 'effort' ? 0.6 : 1.5) : HARD[p.aspect] ? (A.aspects === 'effort' ? 1.4 : -1) : 0;
-        if (!fit) return; score += fit * P[p.planet];
-        (fit > 0 ? why : warn).push('Moon ' + ({ conjunction: 'conjunct', opposition: 'opposite' }[p.aspect] || p.aspect) + ' ' + p.planet);
-      });
-      if (A.signs && A.signs[moonSign]) { score += 0.8; why.push('Moon in ' + moonSign); }
-      if (A.signs && A.signs[asc]) { score += 1; why.push(asc + ' rising'); } else if (A.element && RB.weather.signElement[asc] === A.element) { score += 0.4; why.push(asc + ' rising'); }
-      if (isVoid) { if (A.voc === 'avoid') { score -= 2; warn.push('void Moon'); } else if (A.voc === 'favor') { score += 0.8; why.push('void Moon'); } }
-      if (WIND[k] && o.sleep != null && windDown(localHour(t, tz), o.sleep)) { score -= 2.5; warn.push('close to bedtime'); }
-      return { want: k, name: G.name, short: G.short, dfor: G.dfor, score: Math.round(score * 10) / 10, planet: lead, word: lead ? WORD[lead] : '', why: why, warn: warn };
-    }).sort(function (a, b) { return b.score - a.score; });
+    var ranked = keys.map(function (k) { return scoreAt(k, t, ctx, o, { pos: pos, moonSign: moonSign, asc: asc, isVoid: isVoid, hour: hour });     }).sort(function (a, b) { return b.score - a.score; });
     // Name the moment by its strongest planet on an angle; failing that, by the hour's ruler.
     var W = { Sun: 1, Moon: 1, Mercury: 0.9, Venus: 1, Mars: 1, Jupiter: 1, Saturn: 0.9, Uranus: 0.7, Neptune: 0.7, Pluto: 0.6 };
     var head = null, hv = 0;
@@ -1717,7 +1764,7 @@ var StarswellPlan = (function () {
       return { key: k, n: n };
     }).filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).map(function (x) { return x.key; });
   }
-  return { plan: plan, match: match, moment: moment, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
+  return { plan: plan, match: match, moment: moment, findTime: findTime, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
 })();
 
 
