@@ -584,7 +584,7 @@ function fbSheet(kind, wid) {
 var FB_DRAFT = '';
 function sendFeedback(kind, note, wid) {
   var body = { kind: kind, note: note, context: { view: TAB, surface: 'astrowaves' + (HOST ? '-phone' : '-web'), viewport: innerWidth + 'x' + innerHeight, build: 'astrowaves-2026-11-27', recommendationId: wid || '' } };
-  var url = /compass\.day$|localhost|127\.0\.0\.1/.test(location.hostname) || HOST ? '/api/feedback' : 'https://compass.day/api/feedback';
+  var url = HOST && HOST.base ? HOST.base + '/api/feedback' : /compass\.day$|localhost|127\.0\.0\.1/.test(location.hostname) || HOST ? '/api/feedback' : 'https://compass.day/api/feedback';
   fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     .then(function (r) { if (!r.ok) throw 0; FB_DRAFT = ''; closeSheet(); toast('Sent. Thank you.'); })
     .catch(function () { toast('That didn\u2019t send. Your note is still here; try again in a minute.'); });
