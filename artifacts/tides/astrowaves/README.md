@@ -126,7 +126,7 @@ The chosen activity runs through everything: the planner, multi-day waves, your-
 
 ## When the Moon meets a planet
 
-A lunar conjunction colors several hours plainly, so Week and Today show it to everyone, whatever they track: "The Moon meets Mars · 11:24 am, in Virgo. The few hours around it are strong for hard training, a long run, intimacy or fixing things." `moonMeetings()` takes conjunctions from the lunar timeline and uses a window of three hours either side. It suggests activities from the shared table that weigh the met planet at 0.8 or more, everyday doing only. The New Moon (the Moon meeting the Sun) leads with setting an intention. A planet with no activity in the table gets no suggestion, and meetings that fall entirely outside waking hours are left out.
+A lunar conjunction colors several hours plainly. When the Moon meets one of an activity's own planets (weight 0.8 or more), that is a wave for it, peaking at the exact meeting with an hour either side. Week and Today also show every meeting to everyone, whatever they track: "The Moon meets Mars · 11:24 am, in Virgo. The few hours around it are strong for hard training, a long run, intimacy or fixing things." `moonMeetings()` takes conjunctions from the lunar timeline and uses a window of three hours either side. It suggests activities from the shared table that weigh the met planet at 0.8 or more, everyday doing only. The New Moon (the Moon meeting the Sun) leads with setting an intention. A planet with no activity in the table gets no suggestion, and meetings that fall entirely outside waking hours are left out.
 
 ## Find a time
 

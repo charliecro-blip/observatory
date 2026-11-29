@@ -1462,6 +1462,18 @@ var StarswellPlan = (function () {
         var G = GOALS[g.want], perDay = 3, used = {}, picked = [], act = actFor(g.want, g.act || g.flavor);
         var cands = crossings(o, act, scans, tl, g.want).filter(function (c) { return c.score >= 3; });
         if (o.natal) cands = cands.concat(natalCrossings(o, g.want, o.natal, act).filter(function (c) { return c.score >= 3; }));
+        // The Moon meeting one of the activity's own planets is a wave in its own right: a plain, strong few hours
+        // of that flavor. Peak at the exact meeting, an hour either side, inside waking hours and outside wind-down.
+        (function () {
+          var AP = (ACTS[act] || {}).planets || {}, wk = o.wake == null ? 6.5 : o.wake, sl = o.sleep == null ? 22.5 : o.sleep;
+          tl.perfections.forEach(function (pf) {
+            if (pf.aspect !== 'conjunction' || (AP[pf.planet] || 0) < 0.8) return;
+            var t = new Date(pf.t), lh = localHour(t, tz);
+            if (+t < +o.now || !awake(lh, wk, sl) || (WIND[g.want] && windDown(lh, sl))) return;
+            cands.push({ start: new Date(+t - 60 * 60000), end: new Date(+t + 60 * 60000), at: t, score: 3.5 + 2 * AP[pf.planet], word: WORD[pf.planet], planet: pf.planet,
+              why: ['Moon meets ' + pf.planet], warn: [], kind: 'crossing' });
+          });
+        })();
         // Fall back to the best planetary hours when crossings are too few.
         var hrs = Engine.findTimes(ms, act, { limit: 999, min: 3 }).windows.map(function (w) {
           var hs = w.hours || [], bi = 0; hs.forEach(function (x, i) { if (x.score > hs[bi].score) bi = i; });
