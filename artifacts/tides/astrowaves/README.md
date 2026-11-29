@@ -90,6 +90,22 @@ Rules Astrowaves now shares with the main Compass app, so the two read the same 
 
 Still worth taking from Compass: the house layer of the activity table for natal tiers; the two-year rare-day notice (`RareMomentBanner`, about fourteen days a year); invitations that can be adjusted before you accept them (`GearChange`); conditional alternatives keyed to what the app can't know, like "if you're running empty" (`src/lib/alternatives.ts`); and the theme-aware planet palette (`src/lib/planetColors.ts`).
 
+## The iPhone app (`native/`)
+
+A Capacitor shell around the same web app, for TestFlight and later the App Store. `host.js` gives the app a native host: notifications are scheduled on the phone from a fresh plan whenever the app opens or the state changes, with the same gentle, saved and every-wave rules as Scriptable. Busy times come from the calendar once the person allows access, chosen waves become calendar events with an alert at the activity's lead time, and the record exports through the share sheet. State stays in the web view's storage. App id `day.compass.astrowaves`.
+
+```sh
+cd native
+npm ci
+python3 build-www.py      # www/ from web/app.html, static/waves/core.js and host.js
+npx cap sync ios          # copies www/ into the Xcode project
+open ios/App/App.xcodeproj   # on a Mac, to run it in the simulator
+```
+
+`.github/workflows/astrowaves-ios.yml` compiles it for the simulator on every pull request that touches Astrowaves. On main it archives, signs and uploads to TestFlight once the App Store Connect secrets are set (listed at the top of that file).
+
+Next for the native app: Home Screen and Lock Screen widgets (a WidgetKit extension reading the plan the app writes to a shared app group).
+
 ## Find a time
 
 "When this afternoon should I work out, for 45 minutes?" `findTime()` takes an activity, a length and a stretch of the day (the next three hours, this morning, afternoon or evening, tomorrow, or any time this week). It tries start times every 5 minutes (every 15 minutes for searches longer than half a day) and scores each with the same scorer as the sky right now (`scoreAt()`). The start counts most, and the rest of the session adds 0.35 × its average. Starts that run into the calendar or fall outside waking hours are skipped and counted. Up to three picks come back, at least 40 minutes apart, each marked strong, supportive or open. When nothing stands out it says so and names the best of a quiet stretch. "Find a time for something" sits on Today and on Now.

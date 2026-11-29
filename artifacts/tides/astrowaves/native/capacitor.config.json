@@ -1,0 +1,13 @@
+{
+  "appId": "day.compass.astrowaves",
+  "appName": "Astrowaves",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F3EEE4"
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "LocalNotifications": {}
+  }
+}

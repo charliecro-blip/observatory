@@ -1,0 +1,21 @@
+{
+  "name": "astrowaves-native",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The Astrowaves iPhone app: a Capacitor shell around the Astrowaves web app.",
+  "scripts": {
+    "www": "python3 build-www.py",
+    "sync": "python3 build-www.py && npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2",
+    "@capacitor/local-notifications": "8.3.1",
+    "@capacitor/share": "8.0.3",
+    "@ebarooni/capacitor-calendar": "8.10.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}
