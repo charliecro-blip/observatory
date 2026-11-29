@@ -22,7 +22,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.app { max-width: 460px; margin: 0 auto; min-height: 100%; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 96px; display: flex; flex-direction: column; gap: 14px; position: relative; }
+.app { max-width: 460px; margin: 0 auto; min-height: 100%; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px calc(128px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; position: relative; }
 .stars { position: absolute; left: 0; top: 0; width: 100%; height: 150px; pointer-events: none; display: none; }
 :root[data-phase="night"] .stars { display: block; }
 h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 600; text-wrap: balance; }
@@ -73,6 +73,8 @@ nav.tabs button { background: none; border: 0; color: var(--muted); font-size: 1
 nav.tabs button .g { font-size: 18px; }
 nav.tabs button.on { color: var(--ink); }
 .sheet-back { position: fixed; inset: 0; background: rgba(8, 14, 28, .45); z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
+.moonmeet { border-radius: 16px; padding: 10px 12px; background: var(--surface); display: flex; gap: 10px; align-items: flex-start; }
+.moonmeet .g { font-size: 20px; color: var(--warm); line-height: 1.2; }
 .sheet { background: var(--bg); width: 100%; max-width: 480px; max-height: 92%; overflow: auto; border-radius: 24px 24px 0 0; padding: 18px max(18px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
 .sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); align-self: center; }
 .receipt { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -331,6 +333,8 @@ function today() {
   h += reflectCard();
   h += next ? heroCard(next) : '<div class="card">No standout waves in the next eight days. Open <strong>Now</strong> to see what the sky suits as it goes.</div>';
   h += '<button class="btn soft wide" data-act="find">Find a time for something</button>';
+  var nextMeet = meetings().filter(function (m) { return +m.end > now && +m.start < now + 18 * 3600e3; })[0];
+  if (nextMeet) h += meetCard(nextMeet);
   if (spanNow) h += '<button class="span" data-act="wave" data-id="' + spanNow.id + '">' + g(spanNow.planet) + '<span style="min-width:0"><span class="eyebrow">' + (+new Date(spanNow.start) <= now ? 'Running now' : 'Starting tomorrow') + '</span><br><strong>' + esc(spanRange(spanNow)) + '</strong> is a good stretch for ' + esc(goalName(spanNow.goal.mine)).toLowerCase() + '<br><span class="small muted">' + esc(word(spanNow.planet, spanNow.goal.mine)) + ' · ' + esc(spanNow.reason) + '</span></span></button>';
   var m = momentAt(new Date());
   h += '<button class="span" data-tab="now" style="background:var(--surface)"><span class="g" style="color:var(--warm)">' + (GL[m.head && m.head.planet] || '✦') + V + '</span><span><span class="eyebrow">The sky right now</span><br><strong>A time to ' + esc((word(m.head && m.head.planet) || 'pause').toLowerCase()) + '</strong>' + (m.head ? '<span class="muted"> · ' + esc(m.head.say) + '</span>' : '') + '<br><span class="small muted">Suits ' + m.ranked.slice(0, 2).map(function (r) { return esc(r.short.toLowerCase()); }).join(' and ') + '</span></span></button>';
@@ -377,6 +381,31 @@ function computeRare() {
   } catch (e) { RARE = []; }
   RARE_BUSY = false;
   if (TAB === 'today' && !layer.innerHTML) render();
+}
+// The Moon meeting a planet: a few strong hours of one flavor, shown to everyone whatever they track.
+var MEET = null, MEET_AT = 0;
+function meetings() {
+  if (!S.loc) return [];
+  if (!MEET || Date.now() - MEET_AT > 30 * 60000) { MEET = P.moonMeetings({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz() }, P.HORIZON); MEET_AT = Date.now(); }
+  // Keep the ones whose six hours touch the waking day.
+  return MEET.filter(function (m) { for (var t = +m.start; t <= +m.end; t += 30 * 60000) { var h = localHour(new Date(t)); if (S.sleep > 24 ? (h >= S.wake || h < S.sleep - 24) : (h >= S.wake && h < S.sleep)) return true; } return false; });
+}
+// How each activity reads inside a sentence. Anything missing falls back to its table label.
+var PHRASE = { 'train-hard': 'hard training', 'endurance': 'a long run', 'intimacy': 'intimacy', 'repair': 'fixing things', 'host': 'having people over',
+  'negotiate': 'asking for more', 'strategize': 'planning', 'gentle-movement': 'yoga or a walk', 'creative-practice': 'making art', 'romantic-time': 'time with your partner',
+  'deep-study': 'deep study', 'first-draft': 'a first draft', 'edit-revise': 'editing', 'learn-skill': 'learning something new', 'set-intention': 'setting an intention',
+  'teach-present': 'teaching or presenting', 'release': 'grieving and letting go', 'deep-rest': 'rest', 'meditate': 'meditation or prayer', 'divination': 'reflection',
+  'retreat': 'solitude', 'deep-work': 'deep work', 'finish-polish': 'finishing things', 'budget': 'the budget', 'call-family': 'calling home', 'cook': 'cooking',
+  'garden': 'the garden', 'journal': 'journaling', 'beautify': 'making the place beautiful', 'first-date': 'a date', 'deepen-bond': 'time with someone close', 'network': 'meeting people',
+  'admin-errands': 'errands', 'organize': 'organizing', 'investigate': 'research', 'haircut': 'a haircut', 'big-purchase': 'a considered purchase', 'deep-clean': 'a deep clean' };
+function actList(acts) {
+  var labels = {}; (window.RULES ? RULES.acts : []).forEach(function (a) { labels[a.key] = a.label; });
+  var a = acts.map(function (k) { return PHRASE[k] || String(labels[k] || k).toLowerCase(); });
+  return a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a[0];
+}
+function meetCard(m) {
+  var title = m.newMoon ? 'New Moon' : 'The Moon meets ' + m.planet;
+  return '<div class="moonmeet">' + (S.glyphs ? '<span class="g">' + GL.Moon + V + (m.newMoon ? '' : GL[m.planet] + V) + '</span>' : '') + '<span style="min-width:0"><strong>' + title + '</strong> <span class="muted">\u00B7 ' + tm(m.at) + ', in ' + gs(m.sign) + esc(m.sign) + '</span><br><span class="small">The few hours around it are strong for ' + esc(actList(m.acts)) + '.</span></span></div>';
 }
 function spanRange(s) { var a = new Date(s.start), b = new Date(+new Date(s.end) - 3600e3); return s.days === 1 ? wd(a) : wd(a) + ' to ' + wd(b); }
 function itemRow(it, grouped) {
@@ -447,7 +476,8 @@ function week() {
       if (ws.length) rows += '<div class="list">' + ws.map(function (w) { return itemRow({ t: new Date(w.at || w.start), w: w }, true); }).join('') + '</div>';
     });
     if (inSpan && ymd(inSpan.start) === key) label = '<div class="small" style="color:var(--accent)">' + g(inSpan.planet) + ' ' + esc(spanRange(inSpan)) + ': a good stretch · ' + esc(inSpan.reason) + '</div>';
-    h += '<div class="day' + (inSpan ? ' inspan' : '') + '"><div class="between"><h3 style="font-size:17px">' + dayName(d) + '</h3><span class="small muted">' + parts(d, { month: 'short', day: 'numeric' }) + '</span></div>' + label + rows + '</div>';
+    var meets = meetings().filter(function (m) { return ymd(m.at) === key; }).map(meetCard).join('');
+    h += '<div class="day' + (inSpan ? ' inspan' : '') + '"><div class="between"><h3 style="font-size:17px">' + dayName(d) + '</h3><span class="small muted">' + parts(d, { month: 'short', day: 'numeric' }) + '</span></div>' + label + meets + rows + '</div>';
   }
   return h;
 }

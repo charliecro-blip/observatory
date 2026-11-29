@@ -124,6 +124,10 @@ The app says it back: "For you, quiet time is soft and open, so Neptune and the 
 
 The chosen activity runs through everything: the planner, multi-day waves, your-chart waves, the sky right now, the time finder, the phone's rare-day note and the native app's notifications.
 
+## When the Moon meets a planet
+
+A lunar conjunction colors several hours plainly, so Week and Today show it to everyone, whatever they track: "The Moon meets Mars · 11:24 am, in Virgo. The few hours around it are strong for hard training, a long run, intimacy or fixing things." `moonMeetings()` takes conjunctions from the lunar timeline and uses a window of three hours either side. It suggests activities from the shared table that weigh the met planet at 0.8 or more, everyday doing only. The New Moon (the Moon meeting the Sun) leads with setting an intention. A planet with no activity in the table gets no suggestion, and meetings that fall entirely outside waking hours are left out.
+
 ## Find a time
 
 "When this afternoon should I work out, for 45 minutes?" `findTime()` takes an activity, a length and a stretch of the day (the next three hours, this morning, afternoon or evening, tomorrow, or any time this week). It tries start times every 5 minutes (every 15 minutes for searches longer than half a day) and scores each with the same scorer as the sky right now (`scoreAt()`). The start counts most, and the rest of the session adds 0.35 × its average. Starts that run into the calendar or fall outside waking hours are skipped and counted. Up to three picks come back, at least 40 minutes apart, each marked strong, supportive or open. When nothing stands out it says so and names the best of a quiet stretch. "Find a time for something" sits on Today and on Now.
