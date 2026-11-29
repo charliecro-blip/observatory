@@ -35,7 +35,7 @@
     var P = window.StarswellPlan; if (!P || !S || !S.loc || !S.goals || !S.goals.length) return [];
     var tz = S.loc.tz, natal = S.plus && !S.freeView && S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null;
     var p = P.plan({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz, wake: S.wake, sleep: S.sleep, max: S.plus && !S.freeView ? 12 : 2, natal: natal,
-      goals: S.goals.map(function (g) { return { want: g.want, times: g.times, per: g.per, precision: g.precision }; }) });
+      goals: S.goals.map(function (g) { return { want: g.want, act: P.actFor(g.want, g.flavor), times: g.times, per: g.per, precision: g.precision }; }) });
     var saved = S.saved || [], mode = S.ping || 'gentle', out = [], words = S.words || {};
     p.goals.forEach(function (pg, i) {
       var mine = S.goals[i], label = mine.label || pg.name;
