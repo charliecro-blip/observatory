@@ -49,7 +49,7 @@ async function refreshBusy() {
 const clashOf = w => (ST.busy.find(b => b.s < +w.end && b.e > +w.start) || {}).t || '';
 
 function loadPlan(allowCompute) {
-  const goals = ST.goals.map(g => ({ want: g.want, times: g.times, per: g.per, precision: g.precision }));
+  const goals = ST.goals.map(g => ({ want: g.want, act: StarswellPlan.actFor(g.want, g.flavor), times: g.times, per: g.per, precision: g.precision }));
   const sig = JSON.stringify(goals) + SETTINGS.lat + SETTINGS.lon + SETTINGS.wake + SETTINGS.sleep;
   const c = readJSON(PLAN_FILE), fresh = c && c.sig === sig && Date.now() - c.made < 12 * 3600e3;
   if (c && (fresh || !allowCompute)) return revivePlan(c.plan);
@@ -175,7 +175,7 @@ function rareDays() {
   const list = [];
   ST.goals.forEach(g => {
     try {
-      const days = StarswellPlan.tides(o, g.want, 122), sorted = days.map(d => d.score).sort((a, b) => a - b);
+      const days = StarswellPlan.tides(o, g.want, 122, null, StarswellPlan.actFor(g.want, g.flavor)), sorted = days.map(d => d.score).sort((a, b) => a - b);
       [1, 2].forEach(i => {
         const d = days[i], rank = sorted.filter(x => x <= d.score).length / sorted.length, top = Math.max(1, Math.round((1 - rank) * 100 + 0.5));
         if (top <= 2 && d.score > 0 && d.score >= days[i - 1].score && d.score >= days[i + 1].score) list.push({ want: g.want, day: new Date(+d.start + 12 * 3600e3), top, why: d.why });
@@ -232,7 +232,7 @@ async function coastUI() {
 function webState() {
   const w = ST.web || {};
   return Object.assign({ look: 'sun', glyphs: true, words: {}, plus: true, freeView: false, birth: null }, w, {
-    v: 1, goals: ST.goals.map(g => ({ want: g.want, label: g.label, times: g.times || 3, per: g.per || 'week', precision: g.precision })),
+    v: 1, goals: ST.goals.map(g => ({ want: g.want, flavor: g.flavor || null, label: g.label, times: g.times || 3, per: g.per || 'week', precision: g.precision })),
     loc: ST.loc ? { lat: ST.loc.lat, lon: ST.loc.lon, tz: ST.loc.tz, city: ST.loc.city } : null,
     wake: SETTINGS.wake, sleep: SETTINGS.sleep, ping: ST.ping || 'gentle',
     done: ST.done.map(d => ({ want: d.want, label: d.label, at: new Date(d.at).toISOString(), how: d.how || (d.onWave ? 'caught' : 'other'), wave: d.wave || null, planet: d.planet || null, word: d.word || null })),
@@ -241,7 +241,7 @@ function webState() {
   });
 }
 function fromWeb(S) {
-  ST.goals = (S.goals || []).map(g => Object.assign({}, ST.goals.find(x => x.want === g.want) || {}, { want: g.want, label: g.label, times: g.times, per: g.per, precision: g.precision }));
+  ST.goals = (S.goals || []).map(g => Object.assign({}, ST.goals.find(x => x.want === g.want) || {}, { want: g.want, flavor: g.flavor || null, label: g.label, times: g.times, per: g.per, precision: g.precision }));
   if (S.loc && (!ST.loc || S.loc.lat !== ST.loc.lat || S.loc.lon !== ST.loc.lon)) { ST.loc = Object.assign({}, S.loc, { at: Date.now(), manual: true }); applyLocation(); }
   ST.wake = S.wake; ST.sleep = S.sleep; SETTINGS.wake = S.wake; SETTINGS.sleep = S.sleep;
   ST.ping = S.ping || 'gentle';

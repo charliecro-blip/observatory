@@ -1321,6 +1321,25 @@ var Starswell = (function () {
 var StarswellPlan = (function () {
   var DAY = 864e5, HORIZON = 8;
   // name: shown in lists. short: in notifications. dfor: "a good day for ___".
+  // What someone means by an intention. "Working out" can be fire, endurance or loosening up, and each one
+  // asks for different planets. Every option points at an activity already in the shared table (rules.json,
+  // which matches Compass's activityCorrespondences), so no new correspondences are invented here.
+  // The first option is the default, and matches the intention's own act.
+  var FLAVORS = {
+    move: [['fire', 'Hard and fiery', 'train-hard'], ['steady', 'Long and steady', 'endurance'], ['easy', 'Loose and easy', 'gentle-movement']],
+    meditate: [['soft', 'Soft and open', 'meditate'], ['still', 'Still and solitary', 'retreat'], ['feel', 'Feeling it through', 'journal'], ['release', 'Letting something go', 'release']],
+    partner: [['tender', 'Close and tender', 'romantic-time'], ['heat', 'Heat', 'intimacy']],
+    focus: [['heads-down', 'Heads-down work', 'deep-work'], ['learning', 'Learning', 'deep-study'], ['big-picture', 'Big-picture thinking', 'strategize']],
+    rest: [['soften', 'Sleep and soften', 'deep-rest'], ['alone', 'Alone and quiet', 'retreat']],
+    create: [['play', 'Free and playful', 'creative-practice'], ['finish', 'Finishing something', 'finish-polish']],
+    connect: [['home', 'Close to home', 'call-family'], ['new', 'Meeting people', 'network'], ['host', 'Having people over', 'host']]
+  };
+  function actFor(want, flavorOrAct) {
+    var G = GOALS[want]; if (!G) return null;
+    if (flavorOrAct && ACTS[flavorOrAct]) return flavorOrAct;
+    var f = (FLAVORS[want] || []).filter(function (x) { return x[0] === flavorOrAct; })[0];
+    return f && ACTS[f[2]] ? f[2] : G.act;
+  }
   var GOALS = {
     meditate:  { act: 'meditate',          name: 'Meditation / quiet time', short: 'Meditation', dfor: 'meditation', lead: 10, dur: 20 },
     move:      { act: 'train-hard',        name: 'Move / exercise',  short: 'Movement',   dfor: 'moving', lead: 45, dur: 60 },
@@ -1391,13 +1410,17 @@ var StarswellPlan = (function () {
     rest: { rise: 0.8, mc: 0.7, set: 1.0, ic: 1.35 }, journal: { rise: 1.0, mc: 0.8, set: 0.9, ic: 1.2 },
     cook: { rise: 0.9, mc: 0.8, set: 1.1, ic: 1.3 }
   };
+  function flavorOf(want, act) { var f = (FLAVORS[want] || []).filter(function (x) { return x[2] === act; })[0]; return f ? { key: f[0], feel: f[1] } : null; }
+  // What leads an activity, strongest first: for saying back "for you, quiet time is soft and open, so Neptune and the Moon lead".
+  function leadsOf(act) { var P = (ACTS[act] || {}).planets || {}; return Object.keys(P).sort(function (a, b) { return P[b] - P[a]; }).slice(0, 2); }
   function wantOf(act) { var k = Object.keys(GOALS).filter(function (x) { return GOALS[x].act === act; })[0]; return k; }
   var SOFT = { trine: 1, sextile: 1 }, HARD = { square: 1, opposition: 1 };
   var ACTS = {}; RULES.acts.forEach(function (x) { ACTS[x.key] = x; });
 
   // Crossings first: a planet the activity needs, crossing an angle, is the sharpest marker of a
   // short stretch of time. Lunar aspects, the planetary hour and the rising sign then rank them.
-  function crossings(o, act, scans, tl) {
+  function crossings(o, act, scans, tl, want) {
+    want = want || wantOf(act);
     var A = ACTS[act], P = A.planets || {}, out = [], seen = {}, wake = o.wake == null ? 6.5 : o.wake, sleep = o.sleep == null ? 22.5 : o.sleep;
     scans.forEach(function (sky) {
       sky.angles.forEach(function (an) {
@@ -1405,8 +1428,8 @@ var StarswellPlan = (function () {
         var t = Sky.zodiacal(an.planet, an.kind, an.start, o.lat, o.lon) || an.start, id = an.planet + an.kind + Math.round(+t / 6e5);
         if (seen[id] || +t < +o.now + 10 * 60000 || +t > +o.now + HORIZON * DAY) return; seen[id] = 1;
         var lh = localHour(t, o.tz); if (!awake(lh, wake, sleep - 0.25)) return;
-        if (WIND[wantOf(act)] && windDown(lh, sleep)) return;
-        var fit = (FIT[wantOf(act)] || {})[an.kind] || 1;
+        if (WIND[want] && windDown(lh, sleep)) return;
+        var fit = (FIT[want] || {})[an.kind] || 1;
         var why = [an.planet + ' ' + ANGLE[an.kind].say], score = P[an.planet] * ANGLE[an.kind].w * fit, warn = [];
         // Lunar aspects to the activity's planets within two hours.
         tl.perfections.forEach(function (p) {
@@ -1436,11 +1459,11 @@ var StarswellPlan = (function () {
     for (var k = 0; k < HORIZON; k += 2) scans.push(ms.scans[k / 2]);
     return {
       goals: goals.map(function (g) {
-        var G = GOALS[g.want], perDay = 3, used = {}, picked = [];
-        var cands = crossings(o, G.act, scans, tl).filter(function (c) { return c.score >= 3; });
-        if (o.natal) cands = cands.concat(natalCrossings(o, g.want, o.natal).filter(function (c) { return c.score >= 3; }));
+        var G = GOALS[g.want], perDay = 3, used = {}, picked = [], act = actFor(g.want, g.act || g.flavor);
+        var cands = crossings(o, act, scans, tl, g.want).filter(function (c) { return c.score >= 3; });
+        if (o.natal) cands = cands.concat(natalCrossings(o, g.want, o.natal, act).filter(function (c) { return c.score >= 3; }));
         // Fall back to the best planetary hours when crossings are too few.
-        var hrs = Engine.findTimes(ms, G.act, { limit: 999, min: 3 }).windows.map(function (w) {
+        var hrs = Engine.findTimes(ms, act, { limit: 999, min: 3 }).windows.map(function (w) {
           var hs = w.hours || [], bi = 0; hs.forEach(function (x, i) { if (x.score > hs[bi].score) bi = i; });
           var hr = ms.filter(function (m) { return hs[bi] && +m.h.start === +hs[bi].start; })[0];
           var why = w.why.map(function (r) { return r.replace(/^(an?|the) /, '').replace(/, which.*$/, ''); }).filter(function (r) { return !/window$|^(waxing|waning) Moon$/.test(r); });
@@ -1492,7 +1515,7 @@ var StarswellPlan = (function () {
           });
           alts.sort(function (a, b) { return a.start - b.start; });
         }
-        return { want: g.want, name: G.name, short: G.short, dfor: G.dfor, lead: G.lead, dur: G.dur, times: g.times, per: g.per, precision: prec, best: best, windows: out, alts: alts.slice(0, 2), spans: spans(tides(o, g.want, HORIZON, o.natal), null, null, g.want) };
+        return { want: g.want, name: G.name, short: G.short, dfor: G.dfor, lead: G.lead, dur: G.dur, times: g.times, per: g.per, precision: prec, best: best, windows: out, alts: alts.slice(0, 2), act: act, flavor: flavorOf(g.want, act), spans: spans(tides(o, g.want, HORIZON, o.natal, act), null, null, g.want, act) };
       })
     };
   }
@@ -1548,8 +1571,8 @@ var StarswellPlan = (function () {
   var SLOW = { Jupiter: 1, Saturn: 1, Uranus: 1, Neptune: 1, Pluto: 1 };
   var DAY_RULER = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
   function localMidnightOf(d, tz) { var y = Sky.localYMD(d, tz), u = Date.UTC(y.y, y.m - 1, y.d); return new Date(u - Sky.offsetMin(new Date(u + 12 * 3600e3), tz) * 60000); }
-  function tides(o, want, days, natal) {
-    var G = GOALS[want] || { act: want }, A = ACTS[G.act]; if (!A) return [];
+  function tides(o, want, days, natal, act) {
+    var G = GOALS[want] || { act: want }, A = ACTS[actFor(want, act) || G.act]; if (!A) return [];
     var P = A.planets || {}, out = [], m0 = localMidnightOf(o.now, o.tz);
     var tl = Sky.lunarTimeline(new Date(+m0 - DAY), new Date(+m0 + (days + 1) * DAY), 120);
     for (var k = 0; k < days; k++) {
@@ -1584,7 +1607,7 @@ var StarswellPlan = (function () {
   }
   // Runs of good days become one wave: "Thursday to Saturday". A single day stands alone only when it is clearly strong.
   function planetIn(r) { return (String(r).match(/\b(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b(?!.*\b(Sun|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b)/) || [])[1]; }
-  function spans(days, lo, hi, want) {
+  function spans(days, lo, hi, want, act) {
     // Judged against this intention's own range: the better third of days count, the top tenth stand alone.
     var sc = days.map(function (d) { return d.score; }).sort(function (a, b) { return a - b; }), sc0 = sc, q = function (f) { return sc.length ? sc[Math.min(sc.length - 1, Math.floor(f * sc.length))] : 0; };
     lo = lo == null ? Math.max(1.2, q(0.66)) : lo; hi = hi == null ? Math.max(lo + 0.8, q(0.9)) : hi;
@@ -1594,7 +1617,7 @@ var StarswellPlan = (function () {
         var tally = {}; run.forEach(function (d) { d.why.forEach(function (r, i) { tally[r] = (tally[r] || 0) + (3 - Math.min(i, 2)); }); });
         var why = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; }), pl = planetIn(why[0]) || 'Moon';
         // A run carried by the Moon's sign takes the word of the intention's own planet: Moon in Leo for moving is still Push.
-        var AP = want && GOALS[want] && (ACTS[GOALS[want].act] || {}).planets;
+        var AP = want && GOALS[want] && (ACTS[actFor(want, act)] || {}).planets;
         if (AP && (pl === 'Moon' || !AP[pl])) { var mainP = Object.keys(AP).sort(function (a, b) { return AP[b] - AP[a]; })[0]; if (mainP) pl = mainP; }
         var sc = run.reduce(function (n, d) { return n + d.score; }, 0) / run.length;
         var rank = sc0.filter(function (x) { return x <= Math.max.apply(null, run.map(function (d) { return d.score; })); }).length / Math.max(1, sc0.length);
@@ -1611,7 +1634,7 @@ var StarswellPlan = (function () {
   function nearness(a, t) { var dt = Math.abs(+a.at - +t) / 60000; return dt <= 15 ? 1 : dt <= 75 ? 1 - (dt - 15) / 60 : 0; }
   function scoreAt(k, t, ctx, o, pre) {
     pre = pre || {};
-    var G = GOALS[k], A = ACTS[G.act], P = A.planets || {}, why = [], warn = [], score = 0, lead = null, leadV = 0;
+    var G = GOALS[k], A = ACTS[actFor(k, (o.acts || {})[k])], P = A.planets || {}, why = [], warn = [], score = 0, lead = null, leadV = 0;
     var pos = pre.pos || Sky.positions(t), moonSign = pre.moonSign || Sky.signOf(pos.Moon);
     var asc = pre.asc || Sky.SIGNS[Math.floor(Sky.chartAngles(t, ctx.lat, ctx.lon).asc / 30)];
     var hour = pre.hour !== undefined ? pre.hour : ctx.hours.filter(function (h) { return t >= h.start && t < h.end; })[0];
@@ -1658,8 +1681,9 @@ var StarswellPlan = (function () {
       var st = new Date(t0), en = t0 + mins * 60000;
       if (!awake(localHour(st, tz), wake, sleep)) { out.skipped.asleep++; continue; }
       if (busy.some(function (b) { return b.s < en && b.e > t0; })) { out.skipped.busy++; continue; }
-      var s0 = scoreAt(want, st, ctx, o), rest = 0, n = 0;
-      for (var u = t0 + 15 * 60000; u < en; u += 15 * 60000) { rest += scoreAt(want, new Date(u), ctx, o).score; n++; }
+      var oo = o.act ? Object.assign({}, o, { acts: (function () { var m = Object.assign({}, o.acts || {}); m[want] = o.act; return m; })() }) : o;
+      var s0 = scoreAt(want, st, ctx, oo), rest = 0, n = 0;
+      for (var u = t0 + 15 * 60000; u < en; u += 15 * 60000) { rest += scoreAt(want, new Date(u), ctx, oo).score; n++; }
       cands.push({ start: st, end: new Date(en), score: s0.score + (n ? 0.35 * rest / n : 0), at: s0, });
     }
     cands.sort(function (a, b) { return b.score - a.score; });
@@ -1708,8 +1732,8 @@ var StarswellPlan = (function () {
   // ---- Your chart (Plus): when the degrees of your natal planets cross the angles where you are ----
   function natalPositions(utc) { return Sky.positions(new Date(utc)); }
   var natalCache = {};
-  function natalCrossings(o, want, natal) {
-    var G = GOALS[want], A = ACTS[G.act], P = A.planets || {}, out = [], wake = o.wake == null ? 6.5 : o.wake, sleep = o.sleep == null ? 22.5 : o.sleep;
+  function natalCrossings(o, want, natal, act) {
+    var G = GOALS[want], A = ACTS[actFor(want, act)], P = A.planets || {}, out = [], wake = o.wake == null ? 6.5 : o.wake, sleep = o.sleep == null ? 22.5 : o.sleep;
     var key = Math.floor(+o.now / 6e5) + ':' + o.lat + ':' + o.lon, ser = natalCache[key];
     if (!ser) { ser = []; for (var m = 0; m <= HORIZON * 144; m++) { var t = new Date(+o.now + m * 6e5), c = Sky.chartAngles(t, o.lat, o.lon); ser.push({ t: t, rise: c.asc, mc: c.mc, set: c.dsc, ic: c.ic }); } natalCache = {}; natalCache[key] = ser; }
     var d = function (x, L) { return (((x - L) % 360) + 540) % 360 - 180; };
@@ -1754,6 +1778,6 @@ var StarswellPlan = (function () {
       return { key: k, n: n };
     }).filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).map(function (x) { return x.key; });
   }
-  return { plan: plan, match: match, moment: moment, findTime: findTime, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
+  return { plan: plan, match: match, moment: moment, findTime: findTime, FLAVORS: FLAVORS, actFor: actFor, flavorOf: flavorOf, leadsOf: leadsOf, ACTS_PLANETS: function (a) { return (ACTS[a] || {}).planets || {}; }, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
 })();
 

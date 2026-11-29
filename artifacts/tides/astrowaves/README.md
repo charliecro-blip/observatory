@@ -106,6 +106,24 @@ open ios/App/App.xcodeproj   # on a Mac, to run it in the simulator
 
 Next for the native app: Home Screen and Lock Screen widgets (a WidgetKit extension reading the plan the app writes to a shared app group).
 
+## What it should feel like
+
+"Working out" means fire to one person, a long steady run to another and loosening up to a third, and each wants different planets. After someone names an intention, setup asks what they want it to feel like. Each answer points at an activity already in the shared table, so nothing new is invented (`FLAVORS` in `plan.js`):
+
+| Intention | Feels like | Activity | Leads |
+| --- | --- | --- | --- |
+| Move / exercise | Hard and fiery · Long and steady · Loose and easy | train-hard · endurance · gentle-movement | Mars, Sun · Mars, Saturn · Venus, Moon |
+| Meditation / quiet time | Soft and open · Still and solitary · Feeling it through · Letting something go | meditate · retreat · journal · release | Neptune, Moon · Saturn, Neptune · Moon, Mercury · Pluto, Moon |
+| Romance | Close and tender · Heat | romantic-time · intimacy | Venus, Moon · Venus, Mars |
+| Deep work | Heads-down work · Learning · Big-picture thinking | deep-work · deep-study · strategize | Saturn, Mercury · Mercury, Saturn · Saturn, Jupiter |
+| Downtime | Sleep and soften · Alone and quiet | deep-rest · retreat | Neptune, Moon · Saturn, Neptune |
+| Making art | Free and playful · Finishing something | creative-practice · finish-polish | Venus, Moon · Saturn, Venus |
+| Calling someone | Close to home · Meeting people · Having people over | call-family · network · host | Moon, Venus · Mercury, Venus · Jupiter, Venus |
+
+The app says it back: "For you, quiet time is soft and open, so Neptune and the Moon lead." It can be changed under You at any time. Once someone has caught eight waves for an intention, and another reading clearly fits the planets of those waves better, the almanac asks once whether to lean that way.
+
+The chosen activity runs through everything: the planner, multi-day waves, your-chart waves, the sky right now, the time finder, the phone's rare-day note and the native app's notifications.
+
 ## Find a time
 
 "When this afternoon should I work out, for 45 minutes?" `findTime()` takes an activity, a length and a stretch of the day (the next three hours, this morning, afternoon or evening, tomorrow, or any time this week). It tries start times every 5 minutes (every 15 minutes for searches longer than half a day) and scores each with the same scorer as the sky right now (`scoreAt()`). The start counts most, and the rest of the session adds 0.35 × its average. Starts that run into the calendar or fall outside waking hours are skipped and counted. Up to three picks come back, at least 40 minutes apart, each marked strong, supportive or open. When nothing stands out it says so and names the best of a quiet stretch. "Find a time for something" sits on Today and on Now.
