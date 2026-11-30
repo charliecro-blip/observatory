@@ -310,21 +310,43 @@ function heroCard(w, first) {
     '<div class="acts"><button class="btn" data-act="remind" data-id="' + w.id + '">Remind me</button><button class="btn ghost" data-act="wave" data-id="' + w.id + '">Why now?</button></div></div>';
 }
 
+// The day as a shoreline (canvas option C): the Sun's arc from sunrise to sunset with the Sun where it is now,
+// and each wave as a bump on the waterline, sized by strength and colored by what it is for, with its planet
+// and time underneath. A one-line key under the chart says what each mark means.
+var GOAL_COLORS = ['var(--warm)', 'var(--accent)', 'var(--sea)', 'var(--muted)'];
+function goalColor(want) { var i = S.goals.map(function (x) { return x.want; }).indexOf(want); return GOAL_COLORS[(i < 0 ? 3 : i) % GOAL_COLORS.length]; }
 function skyArc(waves) {
-  var W = 360, x = function (d) { var h = localHour(d); return 10 + (W - 20) * Math.max(0, Math.min(1, (h - S.wake) / (S.sleep - S.wake))); };
-  var st = sunTimes(), svg = '<svg viewBox="0 0 ' + W + ' 112" width="100%" role="img" aria-label="Your day from waking to winding down, with today’s waves" style="display:block;max-width:100%">';
-  svg += '<path d="M0 84 L' + W + ' 84" stroke="var(--line)" stroke-width="1" fill="none"/>';
-  if (st && st.rise && st.set) { var a = x(st.rise), b = x(st.set), mid = (a + b) / 2; svg += '<path d="M' + a + ' 84 Q ' + mid + ' -14 ' + b + ' 84" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 5"/>'; }
-  svg += '<path d="M0 92 C 30 88, 50 96, 80 92 S 130 88, 160 92 S 210 96, 240 92 S 290 88, 320 92 S 350 94, 360 92" fill="none" stroke="var(--sea)" stroke-width="1.2" opacity=".55"/>';
-  var nx = x(new Date()), lh = localHour(new Date());
-  if (lh >= S.wake && lh <= S.sleep) {
-    var ny = 84;
-    if (st && st.rise && st.set && Date.now() > +st.rise && Date.now() < +st.set) { var a2 = x(st.rise), b2 = x(st.set), tt = (nx - a2) / (b2 - a2); ny = (1 - tt) * (1 - tt) * 84 + 2 * (1 - tt) * tt * -14 + tt * tt * 84; }
-    svg += '<line x1="' + nx + '" y1="' + (ny + 9) + '" x2="' + nx + '" y2="84" stroke="var(--warm)" stroke-width="1" opacity=".5"/><circle cx="' + nx + '" cy="' + ny + '" r="6.5" fill="var(--warm)"/>';
+  var W = 360, SEA = 118, x = function (d) { var h = localHour(d); return 14 + (W - 28) * Math.max(0, Math.min(1, (h - S.wake) / (S.sleep - S.wake))); };
+  var st = sunTimes(), up = st && st.rise && st.set, svg = '<svg viewBox="0 8 ' + W + ' 188" width="100%" role="img" aria-label="Today as a shoreline: the Sun’s path and your waves" style="display:block;max-width:100%;overflow:visible">';
+  var a = 0, b = 0, peak = 18;
+  if (up) {
+    a = x(st.rise); b = x(st.set);
+    svg += '<path d="M' + a + ' ' + SEA + ' Q ' + ((a + b) / 2) + ' ' + peak + ' ' + b + ' ' + SEA + '" fill="none" stroke="var(--warm)" stroke-opacity=".6" stroke-width="1.6" stroke-dasharray="2 5"/>';
+    svg += '<text x="' + (a + 22) + '" y="' + (SEA - 8) + '" font-size="11" fill="var(--muted)">' + (S.glyphs ? GL.Sun + V + ' ' : '') + 'up ' + tm(st.rise) + '</text>';
+    svg += '<text x="' + (b - 22) + '" y="' + (SEA - 8) + '" font-size="11" fill="var(--muted)" text-anchor="end">down ' + tm(st.set) + '</text>';
   }
-  waves.forEach(function (w) { var xx = x(w.at || w.start), strong = w.tier === 'strong'; svg += '<line x1="' + xx + '" y1="70" x2="' + xx + '" y2="84" stroke="' + (strong ? 'var(--warm)' : 'var(--accent)') + '" stroke-width="1.2"/>' + (S.glyphs && GL[w.planet] ? '<text x="' + xx + '" y="64" text-anchor="middle" font-size="' + (strong ? 17 : 14) + '" fill="' + (strong ? 'var(--warm)' : 'var(--accent)') + '" class="g">' + GL[w.planet] + V + '</text>' : ''); });
-  svg += '<text x="0" y="110" font-size="11" fill="var(--muted)">' + hhmm(S.wake) + '</text><text x="' + W + '" y="110" font-size="11" fill="var(--muted)" text-anchor="end">' + hhmm(S.sleep % 24) + '</text></svg>';
-  return svg;
+  var now = new Date(), lh = localHour(now), nx = x(now);
+  if (up && +now > +st.rise && +now < +st.set) {
+    var t = (nx - a) / (b - a), ny = (1 - t) * (1 - t) * SEA + 2 * (1 - t) * t * peak + t * t * SEA;
+    svg += '<circle cx="' + nx + '" cy="' + ny.toFixed(1) + '" r="7" fill="var(--warm)"/>';
+  } else if (lh >= S.wake && lh <= S.sleep) {
+    svg += '<line x1="' + nx + '" y1="' + (SEA - 26) + '" x2="' + nx + '" y2="' + SEA + '" stroke="var(--ink)" stroke-dasharray="2 3" opacity=".45"/><text x="' + (nx + 4) + '" y="' + (SEA - 18) + '" font-size="10.5" fill="var(--muted)">now</text>';
+  }
+  svg += '<line x1="14" y1="' + SEA + '" x2="' + (W - 14) + '" y2="' + SEA + '" stroke="var(--accent)" stroke-width="1.4"/>';
+  var last = -99;
+  waves.slice().sort(function (p, q) { return new Date(p.at || p.start) - new Date(q.at || q.start); }).forEach(function (w) {
+    var px = x(w.at || w.start), h = w.tier === 'strong' ? 24 : 14, c = goalColor(w.goal.want), past = +new Date(w.end) < Date.now();
+    var room = px - last > 30; if (room) last = px;
+    var dy = room ? 0 : 28;
+    svg += '<path d="M' + (px - 17) + ' ' + SEA + ' C ' + (px - 8) + ' ' + SEA + ', ' + (px - 6) + ' ' + (SEA - h) + ', ' + px + ' ' + (SEA - h) + ' S ' + (px + 8) + ' ' + SEA + ', ' + (px + 17) + ' ' + SEA + '" fill="' + c + '" fill-opacity="' + (past ? .3 : .85) + '"/>';
+    svg += '<text x="' + px + '" y="' + (SEA + 19 + dy) + '" font-size="13" text-anchor="middle" fill="' + c + '" opacity="' + (past ? .5 : 1) + '">' + (S.glyphs && GL[w.planet] ? GL[w.planet] + V : '·') + '</text>';
+    svg += '<text x="' + px + '" y="' + (SEA + 33 + dy) + '" font-size="10.5" text-anchor="middle" fill="var(--muted)">' + hm(w.at || w.start) + '</text>';
+  });
+  svg += '<text x="14" y="190" font-size="11" fill="var(--muted)">' + hhmm(S.wake) + '</text><text x="' + (W - 14) + '" y="190" font-size="11" fill="var(--muted)" text-anchor="end">' + hhmm(S.sleep % 24) + '</text></svg>';
+  var key = '<div class="small muted" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:-4px">' +
+    S.goals.map(function (gl) { return '<span><span style="color:' + goalColor(gl.want) + '">▲</span> ' + esc(goalName(gl)) + '</span>'; }).join('') +
+    '<span>Taller is stronger</span>' + (up ? '<span><span style="color:var(--warm)">◌</span> The Sun’s path today</span>' : '') + '</div>';
+  return svg + key;
 }
 
 function progressLine() {
