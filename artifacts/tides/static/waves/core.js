@@ -1462,6 +1462,18 @@ var StarswellPlan = (function () {
         var G = GOALS[g.want], perDay = 3, used = {}, picked = [], act = actFor(g.want, g.act || g.flavor);
         var cands = crossings(o, act, scans, tl, g.want).filter(function (c) { return c.score >= 3; });
         if (o.natal) cands = cands.concat(natalCrossings(o, g.want, o.natal, act).filter(function (c) { return c.score >= 3; }));
+        // The Moon meeting one of the activity's own planets is a wave in its own right: a plain, strong few hours
+        // of that flavor. Peak at the exact meeting, an hour either side, inside waking hours and outside wind-down.
+        (function () {
+          var AP = (ACTS[act] || {}).planets || {}, wk = o.wake == null ? 6.5 : o.wake, sl = o.sleep == null ? 22.5 : o.sleep;
+          tl.perfections.forEach(function (pf) {
+            if (pf.aspect !== 'conjunction' || (AP[pf.planet] || 0) < 0.8) return;
+            var t = new Date(pf.t), lh = localHour(t, tz);
+            if (+t < +o.now || !awake(lh, wk, sl) || (WIND[g.want] && windDown(lh, sl))) return;
+            cands.push({ start: new Date(+t - 60 * 60000), end: new Date(+t + 60 * 60000), at: t, score: 3.5 + 2 * AP[pf.planet], word: WORD[pf.planet], planet: pf.planet,
+              why: ['Moon meets ' + pf.planet], warn: [], kind: 'crossing' });
+          });
+        })();
         // Fall back to the best planetary hours when crossings are too few.
         var hrs = Engine.findTimes(ms, act, { limit: 999, min: 3 }).windows.map(function (w) {
           var hs = w.hours || [], bi = 0; hs.forEach(function (x, i) { if (x.score > hs[bi].score) bi = i; });
@@ -1697,6 +1709,29 @@ var StarswellPlan = (function () {
     return out;
   }
 
+  // ---- The Moon meets a planet: the strongest few hours of a given flavor ------------------------
+  // A lunar conjunction colors several hours plainly, so it is shown to everyone, whatever they track.
+  // The window runs three hours either side of the exact meeting. Activities come from the shared table:
+  // those that weigh the met planet at 0.8 or more, strongest first, everyday doing only (no inceptions).
+  function moonMeetings(o, days) {
+    var from = new Date(+o.now - 3 * 3600e3), to = new Date(+o.now + (days || HORIZON) * DAY);
+    var tl = Sky.lunarTimeline(from, to, 30), out = [];
+    tl.perfections.forEach(function (p) {
+      if (p.aspect !== 'conjunction') return;
+      var t = new Date(p.t), end = new Date(+t + 3 * 3600e3); if (+end < +o.now) return;
+      var acts = RULES.acts.filter(function (a) {
+        var mode = (typeof MODES !== 'undefined' && MODES[a.key]) || 'execution';
+        return ((a.planets || {})[p.planet] || 0) >= 0.8 && mode !== 'inception';
+      }).sort(function (a, b) { return b.planets[p.planet] - a.planets[p.planet]; }).map(function (a) { return a.key; }).slice(0, 4);
+      // The New Moon is the Moon meeting the Sun, the classic time to set an intention.
+      if (p.planet === 'Sun') acts = ['set-intention'].concat(acts).slice(0, 4);
+      if (!acts.length) return;   // a planet with no activity in the table gets no suggestion rather than an invented one
+      out.push({ planet: p.planet, at: t, start: new Date(+t - 3 * 3600e3), end: end, word: WORD[p.planet], newMoon: p.planet === 'Sun', acts: acts,
+        sign: Sky.signOf(Sky.positions(t).Moon) });
+    });
+    return out;
+  }
+
   // ---- The sky right now: what is this moment good for? ----------------------------------------
   // Scores every intention for one moment, names the moment by its strongest planet, and says what comes next.
   function moment(o) {
@@ -1778,6 +1813,6 @@ var StarswellPlan = (function () {
       return { key: k, n: n };
     }).filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).map(function (x) { return x.key; });
   }
-  return { plan: plan, match: match, moment: moment, findTime: findTime, FLAVORS: FLAVORS, actFor: actFor, flavorOf: flavorOf, leadsOf: leadsOf, ACTS_PLANETS: function (a) { return (ACTS[a] || {}).planets || {}; }, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
+  return { plan: plan, match: match, moment: moment, findTime: findTime, moonMeetings: moonMeetings, FLAVORS: FLAVORS, actFor: actFor, flavorOf: flavorOf, leadsOf: leadsOf, ACTS_PLANETS: function (a) { return (ACTS[a] || {}).planets || {}; }, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
 })();
 
