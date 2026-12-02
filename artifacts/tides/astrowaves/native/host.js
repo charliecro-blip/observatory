@@ -13,7 +13,7 @@
   var C = window.Capacitor;
   if (!C || !C.registerPlugin) { console.log('Astrowaves: no Capacitor bridge, running as a plain web page'); return; }
   var Notes = C.registerPlugin('LocalNotifications'), Cal = C.registerPlugin('CapacitorCalendar'), Share = C.registerPlugin('Share'), App = C.registerPlugin('App');
-  var KEY = 'astrowaves-web', EXTRA = 'aw-native-extra';
+  var KEY = 'astrowaves-web', EXTRA = 'aw-native-extra', BUSY = 'aw-native-busy';
   function read(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -34,13 +34,15 @@
   function plan(S) {
     var P = window.StarswellPlan; if (!P || !S || !S.loc || !S.goals || !S.goals.length) return [];
     var tz = S.loc.tz, natal = S.plus && !S.freeView && S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null;
-    var p = P.plan({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz, wake: S.wake, sleep: S.sleep, max: S.plus && !S.freeView ? 12 : 2, natal: natal,
+    var p = P.plan({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz, wake: S.wake, sleep: S.sleep, max: S.plus && !S.freeView ? 12 : 2, natal: natal, busy: read(BUSY, []),
       goals: S.goals.map(function (g) { return { want: g.want, act: P.actFor(g.want, g.flavor), times: g.times, per: g.per, precision: g.precision }; }) });
     var saved = S.saved || [], mode = S.ping || 'gentle', out = [], words = S.words || {};
     p.goals.forEach(function (pg, i) {
       var mine = S.goals[i], label = mine.label || pg.name;
       pg.windows.forEach(function (w) {
         var id = pg.want + ':' + (+new Date(w.start)), asked = saved.indexOf(id) >= 0;
+        // Unasked-for reminders never go out for a wave the calendar already holds.
+        if (!asked && w.clash) return;
         if (!(asked || mode === 'all' || (mode === 'gentle' && w.tier === 'strong'))) return;
         var lead = pg.lead || 10, start = w.kind === 'crossing' && w.at ? +new Date(w.at) - 5 * 60000 : +new Date(w.start);
         var at = new Date(start - lead * 60000); if (+at <= Date.now() + 60000) return;
@@ -58,9 +60,9 @@
     return out.sort(function (a, b) { return a.at - b.at; }).slice(0, 60);   // iOS keeps 64 pending at most
   }
 
-  var busyScheduling = false;
+  var busyScheduling = false, again = false;
   function reschedule(S) {
-    if (busyScheduling) return; busyScheduling = true;
+    if (busyScheduling) { again = true; return; } busyScheduling = true;
     var list = plan(S || read(KEY, null));
     askNotes().then(function (ok) {
       if (!ok) return;
@@ -71,7 +73,7 @@
         if (!list.length) return;
         return Notes.schedule({ notifications: list.map(function (x) { return { id: idOf(x.key), title: x.title, body: x.body, schedule: { at: x.at, allowWhileIdle: true } }; }) });
       });
-    }).catch(function (e) { console.log('Astrowaves notifications: ' + e); }).then(function () { busyScheduling = false; });
+    }).catch(function (e) { console.log('Astrowaves notifications: ' + e); }).then(function () { busyScheduling = false; if (again) { again = false; reschedule(); } });
   }
 
   var calOk = null;
@@ -86,7 +88,11 @@
       return Cal.listEventsInRange({ from: Date.now() - 3600e3, to: Date.now() + 9 * 864e5 }).then(function (r) {
         var busy = (r.result || []).filter(function (e) { return !e.isAllDay && String(e.description || '').indexOf('(Astrowaves)') < 0; })
           .map(function (e) { return { title: e.title || 'Busy', start: new Date(e.startDate).toISOString(), end: new Date(e.endDate).toISOString() }; });
+        // Keep the busy times for the reminder planner, and plan again now that the calendar is known.
+        var changed = JSON.stringify(busy) !== JSON.stringify(read(BUSY, []));
+        write(BUSY, busy);
         if (window.AW && window.AW.setBusy) window.AW.setBusy(busy);
+        if (changed) reschedule();
       });
     }).catch(function (e) { console.log('Astrowaves calendar: ' + e); });
   }

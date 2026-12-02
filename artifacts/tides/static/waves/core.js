@@ -1457,9 +1457,18 @@ var StarswellPlan = (function () {
     var tz = o.tz, ms = moments(o, o.cache), goals = (o.goals || []).filter(function (g) { return GOALS[g.want]; }).slice(0, o.max || 2);
     var scans = [], tl = ms.tl;
     for (var k = 0; k < HORIZON; k += 2) scans.push(ms.scans[k / 2]);
+    var busy = (o.busy || []).map(function (b) { return { s: +new Date(b.start), e: +new Date(b.end), title: b.title || 'Busy' }; }).filter(function (b) { return b.e > b.s; });
     return {
       goals: goals.map(function (g) {
         var G = GOALS[g.want], perDay = 3, used = {}, picked = [], act = actFor(g.want, g.act || g.flavor);
+        var wk = o.wake == null ? 6.5 : o.wake, sl = o.sleep == null ? 22.5 : o.sleep;
+        // What the calendar already holds, for this intention's usual length from the wave's peak. A calendar
+        // that wasn't read (no busy list) is not a conflict: nothing clashes.
+        var clashOf = function (w) {
+          if (w.kind === 'day' || !busy.length) return null;
+          var a = +new Date(w.at || w.start), b = a + (G.dur || 30) * 60000;
+          return busy.filter(function (e) { return e.s < b && e.e > a; })[0] || null;
+        };
         var cands = crossings(o, act, scans, tl, g.want).filter(function (c) { return c.score >= 3; });
         if (o.natal) cands = cands.concat(natalCrossings(o, g.want, o.natal, act).filter(function (c) { return c.score >= 3; }));
         // The Moon meeting one of the activity's own planets is a wave in its own right: a plain, strong few hours
@@ -1481,14 +1490,25 @@ var StarswellPlan = (function () {
           var why = w.why.map(function (r) { return r.replace(/^(an?|the) /, '').replace(/, which.*$/, ''); }).filter(function (r) { return !/window$|^(waxing|waning) Moon$/.test(r); });
           var hourR = why.map(function (r) { return (r.match(/^(\w+) hour$/) || [])[1]; }).filter(Boolean)[0];
           var pl = hourR || ((why[0] || '').match(/^(Sun|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b/) || [])[1] || (hr && hr.h.planet);
+          // One name per event: the engine's evidence says "on the Midheaven" where crossings say "on the MC".
+          why = why.map(function (r) { return r.replace(/ on the Midheaven$/, ' on the MC').replace(/ on the Descendant$/, ' setting').replace(/ on the Ascendant$/, ' rising').replace(/^Moon conjunction /, 'Moon conjunct '); });
           return { start: hs[bi] ? hs[bi].start : w.start, end: hs[bi] ? hs[bi].end : w.end, score: w.score - 1.5, word: pl ? WORD[pl] : '', planet: pl, why: why, warn: w.warn || [], kind: 'hour' };
-        });
-        if (WIND[g.want]) hrs = hrs.filter(function (w) { return !windDown(localHour(new Date((+w.start + +w.end) / 2), tz), o.sleep == null ? 22.5 : o.sleep); });
+        }).map(function (w) {
+          // An hour is kept when its middle is waking time, so it can begin before the person is up. Start it
+          // at wake instead, and drop it when less than 20 minutes of the hour is left.
+          var lhS = localHour(new Date(w.start), tz);
+          if (awake(lhS, wk, sl)) return w;
+          var s = new Date(+w.start + ((((wk - lhS) % 24) + 24) % 24) * 3600e3);
+          return +w.end - +s < 20 * 60000 ? null : Object.assign({}, w, { start: s });
+        }).filter(Boolean);
+        if (WIND[g.want]) hrs = hrs.filter(function (w) { return !windDown(localHour(new Date((+w.start + +w.end) / 2), tz), sl); });
         var prec = g.precision || 'moment', pool = prec === 'hours' ? hrs : cands.concat(hrs);
         // Every good wave, not a quota: up to three a day, at least three hours apart. The target count
         // becomes progress in the app; the top ones are flagged so the app can favor them.
+        // Open time first (Compass's election report: calendar-confirmed open, then strength), so a wave the
+        // calendar holds can't take the slot of an open one nearby. Held waves still show, labeled.
         var take = function (list) {
-          list.slice().sort(function (a, b) { return b.score - a.score || a.start - b.start; }).forEach(function (w) {
+          list.slice().sort(function (a, b) { return (clashOf(a) ? 1 : 0) - (clashOf(b) ? 1 : 0) || b.score - a.score || a.start - b.start; }).forEach(function (w) {
             if (picked.length >= 40) return;
             var d = ymd(w.start, tz); if ((used[d] || 0) >= perDay) return;
             if (picked.some(function (p) { return Math.abs(p.start - w.start) < 3 * 3600e3; })) return;
@@ -1510,12 +1530,19 @@ var StarswellPlan = (function () {
         // A planetary hour is present on almost every day (Compass census: 99%), so on its own it can only reinforce.
         // An hour wave is strong only when a lunar contact backs it.
         var establishes = function (w) { return w.kind !== 'hour' || w.why.some(function (r) { return /^Moon (trine|sextile|conjunct|square|opposite)/.test(r); }); };
-        picked.slice().sort(function (a, b) { return b.score - a.score; }).forEach(function (w) { var d = ymd(w.start, tz); if (topIds.length < quota(g) && !topDays[d] && establishes(w)) { topDays[d] = 1; topIds.push(+w.start); } });
+        // A planet crosses each angle once a day at nearly the same clock time, so one crossing would otherwise be
+        // "strong" every day of the week. Two a week per planet and angle; the rest stay as good waves.
+        var sameAs = function (w) { return (w.natal ? 'natal ' : '') + w.planet + ' ' + (w.angle || w.kind) + (w.kind === 'hour' ? ' ' + (w.why[0] || '') : ''); }, perSame = {};
+        // Strong only where the calendar is open: a strong time the calendar already holds is listed, not promised.
+        picked.slice().sort(function (a, b) { return b.score - a.score; }).forEach(function (w) {
+          var d = ymd(w.start, tz), k = sameAs(w);
+          if (topIds.length < quota(g) && !topDays[d] && establishes(w) && !clashOf(w) && (perSame[k] || 0) < 2) { topDays[d] = 1; perSame[k] = (perSame[k] || 0) + 1; topIds.push(+w.start); }
+        });
         picked.sort(function (a, b) { return a.start - b.start; });
         var out = picked.map(function (w) {
           var at = w.at || w.start, sign = w.planet ? Sky.signOf(Sky.positions(new Date(at))[w.planet]) : '';
-          var top = topIds.indexOf(+w.start) >= 0;
-          return { start: w.start, end: w.end, at: at, kind: w.kind, word: w.word, planet: w.planet, angle: w.angle || null, natal: !!w.natal, sign: sign, top: top, score: Math.round(w.score * 10) / 10, tier: top ? 'strong' : 'supportive', strength: w.score >= 6 ? 'strong' : 'good', reason: (w.natal && w.why[0]) || (w.planet && w.why.filter(function (r) { return r.indexOf(w.planet) === 0; })[0]) || w.why[0] || '', why: w.why, warn: w.warn, peak: w.peak || null };
+          var top = topIds.indexOf(+w.start) >= 0, held = clashOf(w);
+          return { clash: held ? held.title : null, start: w.start, end: w.end, at: at, kind: w.kind, word: w.word, planet: w.planet, angle: w.angle || null, natal: !!w.natal, sign: sign, top: top, score: Math.round(w.score * 10) / 10, tier: top ? 'strong' : 'supportive', strength: w.score >= 6 ? 'strong' : 'good', reason: (w.natal && w.why[0]) || (w.planet && w.why.filter(function (r) { return r.indexOf(w.planet) === 0; })[0]) || w.why[0] || '', why: w.why, warn: w.warn, peak: w.peak || null };
         });
         var best = out.slice().sort(function (a, b) { return b.score - a.score; })[0] || null;
         // A thin week is an invitation to come at it another way: neighboring activities whose planets are strong.

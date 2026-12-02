@@ -35,7 +35,7 @@ python3 web/build.py                     # writes ../static/waves/index.html fro
 1. **Crossings first.** A planet the activity needs, crossing the Ascendant, MC, Descendant or IC, gives a 15-minute window (5 minutes before the crossing to 10 minutes after). Weight is the planet's weight for the activity × the angle's weight × the angle's fit for the activity (table below).
 2. **Then the rest of the sky.** Lunar aspects to the activity's planets within two hours, the planetary hour, the rising sign, the Moon's sign and the void Moon (counted against or for, depending on the activity) all add or subtract.
 3. **Hours as a fallback.** Strong planetary hours fill in where crossings are thin.
-4. **Tiers.** Every good wave is shown. The strongest few, one a day at most, up to how often the person wants the thing, are marked **strong**. The rest are **supportive**. A day with no wave is **open for practice**.
+4. **Tiers.** Every good wave is shown. The strongest few, one a day at most, up to how often the person wants the thing, are marked **strong**, and only where the calendar is open. The rest are **supportive**. A wave the calendar already holds stays in the list with the event's name (`clash`) and never gets an unasked-for reminder. A day with no wave is **open for practice**.
 5. **Multi-day waves.** `tides()` scores whole days from day-level conditions: the Moon's sign, the day's ruler, aspects between the activity's planets, the Moon's aspects that day, and how much of the waking day the Moon is void. Aspects between two slow planets count lightly, because they last for weeks. `spans()` joins runs of good days, judged against that activity's own range, into one wave such as "Saturday to Sunday".
 6. **The sky right now.** `moment()` scores every activity for one moment, names the moment by its strongest angular planet (falling back to the hour's ruler), and says what comes next.
 7. **Your chart (Plus).** When the degree of a natal planet the activity needs crosses an angle where the person is, that becomes a wave too.
@@ -79,6 +79,9 @@ Reminders come this long before a wave, and calendar events default to this leng
 
 Rules Astrowaves now shares with the main Compass app, so the two read the same sky the same way:
 
+- **Open time first.** `plan()` takes the calendar's busy times and fills each day's slots with open waves before held ones, so an event can't push out an open wave nearby. Strong waves come only from open time. A calendar that wasn't read is no conflict. This follows Compass's election report (`PLAN-ASK-AND-ELECTIONS-2026-10-04.md`: calendar-confirmed open first, held strong times listed apart).
+- **The same crossing is strong at most twice a week.** A planet crosses each angle once a day at nearly the same clock time, so without a cap one crossing (Mercury on the MC for study, say) was strong five days running. Further crossings of the same planet and angle stay supportive.
+- **Hour waves start at wake.** An hour is kept when its middle is waking time, so it could begin before the person was up. It now starts at wake, and is dropped when less than 20 minutes is left.
 - **A planetary hour can't make a wave strong on its own.** Compass's census found hours on 99% of activity-days, so they can only reinforce. An hour wave is marked strong only when a lunar contact backs it (`CENSUS-FINDINGS-2026-08-04.md`).
 - **The last two hours before sleep are wind-down.** Movement, long sessions, deep work and admin get no waves there, and the sky right now marks them "close to bedtime" (`src/lib/approach.ts`).
 - **Waking hours can cross midnight.** A day that ends at 1:30 am is taken at its word (`api-server/src/lib/waking.ts`).
