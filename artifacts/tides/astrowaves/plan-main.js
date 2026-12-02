@@ -50,12 +50,14 @@ const clashOf = w => (ST.busy.find(b => b.s < +w.end && b.e > +w.start) || {}).t
 
 function loadPlan(allowCompute) {
   const goals = ST.goals.map(g => ({ want: g.want, act: StarswellPlan.actFor(g.want, g.flavor), times: g.times, per: g.per, precision: g.precision }));
-  const sig = JSON.stringify(goals) + SETTINGS.lat + SETTINGS.lon + SETTINGS.wake + SETTINGS.sleep;
+  // Busy times shape which waves are strong, so a changed calendar means a fresh plan.
+  const busy = ST.busy.map(b => ({ title: b.t, start: b.s, end: b.e }));
+  const sig = JSON.stringify(goals) + SETTINGS.lat + SETTINGS.lon + SETTINGS.wake + SETTINGS.sleep + JSON.stringify(ST.busy);
   const c = readJSON(PLAN_FILE), fresh = c && c.sig === sig && Date.now() - c.made < 12 * 3600e3;
   if (c && (fresh || !allowCompute)) return revivePlan(c.plan);
   if (!allowCompute || !goals.length) return null;
   const tlIO = { read: () => { const p = docPath(PLAN_TL); return fmL.fileExists(p) ? fmL.readString(p) : null; }, write: s => fmL.writeString(docPath(PLAN_TL), s) };
-  const plan = StarswellPlan.plan({ now: new Date(), lat: SETTINGS.lat, lon: SETTINGS.lon, tz: SETTINGS.tz, wake: SETTINGS.wake, sleep: SETTINGS.sleep, goals, cache: tlIO });
+  const plan = StarswellPlan.plan({ now: new Date(), lat: SETTINGS.lat, lon: SETTINGS.lon, tz: SETTINGS.tz, wake: SETTINGS.wake, sleep: SETTINGS.sleep, goals, busy, cache: tlIO });
   writeJSON(PLAN_FILE, { sig, made: Date.now(), plan });
   return plan;
 }
@@ -106,6 +108,8 @@ function wantsPing(g, w) {
   if (ST.scheduled[id] || ST.pinged[id]) return true;
   // gentle: the strongest waves only, at most one unasked-for ping a day. saved: only what they asked for.
   const m = ST.ping || (g.mode === 'all' ? 'all' : g.mode === 'off' ? 'saved' : 'gentle');
+  // Unasked-for reminders never go out for a wave the calendar already holds.
+  if (clashOf(w)) return false;
   return m === 'all' || (m === 'gentle' && w.top);
 }
 const atHour = (d, h) => { const off = Sky.offsetMin(new Date(d), SETTINGS.tz) * 60000, mid = Math.floor((+d + off) / 864e5) * 864e5; return new Date(mid + h * 3600e3 - off); };
