@@ -569,7 +569,7 @@ function you() {
   }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">Free keeps two at a time. Plus has room for as many as you like.</p>') + '</div>';
   h += '<div class="card"><strong>Your day</strong>' + dayHours() + '</div>';
   h += '<div class="card"><div class="field"><label for="you-city">Place</label><select id="you-city"><option value="">' + esc(S.loc ? S.loc.city || 'Current location' : 'Choose') + '</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div></div>';
-  h += '<div class="card"><strong>Reminders</strong><div class="seg" style="margin-top:10px">' + [['gentle', 'Gentle'], ['saved', 'My plans only'], ['all', 'Every wave']].map(function (x) { return '<button class="' + (S.ping === x[0] ? 'on' : '') + '" data-act="ping" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><p class="small muted" style="margin:8px 0 0">' + ({ gentle: 'At most one unasked-for reminder a day, for the strongest wave, plus any you ask for.', saved: 'Only the waves you ask to be reminded of.', all: 'A reminder before every wave. For enthusiasts.' })[S.ping] + (HOST ? '' : ' On the web, reminders come through your calendar.') + '</p></div>';
+  h += '<div class="card"><strong>Reminders</strong><div class="seg" style="margin-top:10px">' + [['gentle', 'Gentle'], ['saved', 'My plans only'], ['all', 'Every wave']].map(function (x) { return '<button class="' + (S.ping === x[0] ? 'on' : '') + '" data-act="ping" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><p class="small muted" style="margin:8px 0 0">' + ({ gentle: 'At most one unasked-for reminder a day, for the strongest wave, plus any you ask for.', saved: 'Only the waves you ask to be reminded of.', all: 'A reminder before every wave. For enthusiasts.' })[S.ping] + (HOST ? '' : ' On the web, reminders come through your calendar.') + '</p>' + (HOST ? '' : '<button class="btn soft wide" style="margin-top:10px" data-act="remind-all">Add this week\u2019s reminders to my calendar</button>') + '</div>';
   h += '<div class="card"><strong>Look</strong><div class="seg" style="margin-top:10px">' + [['sun', 'With the sun'], ['day', 'Always day'], ['night', 'Always night']].map(function (x) { return '<button class="' + (S.look === x[0] ? 'on' : '') + '" data-act="look" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><label class="between" style="margin-top:12px"><span>Show planet glyphs</span><input type="checkbox" id="glyphs"' + (S.glyphs ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:var(--accent)"></label></div>';
   h += '<div class="card"><strong>Your words for the planets</strong><p class="small muted" style="margin:4px 0 6px">These are the single words Astrowaves shows. Change any of them.</p>' + Object.keys(GL).map(function (pl) { return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="g" style="width:24px;color:var(--accent);font-size:18px;text-align:center">' + GL[pl] + V + '</span><span style="flex:1">' + pl + '</span><input type="text" data-word="' + pl + '" id="w-' + pl + '" value="' + esc(word(pl)) + '" style="width:130px;padding:7px 10px"></div>'; }).join('') + '</div>';
   h += plusCard();
@@ -750,9 +750,26 @@ function icsEvent(w, mins, lead) {
 function addToCalendar(ws, mins, lead) {
   if (HOST) { ws.forEach(function (w) { host('cal', { title: goalName(w.goal.mine) + ' · ' + word(w.planet, w.goal.mine), start: w.kind === 'span' ? w.start : new Date(+new Date(w.at || w.start) - 5 * 60000), mins: w.kind === 'span' ? null : mins || w.goal.dur, allDay: w.kind === 'span', end: w.end, notes: (w.why || []).join('; ') + ' (Astrowaves)', lead: lead || 0 }); }); toast(ws.length > 1 ? 'Added ' + ws.length + ' to your calendar' : 'Added to your calendar'); return; }
   if (isArtifact()) { toast('Calendar files download at compass.day/waves'); return; }
-  var ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Astrowaves//EN\r\n' + ws.map(function (w) { return icsEvent(w, mins || w.goal.dur, lead); }).join('\r\n') + '\r\nEND:VCALENDAR\r\n';
+  // On the web the calendar is the only way a reminder can reach the person, so every timed event carries
+  // its activity's alert. Android's Google Calendar imports these files (since its October 2025 update).
+  var ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Astrowaves//EN\r\n' + ws.map(function (w) { return icsEvent(w, mins || w.goal.dur, w.kind === 'span' ? 0 : lead || (w.goal.mine && w.goal.mine.lead) || w.goal.lead || 10); }).join('\r\n') + '\r\nEND:VCALENDAR\r\n';
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'astrowaves.ics'; document.body.appendChild(a); a.click(); a.remove();
-  toast('Open the file to add it to your calendar');
+  toast(ws.length > 1 ? 'Open the file to add all ' + ws.length + ' to your calendar' : 'Open the file to add it to your calendar');
+}
+// The waves the phone app would remind someone about, by the same rules as native/host.js: gentle sends the
+// strongest wave of each day plus any they asked for, saved sends only what they asked for, all sends every
+// wave. A wave their calendar already holds only goes in if they asked for it.
+function reminderWaves() {
+  var mode = S.ping || 'gentle', out = [], best = {};
+  allWaves().forEach(function (w) {
+    if (+new Date(w.end) < Date.now()) return;
+    var asked = S.saved.indexOf(w.id) >= 0;
+    if (!asked && w.clash) return;
+    if (asked || mode === 'all') { out.push(w); return; }
+    if (mode === 'gentle' && w.tier === 'strong') { var d = ymd(w.start); if (!best[d] || (w.score || 0) > (best[d].score || 0)) best[d] = w; }
+  });
+  Object.keys(best).forEach(function (d) { if (out.indexOf(best[d]) < 0) out.push(best[d]); });
+  return out.sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
 }
 
 // ---------- events ----------
@@ -815,6 +832,7 @@ document.addEventListener('click', function (ev) {
       save(); closeSheet(); render(); break; }
     case 'goal-del': S.goals.splice(+el.getAttribute('data-i'), 1); save(); closeSheet(); render(); break;
     case 'ping': S.ping = v; save(); render(); break;
+    case 'remind-all': { var rw = reminderWaves(); if (!rw.length) toast(S.ping === 'saved' ? 'Ask for a reminder on a wave first' : 'No waves to remind you of this week'); else addToCalendar(rw, null, null); break; }
     case 'look': S.look = v; save(); render(); break;
     case 'birth': {
       var bd = document.getElementById('b-date').value, bt = document.getElementById('b-time').value || '12:00', bz = document.getElementById('b-tz').value;
