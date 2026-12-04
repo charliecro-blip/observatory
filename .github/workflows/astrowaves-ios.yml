@@ -31,7 +31,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    # App Store Connect only accepts builds made with the iOS 26 SDK or later (Xcode 26), and from April 2027
+    # the iOS 27 SDK. The macos-26 image ships Xcode 26 as its default.
+    runs-on: macos-26
     timeout-minutes: 45
     defaults:
       run:
@@ -43,6 +45,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Show Xcode
+        run: xcodebuild -version
       - name: Install
         run: npm ci
       - name: Build the web content and sync the iOS project
