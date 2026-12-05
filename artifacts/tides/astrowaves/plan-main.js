@@ -90,7 +90,7 @@ const wordOf = (g, w) => g.word || w.word || '';
 const signOf = w => w.planet && GLYPH[w.planet] ? GLYPH[w.planet] + '\uFE0E' : '';
 const reasonText = w => w.reason || '';
 const tagline = (g, w) => (wordOf(g, w) ? wordOf(g, w) + ': ' : '') + (reasonText(w) ? reasonText(w) + ', ' : '') + range(wStart(w), wEnd(w));
-const perWord = g => g.per === 'day' && g.times >= 3 ? 'several a day' : g.times + (g.per === 'day' ? ' a day' : g.per === 'month' ? ' a month' : ' a week');
+const perWord = g => g.per === 'any' ? 'when it fits' : g.per === 'day' && g.times >= 3 ? 'several a day' : g.times + (g.per === 'day' ? ' a day' : g.per === 'month' ? ' a month' : ' a week');
 
 // Progress this period: weeks start on Monday.
 function periodStart(per) {
@@ -100,7 +100,7 @@ function periodStart(per) {
   if (per === 'month') local.setUTCDate(1);
   return +local - off;
 }
-const doneIn = g => ST.done.filter(d => d.want === g.want && d.at >= periodStart(g.per));
+const doneIn = g => ST.done.filter(d => d.want === g.want && d.at >= periodStart(g.per === 'any' ? 'week' : g.per));
 
 // ---- pings ----
 function wantsPing(g, w) {
@@ -279,7 +279,7 @@ async function hostAct(url) {
 // ---- onboarding: in their own words ----
 async function editGoals() {
   const goals = [], prompts = [
-    ['What do you want help making time for?', 'Describe something you’re excited to do, in your own words.', 'quiet time to pray'],
+    ['What do you want help making time for?', 'Describe something you’re excited to do, in your own words.', 'getting to the gym'],,
     ['And something you keep putting off?', 'This one is optional, and again in your own words.', 'getting to the gym']];
   for (let i = 0; i < 2; i++) {
     const a = new Alert(); a.title = prompts[i][0]; a.message = prompts[i][1];
@@ -408,7 +408,7 @@ function planWidget(plan, family) {
     if (gi) w.addSpacer(family === 'large' ? 14 : 8);
     const head = w.addStack(); head.centerAlignContent();
     lab(head, x.g.label, col); head.addSpacer();
-    lab(head, x.g.per === 'day' && x.g.times >= 3 ? doneIn(x.g).length + ' today' : doneIn(x.g).length + ' of ' + x.g.times + (x.g.per === 'day' ? ' today' : x.g.per === 'month' ? ' this month' : ' this week'));
+    lab(head, x.g.per === 'any' ? doneIn(x.g).length + ' this week' : x.g.per === 'day' && x.g.times >= 3 ? doneIn(x.g).length + ' today' : doneIn(x.g).length + ' of ' + x.g.times + (x.g.per === 'day' ? ' today' : x.g.per === 'month' ? ' this month' : ' this week'));
     w.addSpacer(3);
     if (!x.up.length) { const a = (x.g.alts || []).find(a => +a.end > Date.now()); txt(w, a ? 'Try ' + a.dfor + ' instead, ' + dayWord(a.start) + ' ' + clk(a.start) : 'No standout waves this week', Font.systemFont(12), K.mute, 1); return; }
     x.up.slice(0, nexts.length === 1 ? show + 1 : show).forEach((v, i) => {

@@ -16,7 +16,11 @@
 :root[data-phase="night"]  { --bg: #0E1B33; --surface: #16264A; --surface2: #1E3158; --ink: #EFE9DC; --muted: #9AA7C0; --line: #26395F; --accent: #5FE0CC; --accent-ink: #0E1B33; --warm: #D9B46A; --sea: #5FE0CC; --hero: #16264A; --hero-ink: #EFE9DC; --hero-line: #2F4A7A; color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* iOS zooms the whole page in when a field under 16px takes focus, and stays zoomed, which is the sideways drift
+   people saw in the app. Fields stay at 16px, and nothing can push the page wider than the screen. */
 html, body { height: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: hidden; }
+body { overflow-x: clip; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--text); transition: background .6s, color .6s; -webkit-tap-highlight-color: transparent; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -87,7 +91,7 @@ nav.tabs button.on { color: var(--ink); }
 .suit.mine .nm::before { content: "\25CF"; color: var(--warm); margin-right: 6px; font-size: 10px; vertical-align: 2px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 13px; color: var(--muted); }
-input[type=text], input[type=date], input[type=time], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; width: 100%; }
+input[type=text], input[type=date], input[type=time], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; width: 100%; font-size: 16px; }
 textarea { min-height: 84px; resize: vertical; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface2); border-radius: 12px; padding: 3px; }
 .seg button { background: none; border: 0; border-radius: 10px; padding: 9px 4px; font-size: 13px; }
@@ -131,7 +135,16 @@ var CITIES = [
   ['Berlin', 52.52, 13.40, 'Europe/Berlin'], ['Basel', 47.56, 7.59, 'Europe/Zurich'], ['Zurich', 47.38, 8.54, 'Europe/Zurich'], ['Lisbon', 38.72, -9.14, 'Europe/Lisbon'],
   ['Sydney', -33.87, 151.21, 'Australia/Sydney'], ['Tokyo', 35.68, 139.69, 'Asia/Tokyo']
 ];
-var STARTERS = [['Quiet time to pray', 'meditate'], ['Getting to the gym', 'move'], ['Making art', 'create'], ['Writing', 'write'], ['Calling my people', 'connect'], ['Romance', 'partner'], ['Downtime', 'rest'], ['Deep work', 'focus']];
+var STARTERS = [['Getting to the gym', 'move'], ['Making art', 'create'], ['Writing', 'write'], ['Calling my people', 'connect'], ['Deep work', 'focus'], ['Downtime', 'rest'], ['Romance', 'partner'], ['Meditation or prayer', 'meditate']];
+// How often, as one choice. "any" has no count to keep: the plan offers the best couple of times a week and nothing is tallied against it.
+var OFTEN = [['any', 2, 'No set number, just the good times'], ['day', 1, 'Every day'], ['day', 2, 'Twice a day'], ['week', 1, 'Once a week'], ['week', 2, 'Twice a week'], ['week', 3, '3 times a week'], ['week', 4, '4 times a week'], ['week', 5, '5 times a week'], ['month', 1, 'Once a month'], ['month', 2, 'Twice a month']];
+function oftenIs(o, times, per) { return o[0] === per && (per === 'any' || o[1] === times); }
+function oftenSelect(id, times, per) {
+  var hit = OFTEN.some(function (o) { return oftenIs(o, times, per); });
+  return '<select id="' + id + '">' + (hit ? '' : '<option value="' + per + '|' + times + '" selected>' + times + ' a ' + per + '</option>') + OFTEN.map(function (o) { return '<option value="' + o[0] + '|' + o[1] + '"' + (oftenIs(o, times, per) ? ' selected' : '') + '>' + o[2] + '</option>'; }).join('') + '</select>';
+}
+function readOften(id) { var v = document.getElementById(id).value.split('|'); return { per: v[0], times: +v[1] }; }
+function oftenWord(gl) { if (gl.per === 'any') return 'when it fits'; var o = OFTEN.filter(function (x) { return oftenIs(x, gl.times, gl.per); })[0]; return o ? o[2].toLowerCase() : gl.times + ' a ' + gl.per; }
 
 // ---------- state ----------
 function blank() { return { v: 1, goals: [], loc: null, wake: 7, sleep: 22.5, done: [], saved: [], words: {}, look: 'sun', glyphs: true, ping: 'gentle', plus: true, freeView: false, birth: null, onboarded: false }; }
@@ -178,7 +191,7 @@ function sayBack(gl) {
 }
 function flavorChips(want, current, act) {
   var F = P.FLAVORS[want]; if (!F) return '';
-  return '<div class="field"><label>What do you want it to feel like?</label><div class="row" style="flex-wrap:wrap;gap:6px">' + F.map(function (f, i) {
+  return '<div class="field"><label>Which of these is closest?</label><div class="row" style="flex-wrap:wrap;gap:6px">' + F.map(function (f, i) {
     var on = current ? current === f[0] : i === 0;
     return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + f[0] + '">' + P.leadsOf(f[2]).map(function (p) { return S.glyphs ? '<span class="g">' + GL[p] + V + '</span>' : ''; }).join('') + ' ' + esc(f[1]) + '</button>';
   }).join('') + '</div></div>';
@@ -190,15 +203,19 @@ function isArtifact() { return !HOST && !/compass\.day$|localhost|127\.0\.0\.1/.
 // ---------- sky color follows the local sun ----------
 var SUN = null;
 function sunTimes() {
-  if (!S.loc || !window.Astronomy) return null;
-  var key = ymd(new Date()) + S.loc.lat; if (SUN && SUN.key === key) return SUN;
+  // Before a place is chosen, a city in the phone's own time zone stands in, so the intro is already painted in
+  // the same light as the home screen it leads to instead of switching colors halfway through.
+  var loc = S.loc || guessLoc();
+  if (!loc || !window.Astronomy) return null;
+  var key = ymd(new Date()) + loc.lat; if (SUN && SUN.key === key) return SUN;
   try {
-    var obs = new Astronomy.Observer(S.loc.lat, S.loc.lon, 0), from = new Date(Date.now() - 12 * 3600e3);
+    var obs = new Astronomy.Observer(loc.lat, loc.lon, 0), from = new Date(Date.now() - 12 * 3600e3);
     var r = Astronomy.SearchRiseSet('Sun', obs, +1, from, 2), s = Astronomy.SearchRiseSet('Sun', obs, -1, r ? r.date : from, 2);
     SUN = { key: key, rise: r && r.date, set: s && s.date };
   } catch (e) { SUN = null; }
   return SUN;
 }
+function guessLoc() { var z; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return null; } var c = CITIES.filter(function (x) { return x[3] === z; })[0]; return c ? { lat: c[1], lon: c[2] } : null; }
 function phase() {
   if (S.look === 'day') return 'day'; if (S.look === 'night') return 'night';
   var st = sunTimes(), n = Date.now(); if (!st || !st.rise || !st.set) { var h = new Date().getHours(); return h < 6 || h >= 19 ? 'night' : 'day'; }
@@ -255,12 +272,12 @@ function onboarding() {
   if (OB.step === 1) {
     var guess = OB.text ? P.match(OB.text).slice(0, 3) : [];
     return '<div class="onb"><div class="eyebrow">' + (S.goals.length ? 'One more' : 'Step 1 of 3') + '</div>' +
-      '<h1>' + (S.goals.length ? 'Now one you find harder to get to.' : 'What would you like more of?') + '</h1>' +
-      '<p class="muted small">' + (S.goals.length ? 'Pairing something you look forward to with something you keep putting off works well.' : 'Say it however you would, and Astrowaves will show your words back to you.') + '</p>' +
-      '<textarea id="ob-text" placeholder="quiet time to pray, getting to the gym, painting again">' + esc(OB.text) + '</textarea>' +
+      '<h1>' + (S.goals.length ? 'Is there something else you keep meaning to do?' : 'What is one thing you would like to do more often?') + '</h1>' +
+      '<p class="muted small">' + (S.goals.length ? 'Something you keep putting off pairs well with the one you just picked, though one is plenty to start with.' : 'Start with one, in your own words, and you can add a second on the next screen.') + '</p>' +
+      '<textarea id="ob-text" placeholder="getting to the gym, painting again, calling my sister">' + esc(OB.text) + '</textarea>' +
       '<div class="row" style="flex-wrap:wrap;gap:6px">' + STARTERS.filter(function (s) { return !S.goals.some(function (x) { return x.want === s[1]; }); }).map(function (s) { return '<button class="chip" data-act="ob-starter" data-v="' + esc(s[0]) + '">' + esc(s[0]) + '</button>'; }).join('') + '</div>' +
       (guess.length ? '<div class="card"><div class="eyebrow">Astrowaves will read this as</div><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">' + guess.map(function (k, i) { var G = P.GOALS[k]; return '<button class="chip' + ((OB.pick || guess[0]) === k ? ' on' : '') + '" data-act="ob-pick" data-v="' + k + '">' + esc(G.name) + '</button>'; }).join('') + '</div></div>' + flavorChips(OB.pick || guess[0], OB.flavor, 'ob-flavor') : (OB.text ? '<div class="card small">Nothing matched yet. Try a few more words, or pick one of the suggestions.</div>' : '')) +
-      '<div class="field"><label for="ob-times">How often would you like it?</label><div class="row"><select id="ob-times">' + [1, 2, 3, 4, 5, 6, 7].map(function (n) { return '<option' + (n === OB.times ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select><select id="ob-per"><option value="day"' + (OB.per === 'day' ? ' selected' : '') + '>a day</option><option value="week"' + (OB.per === 'week' ? ' selected' : '') + '>a week</option><option value="month"' + (OB.per === 'month' ? ' selected' : '') + '>a month</option></select></div></div>' +
+      '<div class="field"><label for="ob-often">How often?</label>' + oftenSelect('ob-often', OB.times, OB.per) + '</div>' +
       '<div style="flex:1"></div><button class="btn wide" data-act="ob-goal"' + (guess.length ? '' : ' disabled style="opacity:.5"') + '>Continue</button>' +
       (S.goals.length ? '<button class="btn soft wide" data-act="ob-skip">Just the one for now</button>' : '') + '</div>';
   }
@@ -269,6 +286,12 @@ function onboarding() {
     (navigator.geolocation && !isArtifact() ? '<button class="btn wide" data-act="ob-geo">Use my location</button>' : '') +
     '<div class="field"><label for="ob-city">Or pick the nearest city</label><select id="ob-city"><option value="">Choose a city</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div>' +
     '<div style="flex:1"></div><button class="btn soft wide" data-act="ob-city">Use this city</button></div>';
+  // On the iPhone, say which calendars it reads before iOS asks, since iOS names only "Calendar". Google and
+  // Outlook calendars count once their account is added to the phone; the app never signs in to them itself.
+  if (OB.step === 4) return '<div class="onb"><div class="eyebrow">One last thing</div><h1>Should Astrowaves check your calendar?</h1>' +
+    '<p class="muted">It reads the calendars on this iPhone, without sending them anywhere, and leaves out times when you already have something on.</p>' +
+    '<div class="card small"><strong>Use Google Calendar or Outlook?</strong><br>Those count too, once the account is added to your iPhone. In Settings, open Calendar, then Calendar Accounts, and turn on Calendars for that account.</div>' +
+    '<div style="flex:1"></div><button class="btn wide" data-act="ob-cal" data-v="yes">Check my calendar</button><button class="btn soft wide" data-act="ob-cal" data-v="no">Not now</button></div>';
   // Step 3: the first wave, with the day hours right there.
   var w = allWaves().filter(function (x) { return +new Date(x.end) > Date.now(); })[0];
   return '<div class="onb"><div class="eyebrow">Step 3 of 3</div><h1>Your first wave.</h1>' +
@@ -336,10 +359,10 @@ function skyArc(waves) {
 
 function progressLine() {
   var p = plan(); if (!p) return '';
-  return '<div class="small muted">' + p.goals.map(function (pg) { var n = doneIn(pg.mine); return esc(goalName(pg.mine)) + ' <strong class="num" style="color:var(--ink)">' + n + '</strong> of ' + pg.mine.times + ' this ' + pg.mine.per; }).join(' · ') + '</div>';
+  return '<div class="small muted">' + p.goals.map(function (pg) { var n = doneIn(pg.mine); return esc(goalName(pg.mine)) + ' <strong class="num" style="color:var(--ink)">' + n + '</strong>' + (pg.mine.per === 'any' ? ' this week' : ' of ' + pg.mine.times + ' this ' + pg.mine.per); }).join(' · ') + '</div>';
 }
 function periodStart(per) { var d = new Date(), h = localHour(d); var start = +d - h * 3600e3; if (per === 'week') { var dow = (new Date(parts(d, { year: 'numeric', month: '2-digit', day: '2-digit' })).getDay() + 6) % 7; start -= dow * 864e5; } if (per === 'month') { var dom = +parts(d, { day: 'numeric' }) - 1; start -= dom * 864e5; } return start; }
-function doneIn(gl) { var s = periodStart(gl.per); return S.done.filter(function (x) { return x.want === gl.want && x.how !== 'skip' && +new Date(x.at) >= s; }).length; }
+function doneIn(gl) { var s = periodStart(gl.per === 'any' ? 'week' : gl.per); return S.done.filter(function (x) { return x.want === gl.want && x.how !== 'skip' && +new Date(x.at) >= s; }).length; }
 
 function today() {
   var p = plan(), now = Date.now();
@@ -565,9 +588,10 @@ function patterns(d) {
 function you() {
   var h = '<h1>You</h1>';
   h += '<div><div class="between"><div class="eyebrow">What you are making room for</div>' + (plusOn() ? '' : '<span class="small muted">' + S.goals.length + ' of 2 on Free</span>') + '</div><div class="list" style="margin-top:4px">' + S.goals.map(function (gl, i) {
-    return '<button class="item" data-act="editgoal" data-i="' + i + '"><span class="g" style="color:var(--accent)">' + topGlyph(gl.want) + V + '</span><span class="small muted">' + gl.times + '/' + gl.per + '</span><span style="min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">read as ' + esc(P.GOALS[gl.want].name) + (feelOf(gl) ? ' \u00B7 ' + esc(feelOf(gl).toLowerCase()) : '') + '</span></span><span class="muted">Edit</span></button>';
+    return '<button class="item" data-act="editgoal" data-i="' + i + '"><span class="g" style="color:var(--accent)">' + topGlyph(gl.want) + V + '</span><span class="small muted">' + esc(oftenWord(gl)) + '</span><span style="min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">read as ' + esc(P.GOALS[gl.want].name) + (feelOf(gl) ? ' \u00B7 ' + esc(feelOf(gl).toLowerCase()) : '') + '</span></span><span class="muted">Edit</span></button>';
   }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">Free keeps two at a time. Plus has room for as many as you like.</p>') + '</div>';
   h += '<div class="card"><strong>Your day</strong>' + dayHours() + '</div>';
+  if (HOST && HOST.native) h += '<div class="card"><strong>Calendar</strong><p class="small muted" style="margin:6px 0 0">' + (S.calSkip ? 'Astrowaves is not checking your calendar, so some waves may land on times you are busy.' : 'Astrowaves checks the calendars on this iPhone, including Google or Outlook ones added under Settings, then Calendar, then Calendar Accounts.') + '</p>' + (S.calSkip ? '<button class="btn soft wide" data-act="cal-on" style="margin-top:8px">Check my calendar</button>' : '') + '</div>';
   h += '<div class="card"><div class="field"><label for="you-city">Place</label><select id="you-city"><option value="">' + esc(S.loc ? S.loc.city || 'Current location' : 'Choose') + '</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div></div>';
   h += '<div class="card"><strong>Reminders</strong><div class="seg" style="margin-top:10px">' + [['gentle', 'Gentle'], ['saved', 'My plans only'], ['all', 'Every wave']].map(function (x) { return '<button class="' + (S.ping === x[0] ? 'on' : '') + '" data-act="ping" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><p class="small muted" style="margin:8px 0 0">' + ({ gentle: 'At most one unasked-for reminder a day, for the strongest wave, plus any you ask for.', saved: 'Only the waves you ask to be reminded of.', all: 'A reminder before every wave. For enthusiasts.' })[S.ping] + (HOST ? '' : ' On the web, reminders come through your calendar.') + '</p>' + (HOST ? '' : '<button class="btn soft wide" style="margin-top:10px" data-act="remind-all">Add this week\u2019s reminders to my calendar</button>') + '</div>';
   h += '<div class="card"><strong>Look</strong><div class="seg" style="margin-top:10px">' + [['sun', 'With the sun'], ['day', 'Always day'], ['night', 'Always night']].map(function (x) { return '<button class="' + (S.look === x[0] ? 'on' : '') + '" data-act="look" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><label class="between" style="margin-top:12px"><span>Show planet glyphs</span><input type="checkbox" id="glyphs"' + (S.glyphs ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:var(--accent)"></label></div>';
@@ -712,10 +736,10 @@ function goalSheet(i, keep) {
   GS = { i: i, gl: gl };
   var opts = Object.keys(P.GOALS).map(function (k) { return '<option value="' + k + '"' + (gl.want === k ? ' selected' : '') + '>' + esc(P.GOALS[k].name) + '</option>'; }).join('');
   sheet('<h2>' + (i == null ? 'Add something' : 'Edit') + '</h2>' +
-    '<div class="field"><label for="g-label">In your words</label><input type="text" id="g-label" value="' + esc(gl.label || '') + '" placeholder="quiet time to pray"></div>' +
+    '<div class="field"><label for="g-label">In your words</label><input type="text" id="g-label" value="' + esc(gl.label || '') + '" placeholder="painting again"></div>' +
     '<div class="field"><label for="g-want">Astrowaves reads it as</label><select id="g-want"><option value="">Match my words</option>' + opts + '</select></div>' +
     (gl.want ? flavorChips(gl.want, gl.flavor, 'g-flavor') + (P.FLAVORS[gl.want] ? '<p class="small" style="margin:0">' + sayBack(Object.assign({}, gl, { label: gl.label || P.GOALS[gl.want].name })) + '</p>' : '') : '') +
-    '<div class="field"><label for="g-times">How often</label><div class="row"><select id="g-times">' + [1, 2, 3, 4, 5, 6, 7].map(function (n) { return '<option' + (n === gl.times ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select><select id="g-per">' + ['day', 'week', 'month'].map(function (p) { return '<option value="' + p + '"' + (gl.per === p ? ' selected' : '') + '>a ' + p + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="field"><label for="g-often">How often?</label>' + oftenSelect('g-often', gl.times || 3, gl.per || 'week') + '</div>' +
     '<button class="btn wide" data-act="goal-save" data-i="' + (i == null ? '' : i) + '">Save</button>' + (i == null ? '' : '<button class="btn soft wide" data-act="goal-del" data-i="' + i + '">Remove</button>'));
 }
 function logSheet() {
@@ -724,7 +748,7 @@ function logSheet() {
 function planWeekSheet() {
   var p = plan(), picks = [];
   p.goals.forEach(function (pg) {
-    var need = Math.max(0, Math.round(pg.mine.per === 'day' ? pg.mine.times * 7 : pg.mine.per === 'month' ? pg.mine.times / 4 : pg.mine.times) - doneIn(pg.mine)), days = {};
+    var need = Math.max(0, Math.round(pg.mine.per === 'day' ? pg.mine.times * 7 : pg.mine.per === 'month' ? pg.mine.times / 4 : pg.mine.per === 'any' ? 1 : pg.mine.times) - doneIn(pg.mine)), days = {};
     pg.windows.filter(function (w) { return +new Date(w.start) > Date.now() && !w.clash && +new Date(w.start) < Date.now() + 7 * 864e5; })
       .sort(function (a, b) { return (b.tier === 'strong') - (a.tier === 'strong') || b.score - a.score; })
       .forEach(function (w) { var d = ymd(w.start); if (need > 0 && (!days[d] || pg.mine.per === 'day')) { days[d] = 1; need--; picks.push(w); } });
@@ -792,13 +816,15 @@ document.addEventListener('click', function (ev) {
     case 'ob-flavor': OB.flavor = v; render(); break;
     case 'ob-goal': {
       var gu = P.match(OB.text)[0], want = OB.pick || gu; if (!want) return;
-      S.goals.push({ want: want, flavor: OB.flavor || ((P.FLAVORS[want] || [])[0] || [])[0] || null, label: OB.text.trim().replace(/^./, function (c) { return c.toUpperCase(); }), times: +document.getElementById('ob-times').value, per: document.getElementById('ob-per').value });
+      S.goals.push({ want: want, flavor: OB.flavor || ((P.FLAVORS[want] || [])[0] || [])[0] || null, label: OB.text.trim().replace(/^./, function (c) { return c.toUpperCase(); }), times: OB.times, per: OB.per });
       OB.text = ''; OB.pick = null; OB.flavor = null; save();
       OB.step = S.goals.length >= 2 ? (S.loc ? 3 : 2) : 1; render(); break; }
     case 'ob-skip': OB.step = S.loc ? 3 : 2; render(); break;
     case 'ob-geo': navigator.geolocation.getCurrentPosition(function (pos) { S.loc = { lat: +pos.coords.latitude.toFixed(3), lon: +pos.coords.longitude.toFixed(3), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, city: 'Where you are' }; save(); OB.step = 3; render(); }, function () { toast('Location was not shared. Pick a city instead.'); }); break;
     case 'ob-city': { var ci = document.getElementById('ob-city').value; if (ci === '') { toast('Pick a city first'); return; } var c = CITIES[+ci]; S.loc = { lat: c[1], lon: c[2], tz: c[3], city: c[0] }; save(); OB.step = 3; render(); break; }
-    case 'ob-done': S.onboarded = true; save(); TAB = 'today'; render(); break;
+    case 'ob-done': if (HOST && HOST.native && !S.calAsked) { OB.step = 4; render(); break; } S.onboarded = true; save(); TAB = 'today'; render(); break;
+    case 'ob-cal': S.calAsked = true; S.calSkip = v === 'no'; S.onboarded = true; save(); TAB = 'today'; render(); break;
+    case 'cal-on': S.calSkip = false; S.calAsked = true; save(); render(); toast('If nothing changes, allow Astrowaves under Settings, Apps, Astrowaves, Calendars'); break;
     case 'wave': if (w) waveSheet(w); break;
     case 'remind': if (!w) break;
       if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id); save();
@@ -827,7 +853,7 @@ document.addEventListener('click', function (ev) {
     case 'goal-save': {
       var label = document.getElementById('g-label').value.trim(), want2 = document.getElementById('g-want').value || P.match(label)[0];
       if (!want2) { toast('Pick what Astrowaves should read it as'); return; }
-      var obj = { want: want2, flavor: GS && GS.gl.want === want2 ? GS.gl.flavor || null : null, label: label || P.GOALS[want2].name, times: +document.getElementById('g-times').value, per: document.getElementById('g-per').value };
+      var obj = { want: want2, flavor: GS && GS.gl.want === want2 ? GS.gl.flavor || null : null, label: label || P.GOALS[want2].name, times: readOften('g-often').times, per: readOften('g-often').per };
       var gi = el.getAttribute('data-i'); if (gi === '') S.goals.push(obj); else S.goals[+gi] = Object.assign(S.goals[+gi], obj);
       save(); closeSheet(); render(); break; }
     case 'goal-del': S.goals.splice(+el.getAttribute('data-i'), 1); save(); closeSheet(); render(); break;
@@ -864,8 +890,7 @@ document.addEventListener('change', function (ev) {
   if (t.id === 'glyphs') { S.glyphs = t.checked; save(); render(); }
   if (t.id === 'freeview') { S.freeView = t.checked; save(); render(); }
   if (t.id === 'you-city' && t.value !== '') { var c = CITIES[+t.value]; S.loc = { lat: c[1], lon: c[2], tz: c[3], city: c[0] }; SUN = null; save(); render(); }
-  if (t.id === 'ob-times') OB.times = +t.value;
-  if (t.id === 'ob-per') OB.per = t.value;
+  if (t.id === 'ob-often') { var of = readOften('ob-often'); OB.times = of.times; OB.per = of.per; }
 });
 if (S.onboarded && S.loc && S.goals.length) OB.step = 3;
 if (!S.onboarded && S.goals.length) OB.step = S.loc ? 3 : 2;

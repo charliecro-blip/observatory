@@ -1489,7 +1489,12 @@ var StarswellPlan = (function () {
           var hr = ms.filter(function (m) { return hs[bi] && +m.h.start === +hs[bi].start; })[0];
           var why = w.why.map(function (r) { return r.replace(/^(an?|the) /, '').replace(/, which.*$/, ''); }).filter(function (r) { return !/window$|^(waxing|waning) Moon$/.test(r); });
           var hourR = why.map(function (r) { return (r.match(/^(\w+) hour$/) || [])[1]; }).filter(Boolean)[0];
-          var pl = hourR || ((why[0] || '').match(/^(Sun|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b/) || [])[1] || (hr && hr.h.planet);
+          // The wave wears a planet the activity actually uses. The hour's own ruler only counts when it is one of
+          // them (the engine names it "Mars hour" then); otherwise a gym wave in a Mercury hour would show Mercury.
+          var AP = (ACTS[act] || {}).planets || {}, own = function (p) { return p && AP[p] ? p : null; };
+          var named = why.map(function (r) { return own((r.match(/^(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b(?! hour)/) || [])[1]); }).filter(Boolean)[0];
+          var top = Object.keys(AP).sort(function (a, b) { return AP[b] - AP[a]; })[0];
+          var pl = hourR || named || own(hr && hr.h.planet) || top;
           // One name per event: the engine's evidence says "on the Midheaven" where crossings say "on the MC".
           why = why.map(function (r) { return r.replace(/ on the Midheaven$/, ' on the MC').replace(/ on the Descendant$/, ' setting').replace(/ on the Ascendant$/, ' rising').replace(/^Moon conjunction /, 'Moon conjunct '); });
           return { start: hs[bi] ? hs[bi].start : w.start, end: hs[bi] ? hs[bi].end : w.end, score: w.score - 1.5, word: pl ? WORD[pl] : '', planet: pl, why: why, warn: w.warn || [], kind: 'hour' };

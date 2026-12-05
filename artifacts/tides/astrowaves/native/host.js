@@ -82,7 +82,8 @@
     return Cal.requestFullCalendarAccess().then(function (r) { calOk = r.result === 'granted'; return calOk; }, function () { calOk = false; return false; });
   }
   function loadBusy() {
-    var S = read(KEY, null); if (!S || !S.onboarded) return;
+    // "Not now" in onboarding means the app does not raise the iOS prompt until the person turns it on in You.
+    var S = read(KEY, null); if (!S || !S.onboarded || S.calSkip) return;
     askCal().then(function (ok) {
       if (!ok) return;
       return Cal.listEventsInRange({ from: Date.now() - 3600e3, to: Date.now() + 9 * 864e5 }).then(function (r) {
