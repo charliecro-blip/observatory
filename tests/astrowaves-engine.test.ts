@@ -138,6 +138,17 @@ describe("Astrowaves plan, one real week per person", () => {
     expect(all.some((w) => w.tier === "strong")).toBe(true);
   }, 30_000);
 
+  it("shows a planet the intention uses, never an unrelated hour's ruler", () => {
+    // An hour ruler the activity names (meditation keeps Saturn's hours) shows up in the reasons as "Saturn hour".
+    // 2026-12-04, on device: a gym wave in Austin wore Mercury and the word "Think" because the planetary hour was Mercury's.
+    for (const p of PEOPLE) for (const g of p.goals) {
+      const own = Object.keys(P.ACTS_PLANETS(P.actFor(g.want, g.flavor)));
+      expect(own.length).toBeGreaterThan(0);
+      const goal = plans[p.id].goals.find((x: any) => x.want === g.want);
+      for (const w of goal.windows as Wave[]) if (!w.natal && !w.why.includes(`${w.planet} hour`)) expect(own, `${p.id} ${g.want} ${w.kind} wave wears ${w.planet}`).toContain(w.planet);
+    }
+  });
+
   it("uses one name per angle in the reasons", () => {
     for (const p of PEOPLE) for (const g of plans[p.id].goals) for (const w of g.windows as Wave[]) {
       for (const r of w.why) expect(r).not.toMatch(/Midheaven|Descendant|Ascendant|Moon conjunction /);

@@ -27,7 +27,7 @@ await new AsyncFunction(code)()
 
 3. Tap the script's name at the top and call it **Astrowaves**. Tap **Done**.
 4. Tap the script to run it. Allow **location** (so the times are for where you are), **calendar** (so it can see what you already have on and add waves you pick), and **notifications**.
-5. Answer the setup questions. Describe what you want help with in your own words, like "quiet time to pray" or "getting to the gym". Astrowaves matches it to the planets that suit it and shows your words back to you.
+5. Answer the setup questions. Describe what you want help with in your own words, like "getting to the gym" or "painting again". Astrowaves matches it to the planets that suit it and shows your words back to you.
 
 ## Add the widgets
 

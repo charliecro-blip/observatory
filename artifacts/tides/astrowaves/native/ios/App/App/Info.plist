@@ -69,11 +69,11 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Astrowaves uses your location to work out when planets rise, set and pass overhead where you are.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Astrowaves reads your calendar so it never suggests a time you are busy, and adds the waves you choose to it.</string>
+	<string>Astrowaves reads the calendars on this iPhone, including Google or Outlook calendars added in Settings, so it can leave out times you are busy, and adds the waves you choose.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>Astrowaves adds the waves you choose to your calendar.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Astrowaves reads your calendar so it never suggests a time you are busy, and adds the waves you choose to it.</string>
+	<string>Astrowaves reads the calendars on this iPhone, including Google or Outlook calendars added in Settings, so it can leave out times you are busy, and adds the waves you choose.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>
