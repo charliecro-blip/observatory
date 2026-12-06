@@ -80,6 +80,8 @@ nav.tabs button.on { color: var(--ink); }
 .moonmeet { border-radius: 16px; padding: 10px 12px; background: var(--surface); display: flex; gap: 10px; align-items: flex-start; }
 .moonmeet .g { font-size: 20px; color: var(--warm); line-height: 1.2; }
 .sheet { background: var(--bg); width: 100%; max-width: 480px; max-height: 92%; overflow: auto; border-radius: 24px 24px 0 0; padding: 18px max(18px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.sheet { position: relative; }
+.sheet-x { position: absolute; top: 14px; right: max(14px, env(safe-area-inset-right, 0px)); background: var(--surface2); color: var(--ink); border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; font-weight: 600; }
 .sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); align-self: center; }
 .receipt { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
 .receipt .g { font-size: 18px; color: var(--accent); text-align: center; }
@@ -364,8 +366,8 @@ function skyArc(waves) {
   });
   svg += '<text x="14" y="190" font-size="11" fill="var(--muted)">' + hhmm(S.wake) + '</text><text x="' + (W - 14) + '" y="190" font-size="11" fill="var(--muted)" text-anchor="end">' + hhmm(S.sleep % 24) + '</text></svg>';
   var key = '<div class="small muted" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:-4px">' +
-    S.goals.map(function (gl) { return '<span><span style="color:' + goalColor(gl.want) + '">▲</span> ' + esc(goalName(gl)) + '</span>'; }).join('') +
-    '<span>Taller is stronger</span>' + (up ? '<span><span style="color:var(--warm)">◌</span> The Sun’s path today</span>' : '') + '</div>';
+    S.goals.map(function (gl) { return '<span><span style="color:' + goalColor(gl.want) + '">▲</span> ' + esc(goalName(gl)) + ' waves</span>'; }).join('') +
+    '<span style="flex-basis:100%">A taller mark means a better time.</span>' + (up ? '<span><span style="color:var(--warm)">◌</span> The Sun’s path today</span>' : '') + '</div>';
   return svg + key;
 }
 
@@ -658,7 +660,8 @@ function natalToday(N) {
 }
 
 // ---------- sheets ----------
-function sheet(html) { layer.innerHTML = '<div class="sheet-back" data-act="close"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>' + html + '</div></div>'; }
+// Every sheet has a Close button at the top: a tall one, like the proposed week, covers the backdrop people would tap.
+function sheet(html) { layer.innerHTML = '<div class="sheet-back" data-act="close"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><button class="sheet-x" data-act="close" aria-label="Close">Close</button>' + html + '</div></div>'; }
 function closeSheet() { layer.innerHTML = ''; }
 function waveSheet(w) {
   var gl = w.goal, mine = gl.mine, pl = w.planet, span = w.kind === 'span';
@@ -698,7 +701,7 @@ function sendFeedback(kind, note, wid) {
     .catch(function () { toast('That didn\u2019t send. Your note is still here; try again in a minute.'); });
 }
 // ---------- Find a time: what, how long, and when ----------
-var FIND = { want: null, minutes: null, when: null }, FOUND = {};
+var FIND = { want: null, minutes: null, when: null, text: '' }, FOUND = {};
 function windows() {
   var now = new Date(), lh = localHour(now), m0 = +now - lh * 3600e3, at = function (h) { return new Date(m0 + h * 3600e3); };
   var w = [];
@@ -716,8 +719,11 @@ function findSheet() {
   var ws = windows(); if (!FIND.when || !ws.some(function (x) { return x[0] === FIND.when; })) FIND.when = ws[1] ? ws[1][0] : ws[0][0];
   var mins = FIND.minutes || P.GOALS[FIND.want].dur;
   var chip = function (act, v, label, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + v + '">' + label + '</button>'; };
+  var heard = FIND.text ? P.match(FIND.text)[0] : null;
   sheet('<h2>Find a time</h2>' +
-    '<div class="field"><label for="find-want">For</label><select id="find-want">' + (mine.length ? '<optgroup label="Yours">' + S.goals.map(function (x) { return '<option value="' + x.want + '"' + (x.want === FIND.want ? ' selected' : '') + '>' + esc(goalName(x)) + '</option>'; }).join('') + '</optgroup>' : '') +
+    '<div class="field"><label for="find-text">What for?</label><input type="text" id="find-text" value="' + esc(FIND.text) + '" placeholder="a long walk, calling my mom">' +
+      (FIND.text ? '<span class="small muted">' + (heard ? 'Astrowaves reads this as ' + esc(P.GOALS[heard].name.toLowerCase()) + '.' : 'Nothing matched yet. Try a few more words, or pick from the list.') + '</span>' : '') + '</div>' +
+    '<div class="field"><label for="find-want">' + (FIND.text ? 'Or pick' : 'Or pick from the list') + '</label><select id="find-want">' + (mine.length ? '<optgroup label="Yours">' + S.goals.map(function (x) { return '<option value="' + x.want + '"' + (x.want === FIND.want ? ' selected' : '') + '>' + esc(goalName(x)) + '</option>'; }).join('') + '</optgroup>' : '') +
       '<optgroup label="Something else">' + others.map(function (k) { return '<option value="' + k + '"' + (k === FIND.want ? ' selected' : '') + '>' + esc(P.GOALS[k].name) + '</option>'; }).join('') + '</optgroup></select></div>' +
     '<div class="field"><label>How long</label><div class="row" style="flex-wrap:wrap;gap:6px">' + [20, 30, 45, 60, 90, 120].map(function (n) { return chip('find-min', n, n < 60 ? n + ' min' : (n / 60) + ' h', n === mins); }).join('') + '</div></div>' +
     '<div class="field"><label>When</label><div class="row" style="flex-wrap:wrap;gap:6px">' + ws.map(function (x) { return chip('find-when', x[0], x[1], x[0] === FIND.when); }).join('') + '</div></div>' +
@@ -726,7 +732,7 @@ function findSheet() {
 function findResults() {
   var ws = windows(), win = ws.filter(function (x) { return x[0] === FIND.when; })[0], mins = FIND.minutes || P.GOALS[FIND.want].dur;
   var r = P.findTime({ act: (S.goals.filter(function (x) { return x.want === FIND.want; })[0] ? actOf(S.goals.filter(function (x) { return x.want === FIND.want; })[0]) : null), acts: myActs(), now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep, want: FIND.want, minutes: mins, from: win[2], to: win[3], busy: BUSY });
-  var mine = S.goals.filter(function (x) { return x.want === FIND.want; })[0] || { want: FIND.want, label: P.GOALS[FIND.want].name };
+  var mine = S.goals.filter(function (x) { return x.want === FIND.want; })[0] || { want: FIND.want, label: FIND.text && P.match(FIND.text)[0] === FIND.want ? FIND.text : P.GOALS[FIND.want].name };
   var goal = { want: FIND.want, mine: mine, dur: mins, lead: P.GOALS[FIND.want].lead };
   FOUND = {};
   var picks = r.picks.map(function (p) { var w = { id: 'find:' + FIND.want + ':' + (+p.start), kind: 'crossing', start: p.start, end: p.end, at: new Date(+p.start + 5 * 60000), planet: p.planet, why: p.why, warn: p.warn, reason: p.why[0] || '', tier: p.tier, goal: goal }; FOUND[w.id] = w; return w; });
@@ -900,6 +906,7 @@ document.addEventListener('click', function (ev) {
 document.addEventListener('input', function (ev) {
   var t = ev.target;
   if (t.id === 'ob-text') { OB.text = t.value; OB.pick = null; OB.keepOne = false; clearTimeout(t._d); t._d = setTimeout(function () { var pos = t.selectionStart; render(); var n = document.getElementById('ob-text'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 450); }
+  if (t.id === 'find-text') { FIND.text = t.value; clearTimeout(t._d); t._d = setTimeout(function () { var pos = t.selectionStart, m = P.match(FIND.text)[0]; if (m && m !== FIND.want) { FIND.want = m; FIND.minutes = null; } findSheet(); var n = document.getElementById('find-text'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 450); }
   if (t.id === 'now-range') { NOW_OFF = +t.value; clearTimeout(t._d); t._d = setTimeout(function () { render(); var r = document.getElementById('now-range'); if (r) r.focus(); }, 160); }
   if (t.hasAttribute('data-word')) { S.words[t.getAttribute('data-word')] = t.value.trim(); clearTimeout(t._d); t._d = setTimeout(save, 400); }
 });
@@ -907,7 +914,7 @@ document.addEventListener('change', function (ev) {
   var t = ev.target;
   if (t.getAttribute('data-set')) { S[t.getAttribute('data-set')] = +t.value; save(); render(); }
   if (t.id === 'g-want' && GS) { GS.gl.want = t.value; GS.gl.flavor = null; GS.gl.label = document.getElementById('g-label').value; goalSheet(GS.i, GS.gl); }
-  if (t.id === 'find-want') { FIND.want = t.value; FIND.minutes = null; findSheet(); }
+  if (t.id === 'find-want') { FIND.want = t.value; FIND.minutes = null; FIND.text = ''; findSheet(); }
   if (t.id === 'glyphs') { S.glyphs = t.checked; save(); render(); }
   if (t.id === 'freeview') { S.freeView = t.checked; save(); render(); }
   if (t.id === 'you-city' && t.value !== '') { var c = CITIES[+t.value]; S.loc = { lat: c[1], lon: c[2], tz: c[3], city: c[0] }; SUN = null; save(); render(); }
