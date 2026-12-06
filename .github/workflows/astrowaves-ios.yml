@@ -31,9 +31,9 @@ concurrency:
 
 jobs:
   build:
-    # App Store Connect only accepts builds made with the iOS 26 SDK or later (Xcode 26), and from April 2027
-    # the iOS 27 SDK. The macos-26 image ships Xcode 26 as its default.
-    runs-on: macos-26
+    # From April 2027 App Store Connect only accepts builds made with the iOS 27 SDK (Xcode 27); every upload
+    # on Xcode 26 drew an ITMS-90725 warning saying so. GitHub's xcode-27 image ships Xcode 27.1 as its default.
+    runs-on: xcode-27
     timeout-minutes: 45
     defaults:
       run:
