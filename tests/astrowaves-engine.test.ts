@@ -156,6 +156,19 @@ describe("Astrowaves plan, one real week per person", () => {
   });
 });
 
+describe("Reading someone's own words", () => {
+  // 2026-12-06, on device: "Meditation, working out, and making art" was saved as one meditation goal.
+  it("splits a list of different activities into one intention each", () => {
+    expect(P.split("Meditation, working out, and making art").map((x: any) => x.want)).toEqual(["meditate", "move", "create"]);
+    expect(P.split("gym & calling my mom").map((x: any) => x.want)).toEqual(["move", "connect"]);
+  });
+  it("leaves one activity alone, even when its words have an and in them", () => {
+    expect(P.split("getting to the gym")).toEqual([]);
+    expect(P.split("quiet time to pray and breathe")).toEqual([]);
+    expect(P.split("lifting weights and cardio")).toEqual([]);
+  });
+});
+
 describe("Find a time", () => {
   it("never offers a time inside the calendar", () => {
     const p = PEOPLE.find((x) => x.id === "lena")!;
