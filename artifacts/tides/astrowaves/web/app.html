@@ -144,6 +144,16 @@ function oftenSelect(id, times, per) {
   return '<select id="' + id + '">' + (hit ? '' : '<option value="' + per + '|' + times + '" selected>' + times + ' a ' + per + '</option>') + OFTEN.map(function (o) { return '<option value="' + o[0] + '|' + o[1] + '"' + (oftenIs(o, times, per) ? ' selected' : '') + '>' + o[2] + '</option>'; }).join('') + '</select>';
 }
 function readOften(id) { var v = document.getElementById(id).value.split('|'); return { per: v[0], times: +v[1] }; }
+function splitCard(text, act, i) {
+  var parts = P.split(text); if (parts.length < 2) return '';
+  return '<div class="card"><div class="eyebrow">That reads as ' + parts.length + ' things</div>' +
+    '<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">' + parts.map(function (x) { return '<span class="chip">' + topGlyph(x.want) + V + ' ' + esc(x.label.replace(/^./, function (c) { return c.toUpperCase(); })) + '</span>'; }).join('') + '</div>' +
+    '<p class="small muted" style="margin:0 0 10px">Different planets suit each of these, so Astrowaves finds better times when they are separate.</p>' +
+    '<button class="btn wide" data-act="' + act + '"' + (i == null ? '' : ' data-i="' + i + '"') + '>Add them as ' + parts.length + ' separate things</button></div>';
+}
+function splitGoals(text, times, per) {
+  return P.split(text).map(function (x) { return { want: x.want, flavor: ((P.FLAVORS[x.want] || [])[0] || [])[0] || null, label: x.label.replace(/^./, function (c) { return c.toUpperCase(); }), times: times, per: per }; });
+}
 function oftenWord(gl) { if (gl.per === 'any') return 'when it fits'; var o = OFTEN.filter(function (x) { return oftenIs(x, gl.times, gl.per); })[0]; return o ? o[2].toLowerCase() : gl.times + ' a ' + gl.per; }
 
 // ---------- state ----------
@@ -270,15 +280,17 @@ function onboarding() {
     '<div style="flex:1"></div><button class="btn wide" data-act="ob-next">Begin</button>' +
     '<p class="small muted">Everything you tell it stays on this device.</p></div>';
   if (OB.step === 1) {
-    var guess = OB.text ? P.match(OB.text).slice(0, 3) : [];
+    var guess = OB.text ? P.match(OB.text).slice(0, 3) : [], many = OB.keepOne ? '' : splitCard(OB.text, 'ob-split');
+    // With a list, how often comes first, since splitting applies it to each piece.
+    if (many) many = '<div class="field"><label for="ob-often">How often, for each?</label>' + oftenSelect('ob-often', OB.times, OB.per) + '</div>' + many;
     return '<div class="onb"><div class="eyebrow">' + (S.goals.length ? 'One more' : 'Step 1 of 3') + '</div>' +
       '<h1>' + (S.goals.length ? 'Is there something else you keep meaning to do?' : 'What is one thing you would like to do more often?') + '</h1>' +
       '<p class="muted small">' + (S.goals.length ? 'Something you keep putting off pairs well with the one you just picked, though one is plenty to start with.' : 'Start with one, in your own words, and you can add a second on the next screen.') + '</p>' +
       '<textarea id="ob-text" placeholder="getting to the gym, painting again, calling my sister">' + esc(OB.text) + '</textarea>' +
       '<div class="row" style="flex-wrap:wrap;gap:6px">' + STARTERS.filter(function (s) { return !S.goals.some(function (x) { return x.want === s[1]; }); }).map(function (s) { return '<button class="chip" data-act="ob-starter" data-v="' + esc(s[0]) + '">' + esc(s[0]) + '</button>'; }).join('') + '</div>' +
-      (guess.length ? '<div class="card"><div class="eyebrow">Astrowaves will read this as</div><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">' + guess.map(function (k, i) { var G = P.GOALS[k]; return '<button class="chip' + ((OB.pick || guess[0]) === k ? ' on' : '') + '" data-act="ob-pick" data-v="' + k + '">' + esc(G.name) + '</button>'; }).join('') + '</div></div>' + flavorChips(OB.pick || guess[0], OB.flavor, 'ob-flavor') : (OB.text ? '<div class="card small">Nothing matched yet. Try a few more words, or pick one of the suggestions.</div>' : '')) +
-      '<div class="field"><label for="ob-often">How often?</label>' + oftenSelect('ob-often', OB.times, OB.per) + '</div>' +
-      '<div style="flex:1"></div><button class="btn wide" data-act="ob-goal"' + (guess.length ? '' : ' disabled style="opacity:.5"') + '>Continue</button>' +
+      many + (many ? '<button class="btn soft wide" data-act="ob-keepone">Keep it as one</button>' : '') + (guess.length && !many ? '<div class="card"><div class="eyebrow">Astrowaves will read this as</div><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">' + guess.map(function (k, i) { var G = P.GOALS[k]; return '<button class="chip' + ((OB.pick || guess[0]) === k ? ' on' : '') + '" data-act="ob-pick" data-v="' + k + '">' + esc(G.name) + '</button>'; }).join('') + '</div></div>' + flavorChips(OB.pick || guess[0], OB.flavor, 'ob-flavor') : (OB.text && !many ? '<div class="card small">Nothing matched yet. Try a few more words, or pick one of the suggestions.</div>' : '')) +
+      (many ? '' : '<div class="field"><label for="ob-often">How often?</label>' + oftenSelect('ob-often', OB.times, OB.per) + '</div>') +
+      '<div style="flex:1"></div>' + (many ? '' : '<button class="btn wide" data-act="ob-goal"' + (guess.length ? '' : ' disabled style="opacity:.5"') + '>Continue</button>') +
       (S.goals.length ? '<button class="btn soft wide" data-act="ob-skip">Just the one for now</button>' : '') + '</div>';
   }
   if (OB.step === 2) return '<div class="onb"><div class="eyebrow">Step 2 of 3</div><h1>Where are you?</h1>' +
@@ -588,7 +600,7 @@ function patterns(d) {
 function you() {
   var h = '<h1>You</h1>';
   h += '<div><div class="between"><div class="eyebrow">What you are making room for</div>' + (plusOn() ? '' : '<span class="small muted">' + S.goals.length + ' of 2 on Free</span>') + '</div><div class="list" style="margin-top:4px">' + S.goals.map(function (gl, i) {
-    return '<button class="item" data-act="editgoal" data-i="' + i + '"><span class="g" style="color:var(--accent)">' + topGlyph(gl.want) + V + '</span><span class="small muted">' + esc(oftenWord(gl)) + '</span><span style="min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">read as ' + esc(P.GOALS[gl.want].name) + (feelOf(gl) ? ' \u00B7 ' + esc(feelOf(gl).toLowerCase()) : '') + '</span></span><span class="muted">Edit</span></button>';
+    return '<button class="item" style="grid-template-columns:26px minmax(0,1fr) auto" data-act="editgoal" data-i="' + i + '"><span class="g" style="color:var(--accent)">' + topGlyph(gl.want) + V + '</span><span style="min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">' + esc(oftenWord(gl).replace(/^./, function (c) { return c.toUpperCase(); })) + ' \u00B7 read as ' + esc(P.GOALS[gl.want].name.toLowerCase()) + (feelOf(gl) ? ', ' + esc(feelOf(gl).toLowerCase()) : '') + '</span></span><span class="muted">Edit</span></button>';
   }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">Free keeps two at a time. Plus has room for as many as you like.</p>') + '</div>';
   h += '<div class="card"><strong>Your day</strong>' + dayHours() + '</div>';
   if (HOST && HOST.native) h += '<div class="card"><strong>Calendar</strong><p class="small muted" style="margin:6px 0 0">' + (S.calSkip ? 'Astrowaves is not checking your calendar, so some waves may land on times you are busy.' : 'Astrowaves checks the calendars on this iPhone, including Google or Outlook ones added under Settings, then Calendar, then Calendar Accounts.') + '</p>' + (S.calSkip ? '<button class="btn soft wide" data-act="cal-on" style="margin-top:8px">Check my calendar</button>' : '') + '</div>';
@@ -735,7 +747,7 @@ function goalSheet(i, keep) {
   var gl = keep || (i == null ? { label: '', want: '', times: 3, per: 'week' } : Object.assign({}, S.goals[i]));
   GS = { i: i, gl: gl };
   var opts = Object.keys(P.GOALS).map(function (k) { return '<option value="' + k + '"' + (gl.want === k ? ' selected' : '') + '>' + esc(P.GOALS[k].name) + '</option>'; }).join('');
-  sheet('<h2>' + (i == null ? 'Add something' : 'Edit') + '</h2>' +
+  sheet('<h2>' + (i == null ? 'Add something' : 'Edit') + '</h2>' + (i == null ? '' : splitCard(S.goals[i].label, 'goal-split', i)) +
     '<div class="field"><label for="g-label">In your words</label><input type="text" id="g-label" value="' + esc(gl.label || '') + '" placeholder="painting again"></div>' +
     '<div class="field"><label for="g-want">Astrowaves reads it as</label><select id="g-want"><option value="">Match my words</option>' + opts + '</select></div>' +
     (gl.want ? flavorChips(gl.want, gl.flavor, 'g-flavor') + (P.FLAVORS[gl.want] ? '<p class="small" style="margin:0">' + sayBack(Object.assign({}, gl, { label: gl.label || P.GOALS[gl.want].name })) + '</p>' : '') : '') +
@@ -819,6 +831,15 @@ document.addEventListener('click', function (ev) {
       S.goals.push({ want: want, flavor: OB.flavor || ((P.FLAVORS[want] || [])[0] || [])[0] || null, label: OB.text.trim().replace(/^./, function (c) { return c.toUpperCase(); }), times: OB.times, per: OB.per });
       OB.text = ''; OB.pick = null; OB.flavor = null; save();
       OB.step = S.goals.length >= 2 ? (S.loc ? 3 : 2) : 1; render(); break; }
+    case 'ob-split': splitGoals(OB.text, OB.times, OB.per).forEach(function (g) { if (!S.goals.some(function (x) { return x.want === g.want; })) S.goals.push(g); });
+      OB.text = ''; OB.pick = null; OB.flavor = null; OB.keepOne = false; save(); OB.step = S.loc ? 3 : 2; render(); break;
+    case 'ob-keepone': OB.keepOne = true; render(); break;
+    case 'goal-split': {
+      // A piece another entry already covers is folded into that one rather than timed twice, and the toast says so.
+      var gs = S.goals[+el.getAttribute('data-i')], ng = splitGoals(gs.label, gs.times, gs.per), had = [];
+      S.goals.splice(+el.getAttribute('data-i'), 1);
+      ng.forEach(function (g) { var dup = S.goals.filter(function (x) { return x.want === g.want; })[0]; if (dup) had.push(g.label + ' is already covered by ' + goalName(dup)); else S.goals.push(g); });
+      save(); closeSheet(); render(); toast(had.length ? had.join('; ') + ', so it was not added twice' : 'Each one now has its own times; tap one to change how often'); break; }
     case 'ob-skip': OB.step = S.loc ? 3 : 2; render(); break;
     case 'ob-geo': navigator.geolocation.getCurrentPosition(function (pos) { S.loc = { lat: +pos.coords.latitude.toFixed(3), lon: +pos.coords.longitude.toFixed(3), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, city: 'Where you are' }; save(); OB.step = 3; render(); }, function () { toast('Location was not shared. Pick a city instead.'); }); break;
     case 'ob-city': { var ci = document.getElementById('ob-city').value; if (ci === '') { toast('Pick a city first'); return; } var c = CITIES[+ci]; S.loc = { lat: c[1], lon: c[2], tz: c[3], city: c[0] }; save(); OB.step = 3; render(); break; }
@@ -878,7 +899,7 @@ document.addEventListener('click', function (ev) {
 });
 document.addEventListener('input', function (ev) {
   var t = ev.target;
-  if (t.id === 'ob-text') { OB.text = t.value; OB.pick = null; clearTimeout(t._d); t._d = setTimeout(function () { var pos = t.selectionStart; render(); var n = document.getElementById('ob-text'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 450); }
+  if (t.id === 'ob-text') { OB.text = t.value; OB.pick = null; OB.keepOne = false; clearTimeout(t._d); t._d = setTimeout(function () { var pos = t.selectionStart; render(); var n = document.getElementById('ob-text'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 450); }
   if (t.id === 'now-range') { NOW_OFF = +t.value; clearTimeout(t._d); t._d = setTimeout(function () { render(); var r = document.getElementById('now-range'); if (r) r.focus(); }, 160); }
   if (t.hasAttribute('data-word')) { S.words[t.getAttribute('data-word')] = t.value.trim(); clearTimeout(t._d); t._d = setTimeout(save, 400); }
 });

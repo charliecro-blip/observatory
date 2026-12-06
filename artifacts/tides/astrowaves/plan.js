@@ -528,6 +528,20 @@ var StarswellPlan = (function () {
       return { key: k, n: n };
     }).filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).map(function (x) { return x.key; });
   }
-  return { plan: plan, match: match, moment: moment, findTime: findTime, moonMeetings: moonMeetings, FLAVORS: FLAVORS, actFor: actFor, flavorOf: flavorOf, leadsOf: leadsOf, ACTS_PLANETS: function (a) { return (ACTS[a] || {}).planets || {}; }, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
+  // "Meditation, working out, and making art" is three intentions in one box, and each is timed by different
+  // planets, so read as one it gets the first one's sky for all three. Returns the pieces when the words split on
+  // commas, "and", "&", "/", "+" or ";" into parts that each read as a different activity; otherwise [].
+  function split(text) {
+    var bits = String(text || '').split(/\s*(?:,|;|\/|\+|&|\band\b|\bplus\b)\s*/i).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 1; });
+    if (bits.length < 2) return [];
+    var seen = {}, out = [];
+    for (var i = 0; i < bits.length; i++) {
+      var w = match(bits[i])[0]; if (!w) continue;
+      if (seen[w]) { out[seen[w] - 1].label += ' and ' + bits[i]; continue; }
+      seen[w] = out.push({ label: bits[i], want: w });
+    }
+    return out.length >= 2 ? out : [];
+  }
+  return { plan: plan, match: match, split: split, moment: moment, findTime: findTime, moonMeetings: moonMeetings, FLAVORS: FLAVORS, actFor: actFor, flavorOf: flavorOf, leadsOf: leadsOf, ACTS_PLANETS: function (a) { return (ACTS[a] || {}).planets || {}; }, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
 })();
 if (typeof module !== 'undefined') module.exports = StarswellPlan;
