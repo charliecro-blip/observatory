@@ -1343,7 +1343,7 @@ var StarswellPlan = (function () {
   var GOALS = {
     meditate:  { act: 'meditate',          name: 'Meditation / quiet time', short: 'Meditation', dfor: 'meditation', lead: 10, dur: 20 },
     move:      { act: 'train-hard',        name: 'Move / exercise',  short: 'Movement',   dfor: 'moving', lead: 45, dur: 60 },
-    walk:      { act: 'gentle-movement',   name: 'Walk or yoga',     short: 'Walk or yoga', dfor: 'a walk or yoga', lead: 20, dur: 40 },
+    walk:      { act: 'gentle-movement',   name: 'Walking or yoga',  short: 'Walking or yoga', dfor: 'walking or yoga', lead: 20, dur: 40 },
     run:       { act: 'endurance',         name: 'Long run or ride', short: 'Long session', dfor: 'going long', lead: 45, dur: 90 },
     focus:     { act: 'deep-work',         name: 'Deep work',        short: 'Deep work',  dfor: 'deep work', lead: 15, dur: 120 },
     write:     { act: 'first-draft',       name: 'Writing',          short: 'Writing',    dfor: 'writing', lead: 15, dur: 90 },
@@ -1396,7 +1396,7 @@ var StarswellPlan = (function () {
 
   // One word per planet, for people who want almost no language. The astrology is one tap away.
   var WORD = { Sun: 'Brighten', Moon: 'Feel', Mercury: 'Think', Venus: 'Enjoy', Mars: 'Push', Jupiter: 'Expand', Saturn: 'Focus', Uranus: 'Spark', Neptune: 'Dream', Pluto: 'Deepen' };
-  var ANGLE = { rise: { w: 3, say: 'rising' }, mc: { w: 3, say: 'on the MC' }, set: { w: 2.2, say: 'setting' }, ic: { w: 2, say: 'on the IC' } };
+  var ANGLE = { rise: { w: 3, say: 'rising' }, mc: { w: 3, say: 'on the Midheaven' }, set: { w: 2.2, say: 'setting' }, ic: { w: 2, say: 'on the IC' } };
   // The planet gives the quality, the angle gives it a direction. Rising: the body, beginning.
   // MC: work in the world, being seen. Setting: meeting someone. IC: home, roots, rest.
   // A draft for Charlie to correct: multipliers on the crossing's weight, per intention.
@@ -1495,8 +1495,8 @@ var StarswellPlan = (function () {
           var named = why.map(function (r) { return own((r.match(/^(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b(?! hour)/) || [])[1]); }).filter(Boolean)[0];
           var top = Object.keys(AP).sort(function (a, b) { return AP[b] - AP[a]; })[0];
           var pl = hourR || named || own(hr && hr.h.planet) || top;
-          // One name per event: the engine's evidence says "on the Midheaven" where crossings say "on the MC".
-          why = why.map(function (r) { return r.replace(/ on the Midheaven$/, ' on the MC').replace(/ on the Descendant$/, ' setting').replace(/ on the Ascendant$/, ' rising').replace(/^Moon conjunction /, 'Moon conjunct '); });
+          // One name per event: "on the Midheaven" everywhere (Charlie, 2026-12-06), not also "on the MC".
+          why = why.map(function (r) { return r.replace(/ on the MC$/, ' on the Midheaven').replace(/ on the Descendant$/, ' setting').replace(/ on the Ascendant$/, ' rising').replace(/^Moon conjunction /, 'Moon conjunct '); });
           return { start: hs[bi] ? hs[bi].start : w.start, end: hs[bi] ? hs[bi].end : w.end, score: w.score - 1.5, word: pl ? WORD[pl] : '', planet: pl, why: why, warn: w.warn || [], kind: 'hour' };
         }).map(function (w) {
           // An hour is kept when its middle is waking time, so it can begin before the person is up. Start it

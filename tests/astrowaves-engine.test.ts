@@ -151,7 +151,7 @@ describe("Astrowaves plan, one real week per person", () => {
 
   it("uses one name per angle in the reasons", () => {
     for (const p of PEOPLE) for (const g of plans[p.id].goals) for (const w of g.windows as Wave[]) {
-      for (const r of w.why) expect(r).not.toMatch(/Midheaven|Descendant|Ascendant|Moon conjunction /);
+      for (const r of w.why) expect(r).not.toMatch(/ on the MC$|Descendant|Ascendant|Moon conjunction /);
     }
   });
 });
