@@ -93,6 +93,18 @@ nav.tabs button.on { color: var(--ink); }
 .moonmeet .g { font-size: 20px; color: var(--warm); line-height: 1.2; }
 .sheet { background: var(--bg); width: 100%; max-width: 480px; max-height: 92%; overflow: auto; border-radius: 24px 24px 0 0; padding: 18px max(18px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
 .sheet { position: relative; }
+.day.shore { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-top: 1px solid var(--line); }
+.dayhead { display: flex; justify-content: space-between; align-items: baseline; background: none; border: 0; padding: 0; color: var(--ink); font: inherit; text-align: left; }
+.skyline { line-height: 1.5; color: var(--muted); font-size: 16px; }
+.skyb { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; text-align: left; }
+.skyb.plain { text-decoration: none; color: var(--muted); }
+.wgrid { display: grid; align-items: center; }
+.wgrid + .wgrid { border-top: 1px solid var(--line); }
+.wcell { display: flex; justify-content: center; align-items: center; gap: 3px; min-height: 46px; background: none; border: 0; font: inherit; font-size: 14px; color: var(--muted); line-height: 1.2; text-align: center; padding: 2px 0; }
+.wcell.head { color: var(--muted); flex-direction: column; gap: 0; } .wcell.head strong { color: var(--ink); font-size: 16px; }
+.wcell.sky { color: var(--ink); font-size: 13px; display: block; }
+.wcell i { width: 7px; height: 7px; border-radius: 50%; display: block; } .wcell i.big { width: 15px; height: 15px; }
+.wlab { font-size: 15px; line-height: 1.2; padding-right: 4px; }
 .sheet h2 { padding-right: 84px; }
 .sheet-x { position: absolute; top: 14px; right: max(14px, env(safe-area-inset-right, 0px)); background: var(--surface2); color: var(--ink); border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; font-weight: 600; }
 .sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); align-self: center; }
@@ -314,7 +326,7 @@ function allWaves() { var p = plan(); if (!p) return []; var out = []; p.goals.f
 function findWave(id) { if (FOUND[id]) return FOUND[id]; var p = plan(); if (!p) return null; var hit = null; p.goals.forEach(function (pg) { pg.windows.concat(pg.spans).forEach(function (w) { if (w.id === id) hit = w; }); }); return hit; }
 
 // ---------- views ----------
-var TAB = 'today', NOW_OFF = 0, WEEK_GOAL = 'all', LONG = 0;
+var TAB = 'today', NOW_OFF = 0, WEEK_GOAL = 'all', LONG = 0, WEEK_MODE = 'shore', SKYEV = null;
 var app = document.getElementById('app'), layer = document.getElementById('layer'), tabs = document.getElementById('tabs');
 function render() {
   paint();
@@ -592,20 +604,109 @@ function week() {
   var strongN = 0; gls.forEach(function (pg) { strongN += pg.windows.filter(function (w) { return w.tier === 'strong'; }).length; });
   h += '<div class="card small">' + (gls.length === 1 ? 'You have <strong>' + strongN + '</strong> especially strong ' + esc(goalName(gls[0].mine)).toLowerCase() + ' waves this coming week. Keep your usual rhythm and enjoy the extra lift when it comes.' : 'Strong waves are the best few for each thing, at most one a day, and supportive waves are good too. Days without a wave are open for whatever you like.') + '</div>';
   if (plusOn()) h += '<button class="btn wide" data-act="planweek">Plan my week</button>';
-  var m0 = new Date(); for (var k = 0; k < P.HORIZON; k++) {
-    var d = new Date(+m0 + k * 864e5), key = ymd(d), rows = '', inSpan = null, label = '';
-    gls.forEach(function (pg) {
-      var ws = pg.windows.filter(function (w) { return ymd(w.start) === key; });
-      var tier = ws.some(function (w) { return w.tier === 'strong'; }) ? 'strong' : ws.length ? 'supportive' : 'open';
-      pg.spans.forEach(function (s) { if (+new Date(s.start) <= +d + 3600e3 && +new Date(s.end) > +d) inSpan = s; });
-      rows += '<div class="between"><span style="min-width:0">' + (gls.length > 1 ? esc(goalName(pg.mine)) : '') + '</span><span class="tier ' + tier + '">' + ({ strong: 'Strong wave', supportive: 'Supportive', open: 'Open for practice' })[tier] + '</span></div>';
-      if (ws.length) rows += '<div class="list">' + ws.map(function (w) { return itemRow({ t: new Date(w.at || w.start), w: w }, true); }).join('') + '</div>';
-    });
-    if (inSpan && ymd(inSpan.start) === key) label = '<div class="small" style="color:var(--accent)">' + g(inSpan.planet) + ' ' + esc(spanRange(inSpan)) + ': easier days for ' + esc(goalName(inSpan.goal.mine)).toLowerCase() + ' · ' + esc(inSpan.reason) + '</div>';
-    var meets = meetings().filter(function (m) { return ymd(m.at) === key; }).map(meetCard).join('');
-    h += '<div class="day' + (inSpan ? ' inspan' : '') + '"><div class="between"><h3 style="font-size:17px">' + dayName(d) + '</h3><span class="small muted">' + parts(d, { month: 'short', day: 'numeric' }) + '</span></div>' + label + meets + rows + '</div>';
-  }
+  h += '<div class="seg"><button class="' + (WEEK_MODE === 'shore' ? 'on' : '') + '" data-act="wk-mode" data-v="shore">Shorelines</button><button class="' + (WEEK_MODE === 'grid' ? 'on' : '') + '" data-act="wk-mode" data-v="grid">Grid</button></div>';
+  h += WEEK_MODE === 'grid' ? weekGrid(gls) : weekShores(gls);
+  h += inTheSky();
   return h;
+}
+// ---------- The week: shorelines, grid, and the sky in plain words ----------
+function weekDays() { var out = [], m0 = new Date(); for (var k = 0; k < 7; k++) out.push(new Date(+m0 + k * 864e5)); return out; }
+function skyEv() {
+  var key = ymd(new Date()); if (SKYEV && SKYEV.key === key) return SKYEV.list;
+  SKYEV = { key: key, list: P.skyEvents({ now: new Date() }, 8) }; return SKYEV.list;
+}
+// One tappable phrase per sky event; meetings come from the plan's Moon meetings.
+function skyBits(key) {
+  var bits = skyEv().filter(function (e) { return ymd(e.at) === key; }).map(function (e, i) {
+    var id = skyEv().indexOf(e), txt = e.type === 'aspect' ? g(e.a) + ' ' + e.a + ' ' + e.aspect + ' ' + g(e.b) + ' ' + e.b
+      : e.type === 'phase' ? (e.phase === 'full' ? 'Full Moon' : e.phase.replace(/^./, function (c) { return c.toUpperCase(); }) + ' Moon') + ' in ' + e.sign
+      : e.body === 'Moon' ? 'Moon into ' + e.sign : 'Sun into ' + e.sign + (e.sign === 'Capricorn' ? ', the solstice' : e.sign === 'Cancer' ? ', the solstice' : e.sign === 'Aries' || e.sign === 'Libra' ? ', the equinox' : '');
+    return '<button class="skyb" data-act="explain" data-i="' + id + '">' + txt + ', ' + tm(e.at) + '</button>';
+  });
+  meetings().filter(function (m) { return ymd(m.at) === key; }).forEach(function (m) {
+    bits.push('<button class="skyb" data-act="explain-meet" data-t="' + (+new Date(m.at)) + '">' + (m.newMoon ? 'New Moon in ' + m.sign : 'the Moon meets ' + g(m.planet) + ' ' + m.planet) + ', ' + tm(m.at) + '</button>');
+  });
+  return bits;
+}
+function strip(waves, key) {
+  var W = 350, Y = 36, x = function (d) { var hr = localHour(d); return 6 + (W - 12) * Math.max(0, Math.min(1, (hr - S.wake) / (S.sleep - S.wake))); };
+  var svg = '<svg viewBox="0 0 ' + W + ' 44" width="100%" height="44" aria-hidden="true"><line x1="0" y1="' + Y + '" x2="' + W + '" y2="' + Y + '" stroke="var(--accent)" stroke-width="1.2"/>';
+  BUSY.forEach(function (e) { if (ymd(e.start) !== key) return; var a = x(e.start), b = x(e.end); if (b - a > 1) svg += '<rect x="' + a + '" y="' + (Y + 3) + '" width="' + (b - a) + '" height="5" rx="2.5" fill="var(--muted)" fill-opacity="' + (e.free ? .25 : .55) + '"/>'; });
+  waves.forEach(function (w) {
+    var px = x(w.at || w.start), hh = w.tier === 'strong' ? 24 : 13, c = goalColor(w.goal.want), past = +new Date(w.end) < Date.now();
+    svg += '<path d="M' + (px - 12) + ' ' + Y + ' C ' + (px - 6) + ' ' + Y + ', ' + (px - 4) + ' ' + (Y - hh) + ', ' + px + ' ' + (Y - hh) + ' S ' + (px + 6) + ' ' + Y + ', ' + (px + 12) + ' ' + Y + '" fill="' + c + '" fill-opacity="' + (past ? .3 : .85) + '"/>';
+  });
+  if (key === ymd(new Date())) { var nx = x(new Date()); svg += '<line x1="' + nx + '" y1="6" x2="' + nx + '" y2="' + (Y + 6) + '" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 3" opacity=".5"/>'; }
+  return svg + '</svg>';
+}
+function weekShores(gls) {
+  var h = '<div class="small muted between" style="padding:0 2px"><span>' + hhmm(S.wake % 24) + '</span><span>' + hhmm(S.sleep % 24) + '</span></div>';
+  weekDays().forEach(function (d) {
+    var key = ymd(d), ws = [], inSpan = null;
+    gls.forEach(function (pg) { ws = ws.concat(pg.windows.filter(function (w) { return ymd(w.start) === key; })); pg.spans.forEach(function (s) { if (ymd(s.start) === key) inSpan = s; }); });
+    var bits = skyBits(key);
+    if (inSpan) bits.push('<span class="skyb plain">' + esc(spanRange(inSpan)) + ': easier days for ' + esc(goalName(inSpan.goal.mine)).toLowerCase() + '</span>');
+    h += '<div class="day shore"><button class="dayhead" data-act="wk-day" data-v="' + key + '"><strong>' + dayName(d) + '</strong><span class="small muted">' + parts(d, { weekday: 'short', month: 'short', day: 'numeric' }) + ' ›</span></button>' + strip(ws, key) +
+      '<div class="skyline">' + (bits.length ? bits.join('<span class="dot"> · </span>') : '<span class="skyb plain">A quiet sky: no aspects between planets</span>') + '</div></div>';
+  });
+  return h;
+}
+function weekGrid(gls) {
+  var ds = weekDays(), cols = 'grid-template-columns:84px repeat(7,minmax(0,1fr))';
+  var head = '<div class="wgrid" style="' + cols + '"><span></span>' + ds.map(function (d) { return '<button class="wcell head" data-act="wk-day" data-v="' + ymd(d) + '">' + parts(d, { weekday: 'short' }) + '<br><strong>' + parts(d, { day: 'numeric' }) + '</strong></button>'; }).join('') + '</div>';
+  var sky = '<div class="wgrid" style="' + cols + '"><span class="wlab">Sky</span>' + ds.map(function (d) {
+    var key = ymd(d), ev = skyEv().filter(function (e) { return ymd(e.at) === key && e.type !== 'ingress'; }), mt = meetings().filter(function (m) { return ymd(m.at) === key; });
+    var marks = ev.map(function (e) { return e.type === 'aspect' ? g(e.a) + ({ conjunct: '☌', sextile: '✶', square: '□', trine: '△', opposite: '☍' })[e.aspect] + g(e.b) : e.phase === 'full' ? '○' : e.phase === 'first quarter' ? '◐' : '◑'; }).concat(mt.map(function (m) { return m.newMoon ? '●' : '☽' + g(m.planet); }));
+    return '<button class="wcell sky" data-act="wk-day" data-v="' + key + '">' + marks.slice(0, 2).join('<br>') + '</button>';
+  }).join('') + '</div>';
+  var rows = gls.map(function (pg) {
+    return '<div class="wgrid" style="' + cols + '"><span class="wlab">' + esc(goalName(pg.mine)) + '</span>' + ds.map(function (d) {
+      var key = ymd(d), ws = pg.windows.filter(function (w) { return ymd(w.start) === key; }), strong = ws.some(function (w) { return w.tier === 'strong'; });
+      var span = pg.spans.some(function (s) { return +new Date(s.start) <= +d + 3600e3 && +new Date(s.end) > +d; });
+      var c = goalColor(pg.want);
+      return '<button class="wcell" data-act="wk-day" data-v="' + key + '" style="' + (span ? 'background:color-mix(in srgb,' + c + ' 16%,transparent)' : '') + '">' + (strong ? '<i class="big" style="background:' + c + '"></i>' : ws.map(function () { return '<i style="background:' + c + '"></i>'; }).join('')) + '</button>';
+    }).join('') + '</div>';
+  }).join('');
+  return '<div class="card" style="padding:10px">' + head + sky + rows + '</div><p class="small muted">Big dot: a strong wave that day. Small dots: good waves. Shaded: a run of easier days. Tap a day to open it.</p>';
+}
+// The week's sky in plain words: aspects, the Moon's quarters and the Sun changing sign, each tappable for more.
+function inTheSky() {
+  var ev = skyEv().filter(function (e) { return e.type !== 'ingress' || e.body === 'Sun'; }).filter(function (e) { return +e.at < Date.now() + 7 * 864e5; });
+  if (!ev.length) return '';
+  return '<div class="card"><h2 style="margin:0 0 6px">In the sky</h2>' + ev.map(function (e) {
+    return '<button class="item" data-act="explain" data-i="' + skyEv().indexOf(e) + '" style="grid-template-columns:52px minmax(0,1fr) auto"><span class="small muted">' + parts(e.at, { weekday: 'short' }) + '</span><span style="min-width:0"><strong>' + skyTitle(e) + '</strong><br><span class="small muted">' + esc(skyLine(e)) + '</span></span><span class="small muted">›</span></button>';
+  }).join('') + '</div>';
+}
+var PLAIN = { Sun: 'purpose and energy', Moon: 'feelings and the body', Mercury: 'thinking and talk', Venus: 'pleasure and company', Mars: 'drive and effort', Jupiter: 'growth and generosity', Saturn: 'structure and limits', Uranus: 'change and surprise', Neptune: 'imagination and rest', Pluto: 'depth and intensity' };
+var ASPECT_PLAIN = { conjunct: 'join forces', sextile: 'help each other along', square: 'rub against each other', trine: 'flow together', opposite: 'pull from opposite sides' };
+var MOON_MOOD = { Aries: 'quick, direct and ready to start', Taurus: 'slow, steady and fond of comfort', Gemini: 'curious, chatty and restless', Cancer: 'tender, homey and protective', Leo: 'warm, playful and proud', Virgo: 'practical, tidy and exacting', Libra: 'sociable, fair and easygoing', Scorpio: 'intense, private and searching', Sagittarius: 'open, restless and eager to learn', Capricorn: 'serious, steady and work-minded', Aquarius: 'detached, inventive and social', Pisces: 'soft, dreamy and inward' };
+function skyTitle(e) {
+  return e.type === 'aspect' ? g(e.a) + ' ' + e.a + ' ' + e.aspect + ' ' + g(e.b) + ' ' + e.b : e.type === 'phase' ? (e.phase === 'full' ? 'Full Moon' : e.phase.replace(/^./, function (c) { return c.toUpperCase(); }) + ' Moon') + ' in ' + e.sign : (e.body === 'Moon' ? g('Moon') + ' Moon into ' : g('Sun') + ' Sun into ') + e.sign;
+}
+function skyLine(e) {
+  if (e.type === 'aspect') return e.a + ' (' + PLAIN[e.a] + ') and ' + e.b + ' (' + PLAIN[e.b] + ') ' + ASPECT_PLAIN[e.aspect] + '.';
+  if (e.type === 'phase') return e.phase === 'full' ? 'The Moon is full, the high point of the cycle that began at the last New Moon.' : e.phase === 'first quarter' ? 'Halfway to full: a point to act on what you started at the New Moon.' : 'Halfway back to new: a time for finishing and clearing out.';
+  if (e.body === 'Sun') return /Capricorn|Cancer/.test(e.sign) ? 'The solstice: the Sun turns at the year’s ' + (e.sign === 'Capricorn' ? 'longest night' : 'longest day') + '.' : /Aries|Libra/.test(e.sign) ? 'The equinox: day and night are the same length.' : e.sign + ' season begins.';
+  return 'For the next two or three days the mood runs ' + MOON_MOOD[e.sign] + '.';
+}
+// The explanation behind a phrase, with what it suits and a way to find a time for it.
+function explainSheet(e) {
+  var pl = e.type === 'aspect' ? [e.a, e.b] : e.type === 'phase' || (e.type === 'ingress' && e.body === 'Moon') ? ['Moon'] : ['Sun'];
+  var suits = Object.keys(P.GOALS).filter(function (w) { var ap = P.ACTS_PLANETS(P.GOALS[w].act); return pl.some(function (x) { return (ap[x] || 0) >= 0.8; }); }).slice(0, 4);
+  var signDo = (e.type === 'phase' || (e.type === 'ingress' && e.body === 'Moon')) && P.SIGN_DO[e.sign] ? P.SIGN_DO[e.sign] : null;
+  var hard = e.aspect === 'square' || e.aspect === 'opposite';
+  sheet('<h2>' + skyTitle(e) + '</h2><p class="muted">' + parts(e.at, { weekday: 'long', month: 'long', day: 'numeric' }) + ', ' + tm(e.at) + '</p>' +
+    '<p>' + esc(skyLine(e)) + (e.type === 'aspect' ? ' It is strongest for about a day either side of the exact time.' : '') + (hard ? ' The friction suits effort and honest words more than smoothing things over.' : '') + '</p>' +
+    (signDo ? '<p>With the Moon in ' + e.sign + ', it suits ' + esc(listOr(signDo)) + '.</p>' : '') +
+    (suits.length ? '<div class="eyebrow" style="margin-top:12px">Find a time for</div><div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">' + suits.map(function (w) { return '<button class="chip" data-act="find-for" data-v="' + w + '">' + esc(P.GOALS[w].name) + '</button>'; }).join('') + '</div>' : ''));
+}
+function daySheet(key) {
+  var p = plan(), d = weekDays().filter(function (x) { return ymd(x) === key; })[0] || new Date(), rows = [];
+  p.goals.forEach(function (pg) { pg.windows.filter(function (w) { return ymd(w.start) === key; }).forEach(function (w) { rows.push({ t: new Date(w.at || w.start), w: w }); }); });
+  rows.sort(function (a, b) { return a.t - b.t; });
+  var meets = meetings().filter(function (m) { return ymd(m.at) === key; }).map(meetCard).join('');
+  sheet('<h2>' + dayName(d) + ', ' + parts(d, { month: 'short', day: 'numeric' }) + '</h2>' + '<div class="skyline" style="margin:4px 0 10px">' + skyBits(key).join('<span class="dot"> · </span>') + '</div>' + meets +
+    (rows.length ? '<div class="list">' + rows.map(function (r) { return itemRow(r, true); }).join('') + '</div>' : '<p class="muted">No waves for your things this day.</p>'));
 }
 function longView(gls) {
   if (!plusOn()) return plusPitch('The longer view looks up to ninety days ahead for runs of good days, so you can place the bigger things.');
@@ -932,6 +1033,11 @@ document.addEventListener('click', function (ev) {
     case 'suit': { if (NOW_OFF === 0 && S.goals.some(function (x) { return x.want === v; })) { logDone(v, 'other', null); var mm = momentAt(new Date()), r = mm.ranked.filter(function (x) { return x.want === v; })[0]; var last = S.done[S.done.length - 1]; if (r && r.score >= 2) { last.how = 'caught'; last.planet = r.planet; last.word = word(r.planet); } save(); toast('Recorded in your almanac'); render(); }
       else { var pg = (plan() || { goals: [] }).goals.filter(function (x) { return x.want === v; })[0]; if (pg) { var nx = pg.windows.filter(function (x2) { return +new Date(x2.end) > Date.now(); })[0]; if (nx) waveSheet(nx); } else toast('Add it under You to get waves for it'); } break; }
     case 'wk-goal': WEEK_GOAL = v; render(); break;
+    case 'wk-mode': WEEK_MODE = v; render(); break;
+    case 'wk-day': daySheet(v); break;
+    case 'explain': explainSheet(skyEv()[+el.getAttribute('data-i')]); break;
+    case 'explain-meet': { var mm = meetings().filter(function (m) { return +new Date(m.at) === +el.getAttribute('data-t'); })[0]; if (mm) sheet(meetCard(mm)); break; }
+    case 'find-for': closeSheet(); FIND.want = v; FIND.text = ''; FIND.minutes = null; findSheet(); break;
     case 'long': LONG = +v; render(); break;
     case 'spanlong': toast('Open the week view inside that stretch for its sharpest waves'); break;
     case 'planweek': planWeekSheet(); break;
