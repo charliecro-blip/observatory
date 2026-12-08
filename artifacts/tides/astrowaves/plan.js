@@ -36,7 +36,8 @@ var StarswellPlan = (function () {
     partner:   { act: 'romantic-time',     name: 'Romance',          short: 'Romance',    dfor: 'romance', lead: 60, dur: 120 },
     rest:      { act: 'deep-rest',         name: 'Downtime',         short: 'Downtime',   dfor: 'downtime', lead: 10, dur: 60 },
     journal:   { act: 'journal',           name: 'Journaling',       short: 'Journaling', dfor: 'journaling', lead: 10, dur: 20 },
-    cook:      { act: 'cook',              name: 'Cooking',          short: 'Cooking',    dfor: 'cooking', lead: 30, dur: 60 }
+    cook:      { act: 'cook',              name: 'Cooking',          short: 'Cooking',    dfor: 'cooking', lead: 30, dur: 60 },
+    friends:   { act: 'see-friends',       name: 'Time with friends', short: 'Friends',   dfor: 'time with friends', lead: 30, dur: 90 }
   };
   function ymd(d, tz) { return d.toLocaleDateString('en-US', { timeZone: tz }); }
   // Waking hours may cross midnight (sleep 25.5 = 1:30 am). Compass's waking.ts rule: take a night owl at their word.
@@ -44,6 +45,7 @@ var StarswellPlan = (function () {
   // Compass's approach.ts rule: the last two hours before sleep are wind-down, whatever the planet says.
   // Nothing high-arousal or newly begun lands there.
   var WIND = { move: 1, run: 1, focus: 1, admin: 1 };
+  var PUSH = { move: 1, run: 1 };
   function windDown(lh, sleep) { var left = (((sleep - lh) % 24) + 24) % 24; return left > 0 && left <= 2; }
   function localHour(d, tz) { var m = ((d.getUTCHours() * 60 + d.getUTCMinutes() + Sky.offsetMin(d, tz)) % 1440 + 1440) % 1440; return m / 60; }
 
@@ -91,7 +93,7 @@ var StarswellPlan = (function () {
     create: { rise: 1.2, mc: 1.1, set: 0.9, ic: 1.0 }, admin: { rise: 0.9, mc: 1.25, set: 0.9, ic: 0.9 },
     connect: { rise: 0.9, mc: 1.0, set: 1.3, ic: 1.0 }, partner: { rise: 0.9, mc: 0.7, set: 1.35, ic: 1.1 },
     rest: { rise: 0.8, mc: 0.7, set: 1.0, ic: 1.35 }, journal: { rise: 1.0, mc: 0.8, set: 0.9, ic: 1.2 },
-    cook: { rise: 0.9, mc: 0.8, set: 1.1, ic: 1.3 }
+    cook: { rise: 0.9, mc: 0.8, set: 1.1, ic: 1.3 }, friends: { rise: 0.9, mc: 1.0, set: 1.3, ic: 1.0 }
   };
   function flavorOf(want, act) { var f = (FLAVORS[want] || []).filter(function (x) { return x[2] === act; })[0]; return f ? { key: f[0], feel: f[1] } : null; }
   // What leads an activity, strongest first: for saying back "for you, quiet time is soft and open, so Neptune and the Moon lead".
@@ -152,7 +154,11 @@ var StarswellPlan = (function () {
           var a = +new Date(w.at || w.start), b = a + (G.dur || 30) * 60000;
           return busy.filter(function (e) { return e.s < b && e.e > a; })[0] || null;
         };
-        var cands = crossings(o, act, scans, tl, g.want).filter(function (c) { return c.score >= 3; });
+        var all = crossings(o, act, scans, tl, g.want), LP = (ACTS[act] || {}).planets || {};
+        var cands = all.filter(function (c) { return c.score >= 3; });
+        // The rest of the lead planets' crossings: too weak to suggest, but the day chart shows them faintly so a
+        // Mars crossing doesn't look forgotten when the angle simply suits the activity less.
+        var minor = all.filter(function (c) { return c.score < 3 && (LP[c.planet] || 0) >= 0.8; });
         if (o.natal) cands = cands.concat(natalCrossings(o, g.want, o.natal, act).filter(function (c) { return c.score >= 3; }));
         // The Moon meeting one of the activity's own planets is a wave in its own right: a plain, strong few hours
         // of that flavor. Peak at the exact meeting, an hour either side, inside waking hours and outside wind-down.
@@ -160,10 +166,12 @@ var StarswellPlan = (function () {
           var AP = (ACTS[act] || {}).planets || {}, wk = o.wake == null ? 6.5 : o.wake, sl = o.sleep == null ? 22.5 : o.sleep;
           tl.perfections.forEach(function (pf) {
             if (pf.aspect !== 'conjunction' || (AP[pf.planet] || 0) < 0.8) return;
+            // The dark of the Moon is no time to push the body, so the New Moon is not a training wave.
+            if (pf.planet === 'Sun' && PUSH[g.want]) return;
             var t = new Date(pf.t), lh = localHour(t, tz);
             if (+t < +o.now || !awake(lh, wk, sl) || (WIND[g.want] && windDown(lh, sl))) return;
             cands.push({ start: new Date(+t - 60 * 60000), end: new Date(+t + 60 * 60000), at: t, score: 3.5 + 2 * AP[pf.planet], word: WORD[pf.planet], planet: pf.planet,
-              why: ['Moon meets ' + pf.planet], warn: [], kind: 'crossing' });
+              why: ['Moon meets ' + (pf.planet === 'Sun' ? 'the Sun' : pf.planet)], warn: [], kind: 'crossing' });
           });
         })();
         // Fall back to the best planetary hours when crossings are too few.
@@ -190,6 +198,7 @@ var StarswellPlan = (function () {
           return +w.end - +s < 20 * 60000 ? null : Object.assign({}, w, { start: s });
         }).filter(Boolean);
         if (WIND[g.want]) hrs = hrs.filter(function (w) { return !windDown(localHour(new Date((+w.start + +w.end) / 2), tz), sl); });
+        if (PUSH[g.want]) hrs = hrs.filter(function (w) { return w.why.indexOf('Moon conjunct Sun') < 0; });
         var prec = g.precision || 'moment', pool = prec === 'hours' ? hrs : cands.concat(hrs);
         // Every good wave, not a quota: up to three a day, at least three hours apart. The target count
         // becomes progress in the app; the top ones are flagged so the app can favor them.
@@ -242,7 +251,7 @@ var StarswellPlan = (function () {
           });
           alts.sort(function (a, b) { return a.start - b.start; });
         }
-        return { want: g.want, name: G.name, short: G.short, dfor: G.dfor, lead: G.lead, dur: G.dur, times: g.times, per: g.per, precision: prec, best: best, windows: out, alts: alts.slice(0, 2), act: act, flavor: flavorOf(g.want, act), spans: spans(tides(o, g.want, HORIZON, o.natal, act), null, null, g.want, act) };
+        return { want: g.want, name: G.name, short: G.short, dfor: G.dfor, lead: G.lead, dur: G.dur, times: g.times, per: g.per, precision: prec, best: best, windows: out, minor: minor.map(function (c) { return { at: c.at, planet: c.planet, angle: c.angle, say: c.why[0] }; }), alts: alts.slice(0, 2), act: act, flavor: flavorOf(g.want, act), spans: spans(tides(o, g.want, HORIZON, o.natal, act), null, null, g.want, act) };
       })
     };
   }
@@ -358,7 +367,9 @@ var StarswellPlan = (function () {
   }
 
   // ---- One scorer for any moment, shared by Now and the time finder ----------------------------
-  function nearness(a, t) { var dt = Math.abs(+a.at - +t) / 60000; return dt <= 15 ? 1 : dt <= 75 ? 1 - (dt - 15) / 60 : 0; }
+  // An angle crossing counts within 10 degrees, about 40 minutes of the sky's turning either side (Charlie, 2026-12-08).
+  var ORB_MIN = 40;
+  function nearness(a, t) { var dt = Math.abs(+a.at - +t) / 60000; return dt <= 10 ? 1 : dt <= ORB_MIN ? 1 - (dt - 10) / (ORB_MIN - 10) : 0; }
   function scoreAt(k, t, ctx, o, pre) {
     pre = pre || {};
     var G = GOALS[k], A = ACTS[actFor(k, (o.acts || {})[k])], P = A.planets || {}, why = [], warn = [], score = 0, lead = null, leadV = 0;
@@ -428,6 +439,18 @@ var StarswellPlan = (function () {
   // A lunar conjunction colors several hours plainly, so it is shown to everyone, whatever they track.
   // The window runs three hours either side of the exact meeting. Activities come from the shared table:
   // those that weigh the met planet at 0.8 or more, strongest first, everyday doing only (no inceptions).
+  // Suggestions stay with what an ordinary day can hold: nobody teaches a class or negotiates a raise because the Moon
+  // met Mercury, so those never lead a suggestion here (Charlie, 2026-12-08).
+  var RARE = { 'teach-present': 1, negotiate: 1, host: 1, publish: 1, 'launch-venture': 1, 'sign-contract': 1, 'define-relationship': 1,
+    'hard-conversation': 1, 'settle-debts': 1, intimacy: 1, 'apply-job': 1, 'big-purchase': 1 };
+  // Each sign's everyday version, for the New Moon in it.
+  var SIGN_DO = {
+    Aries: ['starting something small', 'a brisk walk'], Taurus: ['a slow meal', 'time outside'], Gemini: ['writing', 'catching up with someone'],
+    Cancer: ['cooking', 'calling home'], Leo: ['making something', 'play'], Virgo: ['tidying up', 'a long walk'],
+    Libra: ['seeing friends', 'making your space nicer'], Scorpio: ['journaling', 'letting something go'],
+    Sagittarius: ['studying', 'reading something big', 'a long walk outside'], Capricorn: ['planning', 'the work that builds over time'],
+    Aquarius: ['a new idea', 'time with your people'], Pisces: ['rest', 'music', 'making art']
+  };
   function moonMeetings(o, days) {
     var from = new Date(+o.now - 3 * 3600e3), to = new Date(+o.now + (days || HORIZON) * DAY);
     var tl = Sky.lunarTimeline(from, to, 30), out = [];
@@ -436,13 +459,14 @@ var StarswellPlan = (function () {
       var t = new Date(p.t), end = new Date(+t + 3 * 3600e3); if (+end < +o.now) return;
       var acts = RULES.acts.filter(function (a) {
         var mode = (typeof MODES !== 'undefined' && MODES[a.key]) || 'execution';
-        return ((a.planets || {})[p.planet] || 0) >= 0.8 && mode !== 'inception';
+        return ((a.planets || {})[p.planet] || 0) >= 0.8 && mode !== 'inception' && !RARE[a.key];
       }).sort(function (a, b) { return b.planets[p.planet] - a.planets[p.planet]; }).map(function (a) { return a.key; }).slice(0, 4);
-      // The New Moon is the Moon meeting the Sun, the classic time to set an intention.
-      if (p.planet === 'Sun') acts = ['set-intention'].concat(acts).slice(0, 4);
+      // The New Moon is the Moon meeting the Sun, the classic time to set an intention. The dark of the Moon is no time
+      // to push the body, and the sign says more about an ordinary day than the Sun's activities do (Charlie, 2026-12-08).
+      var sign = Sky.signOf(Sky.positions(t).Moon), does = null;
+      if (p.planet === 'Sun') { acts = ['set-intention']; does = ['setting an intention'].concat(SIGN_DO[sign] || []); }
       if (!acts.length) return;   // a planet with no activity in the table gets no suggestion rather than an invented one
-      out.push({ planet: p.planet, at: t, start: new Date(+t - 3 * 3600e3), end: end, word: WORD[p.planet], newMoon: p.planet === 'Sun', acts: acts,
-        sign: Sky.signOf(Sky.positions(t).Moon) });
+      out.push({ planet: p.planet, at: t, start: new Date(+t - 3 * 3600e3), end: end, word: WORD[p.planet], newMoon: p.planet === 'Sun', acts: acts, does: does, sign: sign });
     });
     return out;
   }
@@ -468,7 +492,7 @@ var StarswellPlan = (function () {
     var head = null, hv = 0;
     angs.forEach(function (a) { var v = near(a) * ANGLE[a.kind].w * W[a.planet]; if (v > hv) { hv = v; head = { planet: a.planet, angle: a.kind, at: a.at, say: a.planet + ' ' + ANGLE[a.kind].say } }; });
     if (!head && hour) head = { planet: hour.planet, angle: null, at: null, say: hour.planet + ' hour' };
-    var until = head && head.at ? new Date(Math.max(+head.at + 45 * 60000, +t + 10 * 60000)) : hour ? hour.end : null;
+    var until = head && head.at ? new Date(Math.max(+head.at + ORB_MIN * 60000, +t + 10 * 60000)) : hour ? hour.end : null;
     var next = angs.filter(function (a) { return +a.at > +t + 20 * 60000 && W[a.planet] >= 0.9; }).sort(function (a, b) { return a.at - b.at; })[0] || null;
     if (next) {
       var suits = Object.keys(GOALS).map(function (k) { var P = (ACTS[GOALS[k].act] || {}).planets || {}; return { k: k, v: (P[next.planet] || 0) * ((FIT[k] || {})[next.kind] || 1) }; })
@@ -504,7 +528,7 @@ var StarswellPlan = (function () {
   }
   var NEIGHBORS = { move: ['walk', 'run'], walk: ['move', 'meditate'], run: ['move', 'walk'], meditate: ['rest', 'journal'], rest: ['meditate', 'cook'],
     journal: ['write', 'meditate'], focus: ['write', 'admin'], write: ['journal', 'focus'], create: ['write', 'journal'], admin: ['focus', 'cook'],
-    connect: ['partner', 'cook'], partner: ['connect', 'cook'], cook: ['partner', 'connect'] };
+    connect: ['friends', 'partner'], partner: ['connect', 'cook'], cook: ['friends', 'connect'], friends: ['connect', 'cook'] };
   // Onboarding in the person's own words: "quiet time to pray" -> meditate. Ranked guesses.
   var MATCH = {
     meditate: 'meditat sit still quiet pray prayer breath breathe calm peace mindful contemplat silence centered center ground',
@@ -515,7 +539,8 @@ var StarswellPlan = (function () {
     write: 'writ draft essay novel journal pages blog poem poetry book',
     create: 'art paint draw music make create craft design creative practice sing dance photo',
     admin: 'admin errand chore email inbox bills taxes clean organiz paperwork tidy',
-    connect: 'call friend family mom dad parents reach out check in social text',
+    connect: 'call family mom dad parents reach out check in text phone',
+    friends: 'friend friends hang out hanging coffee dinner drinks social company crew',
     partner: 'date romance partner love intimacy wife husband girlfriend boyfriend sex',
     rest: 'rest nap sleep downtime recover relax unwind nothing chill',
     journal: 'journal reflect diary notes therapy process',

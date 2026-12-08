@@ -169,6 +169,29 @@ describe("Reading someone's own words", () => {
   });
 });
 
+describe("Charlie's notes, 2026-12-08", () => {
+  const base = { lat: 30.27, lon: -97.74, tz: "America/Chicago", wake: 7, sleep: 22.5 };
+  let o: any;
+  beforeAll(() => { o = { ...base, now: local("America/Chicago", 8, 8) }; });
+  it("does not make the New Moon a training wave", () => {
+    const p = P.plan({ ...o, goals: [{ want: "move", act: P.actFor("move", "fire"), times: 1, per: "day" }] });
+    const w = p.goals[0].windows as Wave[];
+    expect(w.some((x) => x.why.some((r) => /Moon (meets|conjunct) (the )?Sun/.test(r)))).toBe(false);
+  });
+  it("suggests everyday things around the New Moon, in the Moon's sign", () => {
+    const nm = P.moonMeetings(o, 2).find((m: any) => m.newMoon);
+    expect(nm.sign).toBe("Sagittarius");
+    expect(nm.does[0]).toBe("setting an intention");
+    expect(nm.does).toContain("studying");
+    expect(nm.does.join(" ")).not.toMatch(/train|teach|present/);
+  });
+  it("names a moment by an angle crossing only within 10 degrees (40 minutes)", () => {
+    // Venus reaches the Midheaven in Austin at about 9:25 am on Dec 8.
+    expect(P.moment({ ...o, at: local("America/Chicago", 8, 8.5) }).head?.planet).not.toBe("Venus");
+    expect(P.moment({ ...o, at: local("America/Chicago", 8, 9.3) }).head?.planet).toBe("Venus");
+  });
+});
+
 describe("Find a time", () => {
   it("never offers a time inside the calendar", () => {
     const p = PEOPLE.find((x) => x.id === "lena")!;
