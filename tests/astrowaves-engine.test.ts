@@ -169,6 +169,40 @@ describe("Reading someone's own words", () => {
   });
 });
 
+describe("Charlie's notes, 2026-12-08", () => {
+  const base = { lat: 30.27, lon: -97.74, tz: "America/Chicago", wake: 7, sleep: 22.5 };
+  let o: any;
+  beforeAll(() => { o = { ...base, now: local("America/Chicago", 8, 8) }; });
+  it("does not make the New Moon a training wave", () => {
+    const p = P.plan({ ...o, goals: [{ want: "move", act: P.actFor("move", "fire"), times: 1, per: "day" }] });
+    const w = p.goals[0].windows as Wave[];
+    expect(w.some((x) => x.why.some((r) => /Moon (meets|conjunct) (the )?Sun/.test(r)))).toBe(false);
+  });
+  it("suggests everyday things around the New Moon, in the Moon's sign", () => {
+    const nm = P.moonMeetings(o, 2).find((m: any) => m.newMoon);
+    expect(nm.sign).toBe("Sagittarius");
+    expect(nm.does[0]).toBe("setting an intention");
+    expect(nm.does).toContain("studying");
+    expect(nm.does.join(" ")).not.toMatch(/train|teach|present/);
+  });
+  it("lets an event marked free leave a wave open", () => {
+    const g = [{ want: "meditate", act: P.actFor("meditate", "soft"), times: 3, per: "week" }];
+    const first = (P.plan({ ...o, goals: g }).goals[0].windows as Wave[])[0];
+    const at = +new Date(first.at || first.start), ev = { title: "Coffee", start: new Date(at - 600000), end: new Date(at + 3600000) };
+    const inside = (w: Wave) => +new Date(w.at || w.start) >= +ev.start && +new Date(w.at || w.start) < +ev.end;
+    // Marked busy: nothing inside the event is offered as open.
+    expect((P.plan({ ...o, goals: g, busy: [ev] }).goals[0].windows as Wave[]).filter(inside).every((w) => w.clash === "Coffee")).toBe(true);
+    // Marked free: the same wave stays, open.
+    const free = P.plan({ ...o, goals: g, busy: [{ ...ev, free: true }] }).goals[0].windows as Wave[];
+    expect(free.find((w) => +new Date(w.start) === +new Date(first.start))?.clash).toBeNull();
+  });
+  it("names a moment by an angle crossing only within 10 degrees (40 minutes)", () => {
+    // Venus reaches the Midheaven in Austin at about 9:25 am on Dec 8.
+    expect(P.moment({ ...o, at: local("America/Chicago", 8, 8.5) }).head?.planet).not.toBe("Venus");
+    expect(P.moment({ ...o, at: local("America/Chicago", 8, 9.3) }).head?.planet).toBe("Venus");
+  });
+});
+
 describe("Find a time", () => {
   it("never offers a time inside the calendar", () => {
     const p = PEOPLE.find((x) => x.id === "lena")!;

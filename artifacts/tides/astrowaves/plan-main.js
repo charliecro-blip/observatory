@@ -42,6 +42,8 @@ async function refreshBusy() {
     const from = new Date(), to = new Date(Date.now() + 8 * 864e5);
     const evs = await CalendarEvent.between(from, to);
     ST.busy = evs.filter(e => !e.isAllDay && String(e.notes || '').indexOf('Astrowaves') < 0)
+      // An event marked free or tentative doesn't hold a wave.
+      .filter(e => e.availability !== 'free' && e.availability !== 'tentative')
       .map(e => ({ t: e.title, s: +e.startDate, e: +e.endDate })).slice(0, 300);
     save();
   } catch (e) { console.log('calendar: ' + e); }

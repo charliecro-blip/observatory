@@ -3,12 +3,13 @@
 <meta name="theme-color" content="#F3EEE4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&amp;text=%E2%AF%93&amp;display=swap">
 <style>
 /* Layout: one phone-width column that the sky colors. Today leads with the next wave; Now asks what this moment is for. */
 :root {
   --bg: #F3EEE4; --surface: #FFFFFF; --surface2: #E9E1D2; --ink: #10233A; --muted: #5B6B7C; --line: #E2D8C6;
   --accent: #1E6E8C; --accent-ink: #F7F3EA; --warm: #E26D4F; --sea: #80ACA9; --hero: #1E6E8C; --hero-ink: #F7F3EA; --hero-line: transparent;
-  --display: 'Fraunces', Georgia, 'Times New Roman', serif; --text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Fraunces', 'Noto Sans Symbols 2', Georgia, 'Times New Roman', serif; --text: 'Inter', 'Noto Sans Symbols 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light;
 }
 :root[data-phase="dawn"]   { --bg: #F1E2D6; --surface: #FBF3EC; --surface2: #EAD6C8; --ink: #24303F; --muted: #6A707C; --line: #E2CDBF; --accent: #536D80; --accent-ink: #FBF3EC; --warm: #B86F5C; --sea: #91A8AF; --hero: #536D80; --hero-ink: #FBF3EC; }
@@ -21,7 +22,7 @@
 html, body { height: 100%; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: hidden; }
 body { overflow-x: clip; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--text); transition: background .6s, color .6s; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17.5px/1.5 var(--text); transition: background .6s, color .6s; -webkit-tap-highlight-color: transparent; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -32,32 +33,32 @@ button { cursor: pointer; }
 h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 600; text-wrap: balance; }
 h1 { font-size: 28px; line-height: 1.1; }
 h2 { font-size: 20px; }
-.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
 .muted { color: var(--muted); }
-.small { font-size: 13px; }
+.small { font-size: 16px; }
 .row { display: flex; align-items: center; gap: 10px; }
 .between { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.g { font-family: 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols', 'DejaVu Sans', sans-serif; font-variant-emoji: text; }
+.g { font-family: 'Apple Symbols', 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Noto Sans Symbols', 'DejaVu Sans', sans-serif; font-variant-emoji: text; }
 .num { font-family: var(--display); font-variant-numeric: tabular-nums; }
 .card { background: var(--surface); border-radius: 18px; padding: 14px 16px; }
 .hero { background: var(--hero); color: var(--hero-ink); border: 1px solid var(--hero-line); border-radius: 24px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 4px; }
-.hero .top { display: flex; justify-content: space-between; font-size: 13px; opacity: .85; gap: 8px; }
+.hero .top { display: flex; justify-content: space-between; font-size: 15px; opacity: .85; gap: 8px; }
 .hero .big { display: flex; align-items: baseline; gap: 12px; }
 .hero .time { font-family: var(--display); font-size: 58px; line-height: 1; letter-spacing: -.02em; }
 .hero .time small { font-size: 20px; letter-spacing: 0; margin-left: 2px; }
 .hero .glyph { font-size: 34px; }
 .hero .word { font-family: var(--display); font-style: italic; font-size: 22px; }
 .hero .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.btn { border: 0; border-radius: 14px; padding: 11px 15px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 14px; }
+.btn { border: 0; border-radius: 14px; padding: 11px 15px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 16px; }
 .btn.ghost { background: transparent; color: inherit; border: 1px solid currentColor; opacity: .9; }
 .btn.soft { background: var(--surface2); color: var(--ink); }
-.btn.wide { width: 100%; padding: 14px; font-size: 15px; }
+.btn.wide { width: 100%; padding: 14px; font-size: 17px; }
 .hero .btn { background: var(--hero-ink); color: var(--hero); }
 :root[data-phase="night"] .hero .btn { background: var(--accent); color: var(--accent-ink); }
 .hero .btn.ghost { background: transparent; color: var(--hero-ink); }
-.chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 11px; font-size: 13px; background: var(--surface2); border: 0; color: var(--ink); }
+.chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 12px; font-size: 15px; background: var(--surface2); border: 0; color: var(--ink); }
 .chip.on { background: var(--accent); color: var(--accent-ink); }
-.tier { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.tier { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
 .tier.strong { background: var(--warm); color: var(--bg); }
 .tier.supportive { background: var(--surface2); color: var(--ink); }
 .tier.open { background: transparent; color: var(--muted); border: 1px solid var(--line); }
@@ -67,13 +68,13 @@ h2 { font-size: 20px; }
 .item.strong .g { color: var(--warm); }
 .item .t { font-family: var(--display); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .item.busy { color: var(--muted); }
-.item.busy .t { font-family: var(--text); font-weight: 400; font-size: 14px; }
+.item.busy .t { font-family: var(--text); font-weight: 400; font-size: 16px; }
 .item.past { opacity: .45; }
 .span { border-radius: 18px; padding: 12px 14px; background: var(--surface2); display: flex; gap: 12px; align-items: center; border: 0; text-align: left; width: 100%; }
 .span .g { font-size: 26px; color: var(--accent); }
 nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--bg); border-top: 1px solid var(--line); display: flex; justify-content: center; padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 nav.tabs .in { display: flex; justify-content: space-around; width: 100%; max-width: 460px; }
-nav.tabs button { background: none; border: 0; color: var(--muted); font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; }
+nav.tabs button { background: none; border: 0; color: var(--muted); font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; }
 nav.tabs button .g { font-size: 18px; }
 nav.tabs button.on { color: var(--ink); }
 .sheet-back { position: fixed; inset: 0; background: rgba(8, 14, 28, .45); z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
@@ -92,11 +93,11 @@ nav.tabs button.on { color: var(--ink); }
 .suit { display: grid; grid-template-columns: minmax(0, 1fr) 88px; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; }
 .suit.mine .nm::before { content: "\25CF"; color: var(--warm); margin-right: 6px; font-size: 10px; vertical-align: 2px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field label { font-size: 13px; color: var(--muted); }
+.field label { font-size: 15px; color: var(--muted); }
 input[type=text], input[type=date], input[type=time], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; width: 100%; font-size: 16px; }
 textarea { min-height: 84px; resize: vertical; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface2); border-radius: 12px; padding: 3px; }
-.seg button { background: none; border: 0; border-radius: 10px; padding: 9px 4px; font-size: 13px; }
+.seg button { background: none; border: 0; border-radius: 10px; padding: 9px 4px; font-size: 15px; }
 .seg button.on { background: var(--surface); font-weight: 600; }
 .day { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .day.inspan { border-left: 3px solid var(--sea); padding-left: 10px; }
@@ -126,7 +127,7 @@ textarea { min-height: 84px; resize: vertical; }
 (function () {
 'use strict';
 var P = window.StarswellPlan, HOST = window.AW_HOST || null, KEY = 'astrowaves-web';
-var V = '︎', GL = { Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃', Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '♇' };
+var V = '︎', GL = { Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃', Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '⯓' };
 var SG = { Aries: '♈', Taurus: '♉', Gemini: '♊', Cancer: '♋', Leo: '♌', Virgo: '♍', Libra: '♎', Scorpio: '♏', Sagittarius: '♐', Capricorn: '♑', Aquarius: '♒', Pisces: '♓' };
 var CITIES = [
   ['Austin', 30.27, -97.74, 'America/Chicago'], ['San Antonio', 29.42, -98.49, 'America/Chicago'], ['Houston', 29.76, -95.37, 'America/Chicago'], ['Dallas', 32.78, -96.80, 'America/Chicago'],
@@ -174,7 +175,7 @@ function save() {
 var hostQ = [];
 function host(a, d) { hostQ.push({ a: a, d: d }); if (hostQ.length === 1) setTimeout(flushHost, 0); }
 function flushHost() { if (!hostQ.length) return; var m = hostQ.shift(); if (HOST.post) { HOST.post(m.a, m.d); if (hostQ.length) setTimeout(flushHost, 0); return; } location.href = 'aw://x?a=' + m.a + '&d=' + encodeURIComponent(JSON.stringify(m.d)); if (hostQ.length) setTimeout(flushHost, 120); }
-var BUSY = (HOST && HOST.busy || []).map(function (b) { return { title: b.title, start: new Date(b.start), end: new Date(b.end) }; });
+var BUSY = (HOST && HOST.busy || []).map(function (b) { return { title: b.title, start: new Date(b.start), end: new Date(b.end), free: !!b.free }; });
 
 // ---------- helpers ----------
 var tz = function () { return (S.loc && S.loc.tz) || Intl.DateTimeFormat().resolvedOptions().timeZone; };
@@ -255,7 +256,10 @@ function plan() {
   PLAN_AT = Date.now();
   return PLAN;
 }
-function clash(w) { var a = +new Date(w.at || w.start), b = a + ((w.goal && w.goal.dur) || 30) * 60000; return BUSY.filter(function (e) { return +e.start < b && +e.end > a; })[0] || null; }
+// Only events marked busy hold a wave. One marked free still shows on the wave, so the person decides.
+function overlaps(w) { var a = +new Date(w.at || w.start), b = a + ((w.goal && w.goal.dur) || 30) * 60000; return BUSY.filter(function (e) { return +e.start < b && +e.end > a; }); }
+function clash(w) { return overlaps(w).filter(function (e) { return !e.free; })[0] || null; }
+function alsoOn(w) { return overlaps(w).filter(function (e) { return e.free; })[0] || null; }
 function allWaves() { var p = plan(); if (!p) return []; var out = []; p.goals.forEach(function (pg) { out = out.concat(pg.windows); }); return out.sort(function (a, b) { return new Date(a.start) - new Date(b.start); }); }
 function findWave(id) { if (FOUND[id]) return FOUND[id]; var p = plan(); if (!p) return null; var hit = null; p.goals.forEach(function (pg) { pg.windows.concat(pg.spans).forEach(function (w) { if (w.id === id) hit = w; }); }); return hit; }
 
@@ -310,7 +314,7 @@ function onboarding() {
   var w = allWaves().filter(function (x) { return +new Date(x.end) > Date.now(); })[0];
   return '<div class="onb"><div class="eyebrow">Step 3 of 3</div><h1>Your first wave.</h1>' +
     S.goals.map(function (gl) { var t = sayBack(gl); return t ? '<p class="small" style="margin:0">' + t + ' <button class="chip" data-act="editgoal" data-i="' + S.goals.indexOf(gl) + '">Change</button></p>' : ''; }).join('') +
-    (w ? heroCard(w, true) : '<div class="card">No waves fit your hours in the next eight days. Widen your day below.</div>') +
+    (w ? heroCard(w, true) : '<div class="card">No waves fit your hours this coming week. Widen your day below.</div>') +
     '<div class="card"><div class="between"><strong>Too early or too late?</strong><span class="small muted">Waves stay inside your day</span></div>' + dayHours() + '</div>' +
     '<div style="flex:1"></div><button class="btn wide" data-act="ob-done">Show me my day</button></div>';
 }
@@ -328,7 +332,7 @@ function heroCard(w, first) {
   var sub = span ? 'A run of ' + w.days + ' days' : day ? dayName(w.start) + ', best around ' + tm(w.at || w.start) : (dayName(w.start) === 'Today' ? '' : dayName(w.start) + ' · ') + range(w.start, w.end);
   return '<div class="hero">' + top + '<div class="big">' + time + '<span class="glyph">' + (GL[pl] && S.glyphs ? '<span class="g">' + GL[pl] + V + '</span>' : '') + '</span></div>' +
     '<div class="word">' + esc(wordS) + '</div><div class="small" style="opacity:.9">' + esc(sub) + (w.reason ? ' · ' + esc(w.reason) : '') + '</div>' +
-    (w.clash ? '<div class="small" style="opacity:.85">Overlaps ' + esc(w.clash.title) + '</div>' : '') +
+    (w.clash ? '<div class="small" style="opacity:.85">Overlaps ' + esc(w.clash.title) + '</div>' : alsoOn(w) ? '<div class="small" style="opacity:.85">' + esc(alsoOn(w).title) + ' is on your calendar then, marked free</div>' : '') +
     '<div class="acts"><button class="btn" data-act="remind" data-id="' + w.id + '">Remind me</button><button class="btn ghost" data-act="wave" data-id="' + w.id + '">Why now?</button></div></div>';
 }
 
@@ -344,30 +348,36 @@ function skyArc(waves) {
   if (up) {
     a = x(st.rise); b = x(st.set);
     svg += '<path d="M' + a + ' ' + SEA + ' Q ' + ((a + b) / 2) + ' ' + peak + ' ' + b + ' ' + SEA + '" fill="none" stroke="var(--warm)" stroke-opacity=".6" stroke-width="1.6" stroke-dasharray="2 5"/>';
-    svg += '<text x="' + (a + 22) + '" y="' + (SEA - 8) + '" font-size="11" fill="var(--muted)">' + (S.glyphs ? GL.Sun + V + ' ' : '') + 'up ' + tm(st.rise) + '</text>';
-    svg += '<text x="' + (b - 22) + '" y="' + (SEA - 8) + '" font-size="11" fill="var(--muted)" text-anchor="end">down ' + tm(st.set) + '</text>';
   }
   var now = new Date(), lh = localHour(now), nx = x(now);
   if (up && +now > +st.rise && +now < +st.set) {
     var t = (nx - a) / (b - a), ny = (1 - t) * (1 - t) * SEA + 2 * (1 - t) * t * peak + t * t * SEA;
     svg += '<circle cx="' + nx + '" cy="' + ny.toFixed(1) + '" r="7" fill="var(--warm)"/>';
   } else if (lh >= S.wake && lh <= S.sleep) {
-    svg += '<line x1="' + nx + '" y1="' + (SEA - 26) + '" x2="' + nx + '" y2="' + SEA + '" stroke="var(--ink)" stroke-dasharray="2 3" opacity=".45"/><text x="' + (nx + 4) + '" y="' + (SEA - 18) + '" font-size="10.5" fill="var(--muted)">now</text>';
+    svg += '<line x1="' + nx + '" y1="' + (SEA - 26) + '" x2="' + nx + '" y2="' + SEA + '" stroke="var(--ink)" stroke-dasharray="2 3" opacity=".45"/><text x="' + (nx + 4) + '" y="' + (SEA - 18) + '" font-size="13" fill="var(--muted)">now</text>';
   }
   svg += '<line x1="14" y1="' + SEA + '" x2="' + (W - 14) + '" y2="' + SEA + '" stroke="var(--accent)" stroke-width="1.4"/>';
   var last = -99;
-  waves.slice().sort(function (p, q) { return new Date(p.at || p.start) - new Date(q.at || q.start); }).forEach(function (w) {
-    var px = x(w.at || w.start), h = w.tier === 'strong' ? 24 : 14, c = goalColor(w.goal.want), past = +new Date(w.end) < Date.now();
+  // Weaker crossings of the same planets (Mars setting, for a gym goal) are drawn hollow, so nothing looks forgotten:
+  // the engine saw them and judged the angle a poorer fit for the activity.
+  var pl = plan(), today = ymd(new Date()), minor = [];
+  if (pl) pl.goals.forEach(function (pg) { (pg.minor || []).forEach(function (c) {
+    if (ymd(c.at) !== today || waves.some(function (w) { return Math.abs(+new Date(w.at || w.start) - +new Date(c.at)) < 25 * 60000; })) return;
+    minor.push({ at: c.at, start: c.at, end: new Date(+new Date(c.at) + 10 * 60000), planet: c.planet, goal: pg, minor: true });
+  }); });
+  waves.concat(minor).sort(function (p, q) { return new Date(p.at || p.start) - new Date(q.at || q.start); }).forEach(function (w) {
+    var px = x(w.at || w.start), h = w.minor ? 10 : w.tier === 'strong' ? 24 : 14, c = goalColor(w.goal.want), past = +new Date(w.end) < Date.now();
     var room = px - last > 30; if (room) last = px;
     var dy = room ? 0 : 28;
-    svg += '<path d="M' + (px - 17) + ' ' + SEA + ' C ' + (px - 8) + ' ' + SEA + ', ' + (px - 6) + ' ' + (SEA - h) + ', ' + px + ' ' + (SEA - h) + ' S ' + (px + 8) + ' ' + SEA + ', ' + (px + 17) + ' ' + SEA + '" fill="' + c + '" fill-opacity="' + (past ? .3 : .85) + '"/>';
-    svg += '<text x="' + px + '" y="' + (SEA + 19 + dy) + '" font-size="13" text-anchor="middle" fill="' + c + '" opacity="' + (past ? .5 : 1) + '">' + (S.glyphs && GL[w.planet] ? GL[w.planet] + V : '·') + '</text>';
-    svg += '<text x="' + px + '" y="' + (SEA + 33 + dy) + '" font-size="10.5" text-anchor="middle" fill="var(--muted)">' + hm(w.at || w.start) + '</text>';
+    var shape = 'M' + (px - 17) + ' ' + SEA + ' C ' + (px - 8) + ' ' + SEA + ', ' + (px - 6) + ' ' + (SEA - h) + ', ' + px + ' ' + (SEA - h) + ' S ' + (px + 8) + ' ' + SEA + ', ' + (px + 17) + ' ' + SEA;
+    svg += w.minor ? '<path d="' + shape + '" fill="none" stroke="' + c + '" stroke-width="1.4" stroke-opacity="' + (past ? .35 : .8) + '"/>' : '<path d="' + shape + '" fill="' + c + '" fill-opacity="' + (past ? .3 : .85) + '"/>';
+    svg += '<text x="' + px + '" y="' + (SEA + 19 + dy) + '" font-size="15" text-anchor="middle" fill="' + c + '" opacity="' + (past ? .5 : 1) + '">' + (S.glyphs && GL[w.planet] ? GL[w.planet] + V : '·') + '</text>';
+    svg += '<text x="' + px + '" y="' + (SEA + 33 + dy) + '" font-size="13" text-anchor="middle" fill="var(--muted)">' + hm(w.at || w.start) + '</text>';
   });
-  svg += '<text x="14" y="190" font-size="11" fill="var(--muted)">' + hhmm(S.wake) + '</text><text x="' + (W - 14) + '" y="190" font-size="11" fill="var(--muted)" text-anchor="end">' + hhmm(S.sleep % 24) + '</text></svg>';
+  svg += '<text x="14" y="190" font-size="13.5" fill="var(--muted)">' + hhmm(S.wake) + '</text><text x="' + (W - 14) + '" y="190" font-size="13.5" fill="var(--muted)" text-anchor="end">' + hhmm(S.sleep % 24) + '</text></svg>';
   var key = '<div class="small muted" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:-4px">' +
     S.goals.map(function (gl) { return '<span><span style="color:' + goalColor(gl.want) + '">▲</span> ' + esc(goalName(gl)) + ' waves</span>'; }).join('') +
-    '<span style="flex-basis:100%">A taller mark means a better time.</span>' + (up ? '<span><span style="color:var(--warm)">◌</span> The Sun’s path today</span>' : '') + '</div>';
+    '<span style="flex-basis:100%">' + (minor.length ? 'Taller marks are better times, and hollow ones are the same planets on angles that suit the activity less.' : 'A taller mark means a better time.') + '</span>' + (up ? '<span><span style="color:var(--warm)">◌</span> The Sun’s path today</span>' : '') + '</div>';
   return svg + key;
 }
 
@@ -385,16 +395,16 @@ function today() {
   var next = ws.filter(function (w) { return +new Date(w.end) > now; })[0];
   var spanNow = null; p.goals.forEach(function (pg) { pg.spans.forEach(function (s) { if (+new Date(s.start) <= now + 864e5 && +new Date(s.end) > now && !spanNow) spanNow = s; }); });
   var st = sunTimes();
-  var h = '<div class="between"><h1>' + wd(new Date()) + '</h1><span class="small muted">' + esc(S.loc.city || '') + (st && st.rise ? ' · ' + g('Sun') + ' ' + tm(st.rise) + ' to ' + tm(st.set) : '') + '</span></div>';
+  var h = '<h1>' + wd(new Date()) + '</h1>';
   h += moonLine();
   h += skyArc(todayW);
   h += rareBanner();
   h += reflectCard();
-  h += next ? heroCard(next) : '<div class="card">No standout waves in the next eight days. Open <strong>Now</strong> to see what the sky suits as it goes.</div>';
+  h += next ? heroCard(next) : '<div class="card">No standout waves this coming week. Open <strong>Now</strong> to see what the sky suits as it goes.</div>';
   h += '<button class="btn soft wide" data-act="find">Find a time for something</button>';
   var nextMeet = meetings().filter(function (m) { return +m.end > now && +m.start < now + 18 * 3600e3; })[0];
   if (nextMeet) h += meetCard(nextMeet);
-  if (spanNow) h += '<button class="span" data-act="wave" data-id="' + spanNow.id + '">' + g(spanNow.planet) + '<span style="min-width:0"><span class="eyebrow">' + (+new Date(spanNow.start) <= now ? 'Running now' : 'Starting tomorrow') + '</span><br><strong>' + esc(spanRange(spanNow)) + '</strong> is a good stretch for ' + esc(goalName(spanNow.goal.mine)).toLowerCase() + '<br><span class="small muted">' + esc(word(spanNow.planet, spanNow.goal.mine)) + ' · ' + esc(spanNow.reason) + '</span></span></button>';
+  if (spanNow) h += '<button class="span" data-act="wave" data-id="' + spanNow.id + '">' + g(spanNow.planet) + '<span style="min-width:0"><span class="eyebrow">' + (+new Date(spanNow.start) <= now ? 'Running now' : 'Starting tomorrow') + '</span><br><strong>' + esc(spanRange(spanNow)) + '</strong>: easier days for ' + esc(goalName(spanNow.goal.mine)).toLowerCase() + '<br><span class="small muted">' + esc(word(spanNow.planet, spanNow.goal.mine)) + ' · ' + esc(spanNow.reason) + '</span></span></button>';
   var m = momentAt(new Date());
   h += '<button class="span" data-tab="now" style="background:var(--surface)"><span class="g" style="color:var(--warm)">' + (GL[m.head && m.head.planet] || '✦') + V + '</span><span><span class="eyebrow">The sky right now</span><br><strong>A time to ' + esc((word(m.head && m.head.planet) || 'pause').toLowerCase()) + '</strong>' + (m.head ? '<span class="muted"> · ' + esc(m.head.say) + '</span>' : '') + '<br><span class="small muted">Suits ' + m.ranked.slice(0, 2).map(function (r) { return esc(r.short.toLowerCase()); }).join(' and ') + '</span></span></button>';
   var items = todayW.map(function (w) { return { t: new Date(w.at || w.start), w: w }; }).concat(BUSY.filter(function (e) { return ymd(e.start) === ymd(new Date()); }).map(function (e) { return { t: e.start, e: e }; })).sort(function (a, b) { return a.t - b.t; });
@@ -405,6 +415,7 @@ function today() {
   return h;
 }
 // The Moon in one sentence, as Compass opens Home: sign, phase, and the next aspect she perfects today.
+function pn(p) { return p === 'Sun' || p === 'Moon' ? 'the ' + p : p; }
 function moonLine() {
   try {
     var now = new Date(), end = new Date(+now - localHour(now) * 3600e3 + 24 * 3600e3);
@@ -412,7 +423,7 @@ function moonLine() {
     var el = (((pos.Moon - pos.Sun) % 360) + 360) % 360, ph = el < 12 ? 'new' : el < 85 ? 'waxing crescent' : el < 95 ? 'first quarter' : el < 168 ? 'waxing gibbous' : el < 192 ? 'full' : el < 265 ? 'waning gibbous' : el < 275 ? 'last quarter' : el < 348 ? 'waning crescent' : 'new';
     var v = tl.voids.filter(function (x) { return now >= x.start && now < x.end; })[0];
     var nx = tl.perfections.filter(function (p) { return p.t > now; }).sort(function (a, b) { return a.t - b.t; })[0];
-    var asp = nx ? ({ conjunction: 'meets', opposition: 'opposes', trine: 'trines', sextile: 'sextiles', square: 'squares' })[nx.aspect] + ' ' + nx.planet + ' at ' + tm(nx.t) : 'makes no more aspects today';
+    var asp = nx ? ({ conjunction: 'meets', opposition: 'opposes', trine: 'trines', sextile: 'sextiles', square: 'squares' })[nx.aspect] + ' ' + pn(nx.planet) + ' at ' + tm(nx.t) : 'makes no more aspects today';
     return '<div class="small">' + g('Moon') + ' Moon in ' + gs(sign) + esc(sign) + ', ' + ph + (v ? ', void until ' + tm(v.end) : '') + '. She ' + asp + '.</div>';
   } catch (e) { return ''; }
 }
@@ -457,14 +468,15 @@ var PHRASE = { 'train-hard': 'hard training', 'endurance': 'a long run', 'intima
   'retreat': 'solitude', 'deep-work': 'deep work', 'finish-polish': 'finishing things', 'budget': 'the budget', 'call-family': 'calling home', 'cook': 'cooking',
   'garden': 'the garden', 'journal': 'journaling', 'beautify': 'making the place beautiful', 'first-date': 'a date', 'deepen-bond': 'time with someone close', 'network': 'meeting people',
   'admin-errands': 'errands', 'organize': 'organizing', 'investigate': 'research', 'haircut': 'a haircut', 'big-purchase': 'a considered purchase', 'deep-clean': 'a deep clean' };
+function listOr(a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a[0]; }
 function actList(acts) {
   var labels = {}; (window.RULES ? RULES.acts : []).forEach(function (a) { labels[a.key] = a.label; });
   var a = acts.map(function (k) { return PHRASE[k] || String(labels[k] || k).toLowerCase(); });
   return a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a[0];
 }
 function meetCard(m) {
-  var title = m.newMoon ? 'New Moon' : 'The Moon meets ' + m.planet;
-  return '<div class="moonmeet">' + (S.glyphs ? '<span class="g">' + GL.Moon + V + (m.newMoon ? '' : GL[m.planet] + V) + '</span>' : '') + '<span style="min-width:0"><strong>' + title + '</strong> <span class="muted">\u00B7 ' + tm(m.at) + ', in ' + gs(m.sign) + esc(m.sign) + '</span><br><span class="small">The few hours around it are strong for ' + esc(actList(m.acts)) + '.</span></span></div>';
+  var title = m.newMoon ? 'New Moon' : 'The Moon meets ' + pn(m.planet);
+  return '<div class="moonmeet">' + (S.glyphs ? '<span class="g">' + GL.Moon + V + (m.newMoon ? '' : GL[m.planet] + V) + '</span>' : '') + '<span style="min-width:0"><strong>' + title + '</strong> <span class="muted">\u00B7 ' + tm(m.at) + ', in ' + gs(m.sign) + esc(m.sign) + '</span><br><span class="small">The few hours around it suit ' + esc(m.does ? listOr(m.does) : actList(m.acts)) + '.</span></span></div>';
 }
 function spanRange(s) { var a = new Date(s.start), b = new Date(+new Date(s.end) - 3600e3); return s.days === 1 ? wd(a) : wd(a) + ' to ' + wd(b); }
 function itemRow(it, grouped) {
@@ -496,18 +508,11 @@ function nowView() {
   h += '<input type="range" id="now-range" min="0" max="1440" step="15" value="' + NOW_OFF + '" aria-label="Look ahead up to a day" style="width:100%;accent-color:var(--accent)">';
   var hp = m.head && m.head.planet;
   h += '<div class="hero"><div class="top"><span>' + esc(lbl) + '</span><span>' + (m.until ? 'until ' + tm(m.until) : '') + '</span></div><div class="big"><span class="time" style="font-size:44px;font-style:italic">A time to ' + esc((word(hp) || 'pause').toLowerCase()) + '</span></div>' +
-    '<div class="small" style="opacity:.9">' + (hp ? g(hp) + ' ' + esc(m.head.say) + ' · ' : '') + gs(m.moon.sign) + 'Moon in ' + esc(m.moon.sign) + (m.moon.isVoid ? ', void' : '') + ' · ' + gs(m.rising) + esc(m.rising) + ' rising' + (m.hour ? ' · ' + g(m.hour.planet) + ' ' + esc(m.hour.planet) + ' hour' : '') + '</div></div>';
+    '<div class="small" style="opacity:.9">' + (hp ? g(hp) + ' ' + esc(m.head.say) + (m.head.at ? ' at ' + tm(m.head.at) : '') + ' · ' : '') + gs(m.moon.sign) + 'Moon in ' + esc(m.moon.sign) + (m.moon.isVoid ? ', void' : '') + ' · ' + gs(m.rising) + esc(m.rising) + ' rising' + (m.hour ? ' · ' + g(m.hour.planet) + ' ' + esc(m.hour.planet) + ' hour' : '') + '</div></div>';
   h += '<div><div class="eyebrow" style="margin:6px 0 2px">This moment suits</div>' + m.ranked.slice(0, 7).map(function (r) {
     var tier = r.score >= 4 ? 'strong' : r.score >= 2 ? 'supportive' : 'open';
     return '<button class="suit' + (mine.indexOf(r.want) >= 0 ? ' mine' : '') + '" data-act="suit" data-v="' + r.want + '"><span class="nm" style="min-width:0"><strong>' + esc(nameFor(r.want)) + '</strong> <span class="muted">' + (r.planet ? g(r.planet) + ' ' + esc(word(r.planet)) : '') + '</span><br><span class="small muted">' + esc(r.why.slice(0, 3).join(' · ') || 'Nothing in particular') + (r.warn.length ? ' · against it: ' + esc(r.warn.join(', ')) : '') + '</span></span><span><span class="bar"><i style="width:' + Math.max(6, Math.min(100, 100 * r.score / max)) + '%"></i></span><span class="tier ' + tier + '" style="display:inline-block;margin-top:6px">' + ({ strong: 'Strong', supportive: 'Supportive', open: 'Open' })[tier] + '</span></span></button>';
   }).join('') + '</div>';
-  // Keyed to what the app can't know about you, so you choose by checking in with yourself (Compass alternatives.ts).
-  var IFS = [['If you\u2019re running empty', ['rest', 'meditate', 'cook', 'journal']], ['If you want company', ['connect', 'partner', 'cook']], ['If you need to move', ['walk', 'move', 'run']]];
-  h += '<div class="card"><div class="eyebrow" style="margin-bottom:2px">Or, depending on you</div>' + IFS.map(function (f) {
-    var r = m.ranked.filter(function (x) { return f[1].indexOf(x.want) >= 0; })[0]; if (!r) return '';
-    return '<button class="suit" data-act="suit" data-v="' + r.want + '" style="grid-template-columns:minmax(0,1fr) auto"><span style="min-width:0"><span class="small muted">' + f[0] + '</span><br><strong>' + esc(nameFor(r.want)) + '</strong> <span class="muted">' + (r.planet ? g(r.planet) + ' ' + esc(word(r.planet)) : '') + '</span></span><span class="tier ' + (r.score >= 4 ? 'strong' : r.score >= 2 ? 'supportive' : 'open') + '">' + (r.score >= 4 ? 'Strong' : r.score >= 2 ? 'Supportive' : 'Open') + '</span></button>';
-  }).join('') + '</div>';
-  if (m.next) h += '<div class="card"><div class="eyebrow">Coming next · ' + tm(m.next.at) + '</div><div style="margin-top:4px">' + g(m.next.planet) + ' <strong>' + esc(word(m.next.planet)) + '</strong> <span class="muted">· ' + esc(m.next.say) + '</span></div><div class="small muted">Suits ' + esc(m.next.suits.join(' and ').toLowerCase()) + '</div></div>';
   return h;
 }
 function nameFor(want) { var mine = S.goals.filter(function (x) { return x.want === want; })[0]; return mine ? goalName(mine) : P.GOALS[want].name; }
@@ -518,12 +523,12 @@ function morningOff() { var h = localHour(new Date()), tgt = 24 + S.wake + 1; re
 function week() {
   var p = plan(); if (!p) return '<div class="card">Loading…</div>';
   var gls = p.goals.filter(function (pg) { return WEEK_GOAL === 'all' || pg.want === WEEK_GOAL; });
-  var h = '<div class="between"><h1>' + (LONG ? 'The longer view' : 'This week') + '</h1><span class="small muted">' + (LONG ? LONG + ' days' : 'Eight days') + '</span></div>';
+  var h = '<div class="between"><h1>' + (LONG ? 'The longer view' : 'This week') + '</h1><span class="small muted">' + (LONG ? 'Next ' + LONG + ' days' : 'Today and the next 7 days') + '</span></div>';
   h += '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="chip' + (WEEK_GOAL === 'all' ? ' on' : '') + '" data-act="wk-goal" data-v="all">Everything</button>' + p.goals.map(function (pg) { return '<button class="chip' + (WEEK_GOAL === pg.want ? ' on' : '') + '" data-act="wk-goal" data-v="' + pg.want + '">' + esc(goalName(pg.mine)) + '</button>'; }).join('') + '</div>';
   h += '<div class="seg"><button class="' + (LONG ? '' : 'on') + '" data-act="long" data-v="0">Week</button><button class="' + (LONG === 30 ? 'on' : '') + '" data-act="long" data-v="30">30 days <span class="plusmark">PLUS</span></button><button class="' + (LONG === 90 ? 'on' : '') + '" data-act="long" data-v="90">90 days <span class="plusmark">PLUS</span></button></div>';
   if (LONG) return h + longView(gls);
   var strongN = 0; gls.forEach(function (pg) { strongN += pg.windows.filter(function (w) { return w.tier === 'strong'; }).length; });
-  h += '<div class="card small">' + (gls.length === 1 ? 'You have <strong>' + strongN + '</strong> especially strong ' + esc(goalName(gls[0].mine)).toLowerCase() + ' waves in the next eight days. Keep your usual rhythm and enjoy the extra lift when it comes.' : 'Strong waves are the best few for each thing, at most one a day, and supportive waves are good too. Days without a wave are open for whatever you like.') + '</div>';
+  h += '<div class="card small">' + (gls.length === 1 ? 'You have <strong>' + strongN + '</strong> especially strong ' + esc(goalName(gls[0].mine)).toLowerCase() + ' waves this coming week. Keep your usual rhythm and enjoy the extra lift when it comes.' : 'Strong waves are the best few for each thing, at most one a day, and supportive waves are good too. Days without a wave are open for whatever you like.') + '</div>';
   if (plusOn()) h += '<button class="btn wide" data-act="planweek">Plan my week</button>';
   var m0 = new Date(); for (var k = 0; k < P.HORIZON; k++) {
     var d = new Date(+m0 + k * 864e5), key = ymd(d), rows = '', inSpan = null, label = '';
@@ -534,7 +539,7 @@ function week() {
       rows += '<div class="between"><span style="min-width:0">' + (gls.length > 1 ? esc(goalName(pg.mine)) : '') + '</span><span class="tier ' + tier + '">' + ({ strong: 'Strong wave', supportive: 'Supportive', open: 'Open for practice' })[tier] + '</span></div>';
       if (ws.length) rows += '<div class="list">' + ws.map(function (w) { return itemRow({ t: new Date(w.at || w.start), w: w }, true); }).join('') + '</div>';
     });
-    if (inSpan && ymd(inSpan.start) === key) label = '<div class="small" style="color:var(--accent)">' + g(inSpan.planet) + ' ' + esc(spanRange(inSpan)) + ': a good stretch · ' + esc(inSpan.reason) + '</div>';
+    if (inSpan && ymd(inSpan.start) === key) label = '<div class="small" style="color:var(--accent)">' + g(inSpan.planet) + ' ' + esc(spanRange(inSpan)) + ': easier days for ' + esc(goalName(inSpan.goal.mine)).toLowerCase() + ' · ' + esc(inSpan.reason) + '</div>';
     var meets = meetings().filter(function (m) { return ymd(m.at) === key; }).map(meetCard).join('');
     h += '<div class="day' + (inSpan ? ' inspan' : '') + '"><div class="between"><h3 style="font-size:17px">' + dayName(d) + '</h3><span class="small muted">' + parts(d, { month: 'short', day: 'numeric' }) + '</span></div>' + label + meets + rows + '</div>';
   }
@@ -547,7 +552,7 @@ function longView(gls) {
     var key = 'L' + LONG + pg.want + ymd(new Date()), cache = longView.c = longView.c || {};
     var days = cache[key] || (cache[key] = P.tides({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep }, pg.want, LONG, natal()));
     var sp = P.spans(days, null, null, pg.want), mx = Math.max.apply(null, days.map(function (d) { return d.score; }).concat([3]));
-    h += '<div class="card"><div class="between"><h2>' + esc(goalName(pg.mine)) + '</h2><span class="small muted">' + sp.length + ' good stretches</span></div>' +
+    h += '<div class="card"><div class="between"><h2>' + esc(goalName(pg.mine)) + '</h2><span class="small muted">' + sp.length + ' runs of easier days</span></div>' +
       '<div class="cells" style="margin:10px 0" role="img" aria-label="Each square is a day; darker is better">' + days.map(function (d) { var v = Math.max(0, d.score) / mx; return '<i title="' + esc(parts(d.start, { month: 'short', day: 'numeric' }) + ': ' + (d.why.slice(0, 2).join(', ') || 'quiet')) + '" style="background:color-mix(in srgb, var(--accent) ' + Math.round(v * 100) + '%, var(--surface2))"></i>'; }).join('') + '</div>' +
       '<div class="list">' + sp.slice(0, 8).map(function (s) { return '<button class="item" data-act="spanlong" data-want="' + pg.want + '" data-start="' + (+new Date(s.start)) + '">' + g(s.planet) + '<span class="t" style="font-size:15px">' + parts(s.start, { month: 'short', day: 'numeric' }) + '</span><span style="min-width:0">' + esc(spanRange(s)) + ' <span class="muted">· ' + esc(s.reason) + (s.top <= 10 ? ' · top ' + s.top + '% of these ' + LONG + ' days' : '') + '</span></span>' + (s.tier === 'strong' ? '<span class="tier strong">Strong</span>' : '<span></span>') + '</button>'; }).join('') + '</div></div>';
   });
@@ -922,7 +927,7 @@ document.addEventListener('change', function (ev) {
 });
 if (S.onboarded && S.loc && S.goals.length) OB.step = 3;
 if (!S.onboarded && S.goals.length) OB.step = S.loc ? 3 : 2;
-window.AW = { render: render, state: function () { return S; }, setBusy: function (b) { BUSY = b.map(function (x) { return { title: x.title, start: new Date(x.start), end: new Date(x.end) }; }); PLAN = null; render(); } };
+window.AW = { render: render, state: function () { return S; }, setBusy: function (b) { BUSY = b.map(function (x) { return { title: x.title, start: new Date(x.start), end: new Date(x.end), free: !!x.free }; }); PLAN = null; render(); } };
 render();
 setInterval(function () { if (!layer.innerHTML && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') render(); }, 60000);
 })();
