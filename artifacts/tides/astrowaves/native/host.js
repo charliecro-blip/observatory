@@ -81,13 +81,23 @@
     if (calOk !== null) return Promise.resolve(calOk);
     return Cal.requestFullCalendarAccess().then(function (r) { calOk = r.result === 'granted'; return calOk; }, function () { calOk = false; return false; });
   }
+  function calStatus(st) { st.at = Date.now(); write('aw-native-cal', st); if (window.AW && window.AW.setCal) window.AW.setCal(st); }
   function loadBusy() {
     // "Not now" in onboarding means the app does not raise the iOS prompt until the person turns it on in You.
     var S = read(KEY, null); if (!S || !S.onboarded || S.calSkip) return;
     askCal().then(function (ok) {
-      if (!ok) return;
+      // Tell the app what it can see, so You can say which calendars are read, or that access is off.
+      if (!ok) { calStatus({ state: 'off' }); return; }
+      // The phone's calendars, so the person can choose which ones Astrowaves reads.
+      Cal.listCalendars().then(function (r) {
+        var cals = (r.result || []).map(function (c) { return { id: c.id, title: c.title || 'Calendar', source: (c.source && c.source.title) || '' }; });
+        var names = []; cals.forEach(function (c) { var n = c.source || c.title; if (n && names.indexOf(n) < 0) names.push(n); });
+        calStatus({ state: 'on', sources: names, calendars: cals });
+      }).catch(function () { calStatus({ state: 'on', sources: [], calendars: [] }); });
       return Cal.listEventsInRange({ from: Date.now() - 3600e3, to: Date.now() + 9 * 864e5 }).then(function (r) {
-        var busy = (r.result || []).filter(function (e) { return !e.isAllDay && String(e.description || '').indexOf('(Astrowaves)') < 0; })
+        // Only the calendars the person chose, when they have chosen.
+        var pick = S.calIds && S.calIds.length ? S.calIds : null;
+        var busy = (r.result || []).filter(function (e) { return !e.isAllDay && String(e.description || '').indexOf('(Astrowaves)') < 0 && (!pick || pick.indexOf(e.calendarId) >= 0); })
           // An event the person marked free (or tentative) doesn't hold a wave; the app still mentions it.
           .map(function (e) { var b = { title: e.title || 'Busy', start: new Date(e.startDate).toISOString(), end: new Date(e.endDate).toISOString() }; if (e.availability === 1 || e.availability === 2) b.free = true; return b; });
         // Keep the busy times for the reminder planner, and plan again now that the calendar is known.
@@ -102,7 +112,8 @@
   window.AW_HOST = {
     native: true,
     base: 'https://compass.day',
-    busy: [],
+    busy: read(BUSY, []),
+    cal: read('aw-native-cal', null),
     post: function (a, d) {
       if (a === 'save') { reschedule(d); if (d && d.onboarded) setTimeout(loadBusy, 400); return; }
       if (a === 'ping') {
