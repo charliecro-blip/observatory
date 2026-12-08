@@ -1884,6 +1884,33 @@ var StarswellPlan = (function () {
     }
     return out.length >= 2 ? out : [];
   }
-  return { plan: plan, match: match, split: split, moment: moment, findTime: findTime, moonMeetings: moonMeetings, FLAVORS: FLAVORS, actFor: actFor, flavorOf: flavorOf, leadsOf: leadsOf, ACTS_PLANETS: function (a) { return (ACTS[a] || {}).planets || {}; }, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
+  // The week's sky for the week view: the Moon changing sign, its quarters, the Sun changing sign, and the exact moments
+  // when two planets (not the Moon) make a major aspect. Hourly scan, then the exact time by straight-line interpolation.
+  var ASPECTS = [[0, 'conjunct'], [60, 'sextile'], [90, 'square'], [120, 'trine'], [180, 'opposite']];
+  var SLOW = ['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+  function skyEvents(o, days) {
+    var t0 = +o.now, t1 = t0 + (days || 7) * DAY, out = [], H = 3600e3;
+    var sep = function (a, b) { var d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+    var elong = function (q) { return (((q.Moon - q.Sun) % 360) + 360) % 360; };
+    var prev = Sky.positions(new Date(t0));
+    for (var t = t0 + H; t <= t1; t += H) {
+      var q = Sky.positions(new Date(t));
+      ['Moon', 'Sun'].forEach(function (b) {
+        var s0 = Sky.signOf(prev[b]), s1 = Sky.signOf(q[b]); if (s0 === s1) return;
+        var l0 = prev[b], l1 = q[b] < l0 ? q[b] + 360 : q[b], edge = Math.ceil(l0 / 30) * 30;
+        out.push({ type: 'ingress', body: b, sign: s1, at: new Date(t - H + H * (edge - l0) / (l1 - l0)) });
+      });
+      [[90, 'first quarter'], [180, 'full'], [270, 'last quarter']].forEach(function (ph) {
+        var e0 = elong(prev), e1 = elong(q); if (e0 < ph[0] && e1 >= ph[0] && e1 - e0 < 30) out.push({ type: 'phase', phase: ph[1], sign: Sky.signOf(q.Moon), at: new Date(t - H + H * (ph[0] - e0) / (e1 - e0)) });
+      });
+      for (var i = 0; i < SLOW.length; i++) for (var j = i + 1; j < SLOW.length; j++) ASPECTS.forEach(function (as) {
+        var a0 = sep(prev[SLOW[i]], prev[SLOW[j]]) - as[0], a1 = sep(q[SLOW[i]], q[SLOW[j]]) - as[0];
+        if (a0 !== a1 && (a0 === 0 || a0 * a1 < 0)) out.push({ type: 'aspect', a: SLOW[i], b: SLOW[j], aspect: as[1], at: new Date(t - H + H * Math.abs(a0) / (Math.abs(a0) + Math.abs(a1))) });
+      });
+      prev = q;
+    }
+    return out.sort(function (x, y) { return x.at - y.at; });
+  }
+  return { plan: plan, match: match, split: split, skyEvents: skyEvents, SIGN_DO: SIGN_DO, moment: moment, findTime: findTime, moonMeetings: moonMeetings, FLAVORS: FLAVORS, actFor: actFor, flavorOf: flavorOf, leadsOf: leadsOf, ACTS_PLANETS: function (a) { return (ACTS[a] || {}).planets || {}; }, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
 })();
 
