@@ -1459,7 +1459,7 @@ var StarswellPlan = (function () {
     var tz = o.tz, ms = moments(o, o.cache), goals = (o.goals || []).filter(function (g) { return GOALS[g.want]; }).slice(0, o.max || 2);
     var scans = [], tl = ms.tl;
     for (var k = 0; k < HORIZON; k += 2) scans.push(ms.scans[k / 2]);
-    var busy = (o.busy || []).map(function (b) { return { s: +new Date(b.start), e: +new Date(b.end), title: b.title || 'Busy' }; }).filter(function (b) { return b.e > b.s; });
+    var busy = (o.busy || []).filter(function (b) { return !b.free; }).map(function (b) { return { s: +new Date(b.start), e: +new Date(b.end), title: b.title || 'Busy' }; }).filter(function (b) { return b.e > b.s; });
     return {
       goals: goals.map(function (g) {
         var G = GOALS[g.want], perDay = 3, used = {}, picked = [], act = actFor(g.want, g.act || g.flavor);
@@ -1730,7 +1730,7 @@ var StarswellPlan = (function () {
       if (+d > +to) break;
     }
     var ctx = { angs: angs, hours: hours, tl: Sky.lunarTimeline(new Date(+from - 3 * 3600e3), new Date(+to + 3 * 3600e3), 15), lat: lat, lon: lon, tz: tz };
-    var wake = o.wake == null ? 6.5 : o.wake, sleep = o.sleep == null ? 22.5 : o.sleep, busy = (o.busy || []).map(function (b) { return { s: +new Date(b.start), e: +new Date(b.end), title: b.title }; });
+    var wake = o.wake == null ? 6.5 : o.wake, sleep = o.sleep == null ? 22.5 : o.sleep, busy = (o.busy || []).filter(function (b) { return !b.free; }).map(function (b) { return { s: +new Date(b.start), e: +new Date(b.end), title: b.title }; });
     var cands = [], step = (+to - +from > 12 * 3600e3 ? 15 : 5) * 60000, first = Math.ceil(+from / step) * step;
     for (var t0 = first; t0 + mins * 60000 <= +to; t0 += step) {
       var st = new Date(t0), en = t0 + mins * 60000;

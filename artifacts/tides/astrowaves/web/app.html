@@ -3,12 +3,13 @@
 <meta name="theme-color" content="#F3EEE4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&amp;text=%E2%AF%93&amp;display=swap">
 <style>
 /* Layout: one phone-width column that the sky colors. Today leads with the next wave; Now asks what this moment is for. */
 :root {
   --bg: #F3EEE4; --surface: #FFFFFF; --surface2: #E9E1D2; --ink: #10233A; --muted: #5B6B7C; --line: #E2D8C6;
   --accent: #1E6E8C; --accent-ink: #F7F3EA; --warm: #E26D4F; --sea: #80ACA9; --hero: #1E6E8C; --hero-ink: #F7F3EA; --hero-line: transparent;
-  --display: 'Fraunces', Georgia, 'Times New Roman', serif; --text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Fraunces', 'Noto Sans Symbols 2', Georgia, 'Times New Roman', serif; --text: 'Inter', 'Noto Sans Symbols 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light;
 }
 :root[data-phase="dawn"]   { --bg: #F1E2D6; --surface: #FBF3EC; --surface2: #EAD6C8; --ink: #24303F; --muted: #6A707C; --line: #E2CDBF; --accent: #536D80; --accent-ink: #FBF3EC; --warm: #B86F5C; --sea: #91A8AF; --hero: #536D80; --hero-ink: #FBF3EC; }
@@ -21,7 +22,7 @@
 html, body { height: 100%; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: hidden; }
 body { overflow-x: clip; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16.5px/1.5 var(--text); transition: background .6s, color .6s; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17.5px/1.5 var(--text); transition: background .6s, color .6s; -webkit-tap-highlight-color: transparent; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -34,10 +35,10 @@ h1 { font-size: 28px; line-height: 1.1; }
 h2 { font-size: 20px; }
 .eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
 .muted { color: var(--muted); }
-.small { font-size: 15px; }
+.small { font-size: 16px; }
 .row { display: flex; align-items: center; gap: 10px; }
 .between { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.g { font-family: 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols', 'DejaVu Sans', sans-serif; font-variant-emoji: text; }
+.g { font-family: 'Apple Symbols', 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Noto Sans Symbols', 'DejaVu Sans', sans-serif; font-variant-emoji: text; }
 .num { font-family: var(--display); font-variant-numeric: tabular-nums; }
 .card { background: var(--surface); border-radius: 18px; padding: 14px 16px; }
 .hero { background: var(--hero); color: var(--hero-ink); border: 1px solid var(--hero-line); border-radius: 24px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 4px; }
@@ -126,7 +127,7 @@ textarea { min-height: 84px; resize: vertical; }
 (function () {
 'use strict';
 var P = window.StarswellPlan, HOST = window.AW_HOST || null, KEY = 'astrowaves-web';
-var V = '︎', GL = { Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃', Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '♇' };
+var V = '︎', GL = { Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃', Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '⯓' };
 var SG = { Aries: '♈', Taurus: '♉', Gemini: '♊', Cancer: '♋', Leo: '♌', Virgo: '♍', Libra: '♎', Scorpio: '♏', Sagittarius: '♐', Capricorn: '♑', Aquarius: '♒', Pisces: '♓' };
 var CITIES = [
   ['Austin', 30.27, -97.74, 'America/Chicago'], ['San Antonio', 29.42, -98.49, 'America/Chicago'], ['Houston', 29.76, -95.37, 'America/Chicago'], ['Dallas', 32.78, -96.80, 'America/Chicago'],
@@ -174,7 +175,7 @@ function save() {
 var hostQ = [];
 function host(a, d) { hostQ.push({ a: a, d: d }); if (hostQ.length === 1) setTimeout(flushHost, 0); }
 function flushHost() { if (!hostQ.length) return; var m = hostQ.shift(); if (HOST.post) { HOST.post(m.a, m.d); if (hostQ.length) setTimeout(flushHost, 0); return; } location.href = 'aw://x?a=' + m.a + '&d=' + encodeURIComponent(JSON.stringify(m.d)); if (hostQ.length) setTimeout(flushHost, 120); }
-var BUSY = (HOST && HOST.busy || []).map(function (b) { return { title: b.title, start: new Date(b.start), end: new Date(b.end) }; });
+var BUSY = (HOST && HOST.busy || []).map(function (b) { return { title: b.title, start: new Date(b.start), end: new Date(b.end), free: !!b.free }; });
 
 // ---------- helpers ----------
 var tz = function () { return (S.loc && S.loc.tz) || Intl.DateTimeFormat().resolvedOptions().timeZone; };
@@ -255,7 +256,10 @@ function plan() {
   PLAN_AT = Date.now();
   return PLAN;
 }
-function clash(w) { var a = +new Date(w.at || w.start), b = a + ((w.goal && w.goal.dur) || 30) * 60000; return BUSY.filter(function (e) { return +e.start < b && +e.end > a; })[0] || null; }
+// Only events marked busy hold a wave. One marked free still shows on the wave, so the person decides.
+function overlaps(w) { var a = +new Date(w.at || w.start), b = a + ((w.goal && w.goal.dur) || 30) * 60000; return BUSY.filter(function (e) { return +e.start < b && +e.end > a; }); }
+function clash(w) { return overlaps(w).filter(function (e) { return !e.free; })[0] || null; }
+function alsoOn(w) { return overlaps(w).filter(function (e) { return e.free; })[0] || null; }
 function allWaves() { var p = plan(); if (!p) return []; var out = []; p.goals.forEach(function (pg) { out = out.concat(pg.windows); }); return out.sort(function (a, b) { return new Date(a.start) - new Date(b.start); }); }
 function findWave(id) { if (FOUND[id]) return FOUND[id]; var p = plan(); if (!p) return null; var hit = null; p.goals.forEach(function (pg) { pg.windows.concat(pg.spans).forEach(function (w) { if (w.id === id) hit = w; }); }); return hit; }
 
@@ -328,7 +332,7 @@ function heroCard(w, first) {
   var sub = span ? 'A run of ' + w.days + ' days' : day ? dayName(w.start) + ', best around ' + tm(w.at || w.start) : (dayName(w.start) === 'Today' ? '' : dayName(w.start) + ' · ') + range(w.start, w.end);
   return '<div class="hero">' + top + '<div class="big">' + time + '<span class="glyph">' + (GL[pl] && S.glyphs ? '<span class="g">' + GL[pl] + V + '</span>' : '') + '</span></div>' +
     '<div class="word">' + esc(wordS) + '</div><div class="small" style="opacity:.9">' + esc(sub) + (w.reason ? ' · ' + esc(w.reason) : '') + '</div>' +
-    (w.clash ? '<div class="small" style="opacity:.85">Overlaps ' + esc(w.clash.title) + '</div>' : '') +
+    (w.clash ? '<div class="small" style="opacity:.85">Overlaps ' + esc(w.clash.title) + '</div>' : alsoOn(w) ? '<div class="small" style="opacity:.85">' + esc(alsoOn(w).title) + ' is on your calendar then, marked free</div>' : '') +
     '<div class="acts"><button class="btn" data-act="remind" data-id="' + w.id + '">Remind me</button><button class="btn ghost" data-act="wave" data-id="' + w.id + '">Why now?</button></div></div>';
 }
 
@@ -923,7 +927,7 @@ document.addEventListener('change', function (ev) {
 });
 if (S.onboarded && S.loc && S.goals.length) OB.step = 3;
 if (!S.onboarded && S.goals.length) OB.step = S.loc ? 3 : 2;
-window.AW = { render: render, state: function () { return S; }, setBusy: function (b) { BUSY = b.map(function (x) { return { title: x.title, start: new Date(x.start), end: new Date(x.end) }; }); PLAN = null; render(); } };
+window.AW = { render: render, state: function () { return S; }, setBusy: function (b) { BUSY = b.map(function (x) { return { title: x.title, start: new Date(x.start), end: new Date(x.end), free: !!x.free }; }); PLAN = null; render(); } };
 render();
 setInterval(function () { if (!layer.innerHTML && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') render(); }, 60000);
 })();

@@ -88,7 +88,8 @@
       if (!ok) return;
       return Cal.listEventsInRange({ from: Date.now() - 3600e3, to: Date.now() + 9 * 864e5 }).then(function (r) {
         var busy = (r.result || []).filter(function (e) { return !e.isAllDay && String(e.description || '').indexOf('(Astrowaves)') < 0; })
-          .map(function (e) { return { title: e.title || 'Busy', start: new Date(e.startDate).toISOString(), end: new Date(e.endDate).toISOString() }; });
+          // An event the person marked free (or tentative) doesn't hold a wave; the app still mentions it.
+          .map(function (e) { var b = { title: e.title || 'Busy', start: new Date(e.startDate).toISOString(), end: new Date(e.endDate).toISOString() }; if (e.availability === 1 || e.availability === 2) b.free = true; return b; });
         // Keep the busy times for the reminder planner, and plan again now that the calendar is known.
         var changed = JSON.stringify(busy) !== JSON.stringify(read(BUSY, []));
         write(BUSY, busy);

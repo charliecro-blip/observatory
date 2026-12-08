@@ -185,6 +185,17 @@ describe("Charlie's notes, 2026-12-08", () => {
     expect(nm.does).toContain("studying");
     expect(nm.does.join(" ")).not.toMatch(/train|teach|present/);
   });
+  it("lets an event marked free leave a wave open", () => {
+    const g = [{ want: "meditate", act: P.actFor("meditate", "soft"), times: 3, per: "week" }];
+    const first = (P.plan({ ...o, goals: g }).goals[0].windows as Wave[])[0];
+    const at = +new Date(first.at || first.start), ev = { title: "Coffee", start: new Date(at - 600000), end: new Date(at + 3600000) };
+    const inside = (w: Wave) => +new Date(w.at || w.start) >= +ev.start && +new Date(w.at || w.start) < +ev.end;
+    // Marked busy: nothing inside the event is offered as open.
+    expect((P.plan({ ...o, goals: g, busy: [ev] }).goals[0].windows as Wave[]).filter(inside).every((w) => w.clash === "Coffee")).toBe(true);
+    // Marked free: the same wave stays, open.
+    const free = P.plan({ ...o, goals: g, busy: [{ ...ev, free: true }] }).goals[0].windows as Wave[];
+    expect(free.find((w) => +new Date(w.start) === +new Date(first.start))?.clash).toBeNull();
+  });
   it("names a moment by an angle crossing only within 10 degrees (40 minutes)", () => {
     // Venus reaches the Midheaven in Austin at about 9:25 am on Dec 8.
     expect(P.moment({ ...o, at: local("America/Chicago", 8, 8.5) }).head?.planet).not.toBe("Venus");
