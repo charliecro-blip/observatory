@@ -221,6 +221,16 @@ describe("The sky underneath", () => {
     expect(Math.abs(+new Date(meet.at) - +ref)).toBeLessThan(3 * 60000);
   });
 
+  it("finds the week's sky: the Full Moon within two minutes, and the aspects of Dec 9", () => {
+    const ev = P.skyEvents({ now: new Date("2026-12-08T06:00:00Z") }, 24);
+    const full = ev.find((e: any) => e.type === "phase" && e.phase === "full");
+    const ref = Astronomy.SearchMoonPhase(180, new Date("2026-12-08T00:00:00Z"), 30).date;
+    expect(Math.abs(+full.at - +ref)).toBeLessThan(2 * 60000);
+    const dec9 = ev.filter((e: any) => e.type === "aspect" && e.at.toISOString().slice(0, 10) === "2026-12-09").map((e: any) => e.a + " " + e.aspect + " " + e.b);
+    expect(dec9).toEqual(["Mercury square Mars", "Venus square Pluto"]);
+    expect(ev.find((e: any) => e.type === "ingress" && e.body === "Sun")?.sign).toBe("Capricorn");
+  });
+
   it("starts Monday's planetary hours in Austin with the Moon at sunrise", () => {
     const hrs = Sky.scan(30.27, -97.74, "America/Chicago", new Date("2026-12-07T06:00:00Z")).hours;
     const sunrise = Astronomy.SearchRiseSet("Sun", new Astronomy.Observer(30.27, -97.74, 0), +1, new Date("2026-12-07T06:00:00Z"), 1).date;
