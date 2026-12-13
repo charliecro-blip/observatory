@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Astrowaves stats</title>
+<style>
+:root { --bg: #F3EEE4; --surface: #FFFFFF; --ink: #10233A; --muted: #5B6B7C; --accent: #1E6E8C; --warm: #D9663F; --line: rgba(16,35,58,.12); color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0E1B33; --surface: #16264A; --ink: #EFE9DC; --muted: #9AA7C0; --accent: #5FE0CC; --warm: #F08A5D; --line: rgba(239,233,220,.14); color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-left, 0px)) 48px; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: 26px; margin: 0; text-wrap: balance; }
+h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.card { background: var(--surface); border-radius: 16px; padding: 14px 16px; }
+.muted { color: var(--muted); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.big { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.big div { background: var(--surface); border-radius: 16px; padding: 12px 14px; }
+.big b { display: block; font-size: 32px; font-variant-numeric: tabular-nums; }
+.bar { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 3.5em; gap: 8px; align-items: center; padding: 3px 0; }
+.bar i { display: block; height: 10px; border-radius: 5px; background: var(--accent); min-width: 2px; }
+.bar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+input, select, button { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+button { background: var(--accent); color: var(--bg); border: 0; font-weight: 600; cursor: pointer; }
+.note { border-top: 1px solid var(--line); padding: 10px 0; }
+.note:first-of-type { border-top: 0; }
+.tag { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Astrowaves stats</h1>
+<p class="muted" style="margin:0">Counts from testers who turned on "Help Charlie improve Astrowaves," and the notes testers sent with Tell Charlie.</p>
+<div class="card row">
+  <label for="tok" class="muted">Admin token</label>
+  <input id="tok" type="password" autocomplete="off" style="flex:1;min-width:12em">
+  <select id="days" aria-label="Period"><option value="1">Last day</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
+  <button id="go">Show</button>
+</div>
+<div id="out"></div>
+</main>
+<script>
+(function () {
+  var tok = document.getElementById('tok'), out = document.getElementById('out');
+  try { tok.value = localStorage.getItem('aw-admin') || ''; } catch (e) {}
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function bars(title, rows, label, val, names) {
+    if (!rows || !rows.length) return '<div class="card"><h2>' + title + '</h2><p class="muted" style="margin:0">Nothing yet.</p></div>';
+    var max = Math.max.apply(null, rows.map(function (r) { return r[val]; }));
+    return '<div class="card"><h2>' + title + '</h2>' + rows.map(function (r) {
+      var k = r[label] == null ? 'unknown' : r[label];
+      return '<div class="bar"><span>' + esc((names && names[k]) || k) + '</span><span><i style="width:' + Math.max(1, 100 * r[val] / max) + '%"></i></span><span>' + r[val] + '</span></div>';
+    }).join('') + '</div>';
+  }
+  var HOW = { caught: 'Caught the wave', other: 'Did it another time', skip: 'Not today' };
+  var STEP = { s0: 'Opened setup', s1: 'Named an activity', s2: 'Picked a place', s3: 'Saw their first wave', s4: 'Calendar question', done: 'Finished setup' };
+  function get(path) {
+    return fetch('/api/' + path, { headers: { 'x-admin-token': tok.value } }).then(function (r) { if (r.status === 404) throw new Error('nf'); if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function show() {
+    try { localStorage.setItem('aw-admin', tok.value); } catch (e) {}
+    var days = document.getElementById('days').value;
+    out.innerHTML = '<p class="muted">Loading…</p>';
+    Promise.all([get('waves/stats/summary?days=' + days), get('feedback?limit=100').catch(function () { return { entries: [] }; })]).then(function (r) {
+      var s = r[0], fb = (r[1].entries || []).filter(function (e) { return /^astrowaves/.test(e.surface || ''); });
+      var opens = 0; (s.byEvent || []).forEach(function (e) { if (e.event === 'open') opens = e.n; });
+      var h = '<div class="big"><div><b>' + (s.active.today || 0) + '</b><span class="muted">people in the last day</span></div><div><b>' + (s.active.period || 0) + '</b><span class="muted">people in this period</span></div><div><b>' + opens + '</b><span class="muted">times the app opened</span></div></div>';
+      h += bars('People each day', s.daily, 'day', 'installs');
+      h += bars('Waves people marked', s.logs, 'how', 'n', HOW);
+      h += bars('Screens opened', s.views, 'view', 'n');
+      h += bars('How far people got in setup', s.setup, 'step', 'installs', STEP);
+      h += bars('Kinds of activity added', s.wants, 'want', 'installs');
+      h += bars('Everything counted', s.byEvent, 'event', 'n');
+      h += '<div class="card"><h2>Tell Charlie notes</h2>' + (fb.length ? fb.map(function (e) {
+        return '<div class="note"><div class="tag">' + esc(new Date(e.at).toLocaleString()) + ' · ' + esc(e.kind) + ' · ' + esc(e.view || '') + (e.surface ? ' · ' + esc(e.surface) : '') + '</div><div>' + esc(e.note || '(no words)') + '</div></div>';
+      }).join('') : '<p class="muted" style="margin:0">No notes yet.</p>') + '</div>';
+      out.innerHTML = h;
+    }).catch(function (e) {
+      out.innerHTML = '<div class="card">' + (e.message === 'nf' ? 'The server didn’t accept that token, or ADMIN_TOKEN isn’t set on Railway yet.' : 'Couldn’t load the numbers just now (' + esc(e.message) + ').') + '</div>';
+    });
+  }
+  document.getElementById('go').addEventListener('click', show);
+  if (tok.value) show();
+})();
+</script>
+</body>
+</html>

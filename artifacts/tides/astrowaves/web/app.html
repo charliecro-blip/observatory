@@ -63,7 +63,19 @@ h2 { font-size: 20px; }
 .tier.supportive { background: var(--surface2); color: var(--ink); }
 .tier.open { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 .list { display: flex; flex-direction: column; }
-.item { display: grid; grid-template-columns: 26px 64px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; width: 100%; }
+.pick { background: var(--surface); border-radius: 18px; padding: 14px 16px; border-left: 4px solid var(--accent); display: flex; flex-direction: column; gap: 4px; }
+.pick .pt { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.pick .time { font-family: var(--display); font-size: 40px; line-height: 1.05; white-space: nowrap; }
+.pick .time small { font-size: 17px; margin-left: 2px; }
+.pick .pday { font-size: 24px; }
+.pick .pw { font-family: var(--display); font-style: italic; font-size: 20px; }
+.pick .acts { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.wpick { display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr); gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.wpick:first-of-type { border-top: 0; }
+details.more { background: var(--surface); border-radius: 18px; padding: 12px 16px; }
+details.more summary { cursor: pointer; font-weight: 600; list-style-position: inside; }
+.item .t { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.item { display: grid; grid-template-columns: 26px 80px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; width: 100%; }
 .item .g { color: var(--accent); font-size: 18px; text-align: center; }
 .item.strong .g { color: var(--warm); }
 .item .t { font-family: var(--display); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -307,6 +319,33 @@ function plan() {
 function overlaps(w) { var a = +new Date(w.at || w.start), b = a + ((w.goal && w.goal.dur) || 30) * 60000; return BUSY.filter(function (e) { return +e.start < b && +e.end > a; }); }
 function clash(w) { return overlaps(w).filter(function (e) { return !e.free; })[0] || null; }
 function alsoOn(w) { return overlaps(w).filter(function (e) { return e.free; })[0] || null; }
+// One time to act on per activity: the best wave still ahead today, or else the best on the next day that has one.
+function bestOf(xs) { return xs.slice().sort(function (a, b) { return (b.score - a.score) || (new Date(a.start) - new Date(b.start)); })[0] || null; }
+function picks() {
+  var p = plan(); if (!p) return [];
+  var now = Date.now(), key = ymd(new Date());
+  return p.goals.map(function (pg) {
+    var ahead = pg.windows.filter(function (w) { return +new Date(w.end) > now && !w.clash; });
+    var t = bestOf(ahead.filter(function (w) { return ymd(w.start) === key; }));
+    if (t) return { pg: pg, w: t, today: true };
+    var first = ahead[0];
+    return { pg: pg, w: first ? bestOf(ahead.filter(function (w) { return ymd(w.start) === ymd(first.start); })) : null, today: false };
+  });
+}
+function pickIds() { var m = {}; picks().forEach(function (k) { if (k.w && k.today) m[k.w.id] = 1; }); return m; }
+function pickCard(k) {
+  var gl = k.pg.mine, w = k.w, n = doneIn(gl), c = goalColor(gl.want);
+  var tally = gl.per === 'any' ? (n ? n + ' this week' : '') : n + ' of ' + gl.times + ' this ' + gl.per;
+  var span = k.pg.spans.filter(function (s) { return +new Date(s.start) <= Date.now() + 864e5 && +new Date(s.end) > Date.now(); })[0];
+  var h = '<div class="pick" style="border-left-color:' + c + '"><div class="between"><span class="eyebrow" style="color:' + c + '">' + esc(goalName(gl)) + '</span><span class="small muted num">' + esc(tally) + '</span></div>';
+  if (!w) return h + '<p class="small" style="margin:4px 0 0">Nothing stands out this coming week, but Now shows what each hour suits.</p></div>';
+  var at = w.at || w.start;
+  h += '<div class="pt"><span class="time num">' + (k.today ? '' : '<span class="pday">' + esc(dayName(at)) + '</span> ') + hm(at) + '<small>' + ap(at) + '</small></span><span class="pw">' + (S.glyphs && GL[w.planet] ? '<span class="g">' + GL[w.planet] + V + '</span> ' : '') + esc(word(w.planet, gl)) + '</span></div>';
+  h += '<div class="small muted">' + (k.today ? (w.tier === 'strong' ? 'Your best time today' : 'Your best time left today') : 'Nothing good is left today') + (w.reason ? ' · ' + esc(w.reason) : '') + '</div>';
+  if (alsoOn(w)) h += '<div class="small muted">' + esc(alsoOn(w).title) + ' is on your calendar then, marked free</div>';
+  if (span) h += '<div class="small">' + esc(spanRange(span)) + (+new Date(span.start) <= Date.now() ? ' are' : ' will be') + ' easier days for this.</div>';
+  return h + '<div class="acts"><button class="btn" data-act="remind" data-id="' + w.id + '">Remind me</button><button class="btn soft" data-act="wave" data-id="' + w.id + '">Why then?</button></div></div>';
+}
 function allWaves() { var p = plan(); if (!p) return []; var out = []; p.goals.forEach(function (pg) { out = out.concat(pg.windows); }); return out.sort(function (a, b) { return new Date(a.start) - new Date(b.start); }); }
 function findWave(id) { if (FOUND[id]) return FOUND[id]; var p = plan(); if (!p) return null; var hit = null; p.goals.forEach(function (pg) { pg.windows.concat(pg.spans).forEach(function (w) { if (w.id === id) hit = w; }); }); return hit; }
 
@@ -326,6 +365,7 @@ function render() {
 // Onboarding: what you would like more of, where you are, then your first wave (with "too early?").
 var OB = { step: 0, text: '', guess: [], pick: null, flavor: null, times: 3, per: 'week' };
 function onboarding() {
+  if (OB.statStep !== OB.step) { OB.statStep = OB.step; stat('setup', { step: 's' + OB.step }); }
   if (OB.step === 0) return '<div class="onb">' +
     '<div class="eyebrow">Astrowaves</div>' +
     '<div class="lede">Check the stars like you check the weather.</div>' +
@@ -412,7 +452,7 @@ function skyArc(waves) {
     var a0 = Math.max(x(e.start), 4), a1 = Math.min(x(e.end), W - 4); if (a1 - a0 < 2) return;
     svg += '<rect x="' + a0 + '" y="' + (SEA + 3) + '" width="' + (a1 - a0) + '" height="7" rx="3.5" fill="var(--muted)" fill-opacity="' + (e.free ? .25 : .55) + '"><title>' + esc(e.title) + '</title></rect>';
   });
-  var last = -99;
+  var last = -99, PICKS = pickIds();
   // Weaker crossings of the same planets (Mars setting, for a gym goal) are drawn hollow, so nothing looks forgotten:
   // the engine saw them and judged the angle a poorer fit for the activity.
   var pl = plan(), today = ymd(new Date()), minor = [];
@@ -422,17 +462,19 @@ function skyArc(waves) {
   }); });
   waves.concat(minor).sort(function (p, q) { return new Date(p.at || p.start) - new Date(q.at || q.start); }).forEach(function (w) {
     var px = x(w.at || w.start), h = w.minor ? 10 : w.tier === 'strong' ? 24 : 14, c = goalColor(w.goal.want), past = +new Date(w.end) < Date.now();
-    var room = px - last > 30; if (room) last = px;
-    var dy = room ? 0 : 28;
+    var lab = !!PICKS[w.id], dy = 0;
     var shape = 'M' + (px - 17) + ' ' + SEA + ' C ' + (px - 8) + ' ' + SEA + ', ' + (px - 6) + ' ' + (SEA - h) + ', ' + px + ' ' + (SEA - h) + ' S ' + (px + 8) + ' ' + SEA + ', ' + (px + 17) + ' ' + SEA;
     svg += w.minor ? '<path d="' + shape + '" fill="none" stroke="' + c + '" stroke-width="1.4" stroke-opacity="' + (past ? .35 : .8) + '"/>' : '<path d="' + shape + '" fill="' + c + '" fill-opacity="' + (past ? .3 : .85) + '"/>';
-    svg += '<text x="' + px + '" y="' + (SEA + 19 + dy) + '" font-size="15" text-anchor="middle" fill="' + c + '" opacity="' + (past ? .5 : 1) + '">' + (S.glyphs && GL[w.planet] ? GL[w.planet] + V : '·') + '</text>';
-    svg += '<text x="' + px + '" y="' + (SEA + 33 + dy) + '" font-size="13" text-anchor="middle" fill="var(--muted)">' + hm(w.at || w.start) + '</text>';
+    if (lab) {
+      dy = px - last < 44 ? 30 : 0; last = px;
+      svg += '<text x="' + px + '" y="' + (SEA + 19 + dy) + '" font-size="15" text-anchor="middle" fill="' + c + '">' + (S.glyphs && GL[w.planet] ? GL[w.planet] + V : '·') + '</text>';
+      svg += '<text x="' + px + '" y="' + (SEA + 34 + dy) + '" font-size="14" font-weight="600" text-anchor="middle" fill="var(--ink)">' + tm(w.at || w.start) + '</text>';
+    }
   });
   svg += '<text x="14" y="190" font-size="13.5" fill="var(--muted)">' + hhmm(S.wake) + '</text><text x="' + (W - 14) + '" y="190" font-size="13.5" fill="var(--muted)" text-anchor="end">' + hhmm(S.sleep % 24) + '</text></svg>';
   var key = '<div class="small muted" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:-4px">' +
     S.goals.map(function (gl) { return '<span><span style="color:' + goalColor(gl.want) + '">▲</span> ' + esc(goalName(gl)) + ' waves</span>'; }).join('') +
-    '<span style="flex-basis:100%">' + (minor.length ? 'Taller marks are better times, and hollow ones are the same planets on angles that suit the activity less.' : 'A taller mark means a better time.') + (busyToday ? ' Grey bars are your calendar.' : '') + '</span>' + (up ? '<span><span style="color:var(--warm)">◌</span> The Sun’s path today</span>' : '') + '</div>';
+    '<span style="flex-basis:100%">The labeled marks are the times above. The rest are other times that work' + (minor.length ? ', and the hollow ones work less well' : '') + '.' + (busyToday ? ' Grey bars are your calendar.' : '') + '</span>' + (up ? '<span><span style="color:var(--warm)">◌</span> The Sun’s path today</span>' : '') + '</div>';
   return svg + key;
 }
 
@@ -455,22 +497,22 @@ function today() {
     '<div class="row" style="flex-wrap:wrap;gap:8px">' + S.goals.map(function (gl, i) {
       return '<button class="chip" data-act="editgoal" data-i="' + i + '">' + (S.glyphs ? '<span class="g" style="color:' + goalColor(gl.want) + '">' + topGlyph(gl.want) + V + '</span> ' : '') + esc(goalName(gl)) + '</button>';
     }).join('') + ((plusOn() || S.goals.length < 2) ? '<button class="chip" data-act="addgoal">+ Add something</button>' : '') + '</div>';
+  h += rareBanner();
+  h += statsAsk();
+  h += reflectCard();
+  var ks = picks().sort(function (a, b) { return !a.w ? 1 : !b.w ? -1 : new Date(a.w.at || a.w.start) - new Date(b.w.at || b.w.start); });
+  h += ks.map(pickCard).join('');
   h += moonLine();
   h += skyArc(todayW);
-  h += rareBanner();
-  h += reflectCard();
-  h += next ? heroCard(next) : '<div class="card">No standout waves this coming week. Open <strong>Now</strong> to see what the sky suits as it goes.</div>';
-  h += '<button class="btn soft wide" data-act="find">Find a time for something</button>';
+  h += '<button class="btn soft wide" data-act="find">Find a time for something else</button>';
   var nextMeet = meetings().filter(function (m) { return +m.end > now && +m.start < now + 18 * 3600e3; })[0];
   if (nextMeet) h += meetCard(nextMeet);
-  if (spanNow) h += '<button class="span" data-act="wave" data-id="' + spanNow.id + '">' + g(spanNow.planet) + '<span style="min-width:0"><span class="eyebrow">' + (+new Date(spanNow.start) <= now ? 'Running now' : 'Starting tomorrow') + '</span><br><strong>' + esc(spanRange(spanNow)) + '</strong>: easier days for ' + esc(goalName(spanNow.goal.mine)).toLowerCase() + '<br><span class="small muted">' + esc(word(spanNow.planet, spanNow.goal.mine)) + ' · ' + esc(spanNow.reason) + '</span></span></button>';
-  var m = momentAt(new Date());
-  h += '<button class="span" data-tab="now" style="background:var(--surface)"><span class="g" style="color:var(--warm)">' + (GL[m.head && m.head.planet] || '✦') + V + '</span><span><span class="eyebrow">The sky right now</span><br><strong>A time to ' + esc((word(m.head && m.head.planet) || 'pause').toLowerCase()) + '</strong>' + (m.head ? '<span class="muted"> · ' + esc(m.head.say) + '</span>' : '') + '<br><span class="small muted">Suits ' + m.ranked.slice(0, 2).map(function (r) { return esc(r.short.toLowerCase()); }).join(' and ') + '</span></span></button>';
   var items = todayW.map(function (w) { return { t: new Date(w.at || w.start), w: w }; }).concat(BUSY.filter(function (e) { return ymd(e.start) === ymd(new Date()); }).map(function (e) { return { t: e.start, e: e }; })).sort(function (a, b) { return a.t - b.t; });
-  h += '<div><div class="eyebrow" style="margin:6px 0 2px">Later today</div><div class="list">' + (items.length ? items.map(function (x) { return itemRow(x); }).join('') : '<div class="item"><span></span><span></span><span class="muted">Nothing more today</span><span></span></div>') + '</div></div>';
   var tom = ws.filter(function (w) { return dayName(w.start) === 'Tomorrow'; });
-  if (tom.length) h += '<div><div class="eyebrow" style="margin:6px 0 2px">Tomorrow</div><div class="list">' + tom.slice(0, 4).map(function (w) { return itemRow({ t: new Date(w.at || w.start), w: w }); }).join('') + '</div></div>';
-  h += progressLine();
+  var more = items.filter(function (x) { return !x.w || +new Date(x.w.end) > now; });
+  if (more.length || tom.length) h += '<details class="more"><summary>Every time today and tomorrow</summary>' +
+    (more.length ? '<div class="eyebrow" style="margin:10px 0 2px">Later today</div><div class="list">' + more.map(function (x) { return itemRow(x); }).join('') + '</div>' : '') +
+    (tom.length ? '<div class="eyebrow" style="margin:10px 0 2px">Tomorrow</div><div class="list">' + tom.slice(0, 6).map(function (w) { return itemRow({ t: new Date(w.at || w.start), w: w }); }).join('') + '</div>' : '') + '</details>';
   return h;
 }
 // The Moon in one sentence, as Compass opens Home: sign, phase, and the next aspect she perfects today.
@@ -568,10 +610,20 @@ function nowView() {
   var hp = m.head && m.head.planet;
   h += '<div class="hero"><div class="top"><span>' + esc(lbl) + '</span><span>' + (m.until ? 'until ' + tm(m.until) : '') + '</span></div><div class="big"><span class="time" style="font-size:44px;font-style:italic">A time to ' + esc((word(hp) || 'pause').toLowerCase()) + '</span></div>' +
     '<div class="small" style="opacity:.9">' + (hp ? g(hp) + ' ' + esc(m.head.say) + (m.head.at ? ' at ' + tm(m.head.at) : '') + ' · ' : '') + gs(m.moon.sign) + 'Moon in ' + esc(m.moon.sign) + (m.moon.isVoid ? ', void' : '') + ' · ' + gs(m.rising) + esc(m.rising) + ' rising' + (m.hour ? ' · ' + g(m.hour.planet) + ' ' + esc(m.hour.planet) + ' hour' : '') + '</div></div>';
-  h += '<div><div class="eyebrow" style="margin:6px 0 2px">This moment suits</div>' + m.ranked.slice(0, 7).map(function (r) {
-    var tier = r.score >= 4 ? 'strong' : r.score >= 2 ? 'supportive' : 'open';
+  var row = function (r) {
+    var tier = tierOf(r);
     return '<button class="suit' + (mine.indexOf(r.want) >= 0 ? ' mine' : '') + '" data-act="suit" data-v="' + r.want + '"><span class="nm" style="min-width:0"><strong>' + esc(nameFor(r.want)) + '</strong> <span class="muted">' + (r.planet ? g(r.planet) + ' ' + esc(word(r.planet)) : '') + '</span><br><span class="small muted">' + esc(r.why.slice(0, 3).join(' · ') || 'Nothing in particular') + (r.warn.length ? ' · against it: ' + esc(r.warn.join(', ')) : '') + '</span></span><span><span class="bar"><i style="width:' + Math.max(6, Math.min(100, 100 * r.score / max)) + '%"></i></span><span class="tier ' + tier + '" style="display:inline-block;margin-top:6px">' + ({ strong: 'Strong', supportive: 'Supportive', open: 'Open' })[tier] + '</span></span></button>';
-  }).join('') + '</div>';
+  };
+  var tierOf = function (r) { return r.score >= 4 ? 'strong' : r.score >= 2 ? 'supportive' : 'open'; };
+  h += '<div class="eyebrow" style="margin:6px 0 2px">For your things</div>' + S.goals.map(function (gl) {
+    var r = m.ranked.filter(function (x) { return x.want === gl.want; })[0], good = r && tierOf(r) !== 'open';
+    var nx = allWaves().filter(function (w) { return w.goal.want === gl.want && +new Date(w.start) > +t; })[0];
+    return '<div class="pick" style="border-left-color:' + goalColor(gl.want) + '"><strong>' + esc(goalName(gl)) + '</strong><div class="small">' +
+      (good ? (tierOf(r) === 'strong' ? 'A strong time for it' : 'A good time for it') + (r.why.length ? ' (' + esc(r.why.slice(0, 2).join(' · ')) + ')' : '') : 'Not a standout time for it') +
+      (nx ? (good ? ', with the next wave ' : ', and ') + (dayName(nx.at || nx.start) === 'Today' ? 'at ' : dayName(nx.at || nx.start).toLowerCase() + ' at ') + tm(nx.at || nx.start) + (good ? '' : ' will be better') : '') + '.</div></div>';
+  }).join('');
+  var others = m.ranked.filter(function (r) { return mine.indexOf(r.want) < 0 && tierOf(r) !== 'open'; }).slice(0, 6);
+  if (others.length) h += '<details class="more"><summary>What else this moment suits</summary>' + others.map(row).join('') + '</details>';
   return h;
 }
 function nameFor(want) { var mine = S.goals.filter(function (x) { return x.want === want; })[0]; return mine ? goalName(mine) : P.GOALS[want].name; }
@@ -586,8 +638,13 @@ function week() {
   h += '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="chip' + (WEEK_GOAL === 'all' ? ' on' : '') + '" data-act="wk-goal" data-v="all">Everything</button>' + p.goals.map(function (pg) { return '<button class="chip' + (WEEK_GOAL === pg.want ? ' on' : '') + '" data-act="wk-goal" data-v="' + pg.want + '">' + esc(goalName(pg.mine)) + '</button>'; }).join('') + '</div>';
   h += '<div class="seg"><button class="' + (LONG ? '' : 'on') + '" data-act="long" data-v="0">Week</button><button class="' + (LONG === 30 ? 'on' : '') + '" data-act="long" data-v="30">30 days <span class="plusmark">PLUS</span></button><button class="' + (LONG === 90 ? 'on' : '') + '" data-act="long" data-v="90">90 days <span class="plusmark">PLUS</span></button></div>';
   if (LONG) return h + longView(gls);
-  var strongN = 0; gls.forEach(function (pg) { strongN += pg.windows.filter(function (w) { return w.tier === 'strong'; }).length; });
-  h += '<div class="card small">' + (gls.length === 1 ? 'You have <strong>' + strongN + '</strong> especially strong ' + esc(goalName(gls[0].mine)).toLowerCase() + ' waves this coming week. Keep your usual rhythm and enjoy the extra lift when it comes.' : 'Strong waves are the best few for each thing, at most one a day, and supportive waves are good too. Days without a wave are open for whatever you like.') + '</div>';
+  h += '<div class="card"><div class="eyebrow" style="margin-bottom:4px">Your best times this week</div>' + gls.map(function (pg) {
+    var gl = pg.mine, n = gl.per === 'week' ? Math.max(1, gl.times - doneIn(gl)) : gl.per === 'day' ? 7 : 2;
+    var ahead = pg.windows.filter(function (w) { return +new Date(w.end) > Date.now() && !w.clash && +new Date(w.start) < Date.now() + 6.5 * 864e5; }), seen = {}, top = [];
+    ahead.slice().sort(function (a, b) { return b.score - a.score; }).forEach(function (w) { var k = ymd(w.start); if (top.length < n && !seen[k]) { seen[k] = 1; top.push(w); } });
+    top.sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
+    return '<div class="wpick"><span style="color:' + goalColor(gl.want) + '">' + esc(goalName(gl)) + '</span><span class="row" style="flex-wrap:wrap;gap:6px">' + (top.length ? top.map(function (w) { var at = w.at || w.start; return '<button class="chip" data-act="wave" data-id="' + w.id + '">' + esc(parts(at, { weekday: 'short' })) + ' ' + tm(at) + '</button>'; }).join('') : '<span class="small muted">No standout times this week</span>') + '</span></div>';
+  }).join('') + '</div>';
   if (plusOn()) h += '<button class="btn wide" data-act="planweek">Plan my week</button>';
   h += '<div class="seg"><button class="' + (WEEK_MODE === 'shore' ? 'on' : '') + '" data-act="wk-mode" data-v="shore">Shorelines</button><button class="' + (WEEK_MODE === 'grid' ? 'on' : '') + '" data-act="wk-mode" data-v="grid">Grid</button></div>';
   h += WEEK_MODE === 'grid' ? weekGrid(gls) : weekShores(gls);
@@ -763,6 +820,7 @@ function you() {
   h += '<div class="card"><strong>Reminders</strong><div class="seg" style="margin-top:10px">' + [['gentle', 'Gentle'], ['saved', 'My plans only'], ['all', 'Every wave']].map(function (x) { return '<button class="' + (S.ping === x[0] ? 'on' : '') + '" data-act="ping" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><p class="small muted" style="margin:8px 0 0">' + ({ gentle: 'At most one unasked-for reminder a day, for the strongest wave, plus any you ask for.', saved: 'Only the waves you ask to be reminded of.', all: 'A reminder before every wave. For enthusiasts.' })[S.ping] + (HOST ? '' : ' On the web, reminders come through your calendar.') + '</p>' + (HOST ? '' : '<button class="btn soft wide" style="margin-top:10px" data-act="remind-all">Add this week\u2019s reminders to my calendar</button>') + '</div>';
   h += '<div class="card"><strong>Look</strong><div class="seg" style="margin-top:10px">' + [['sun', 'With the sun'], ['day', 'Always day'], ['night', 'Always night']].map(function (x) { return '<button class="' + (S.look === x[0] ? 'on' : '') + '" data-act="look" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><label class="between" style="margin-top:12px"><span>Show planet glyphs</span><input type="checkbox" id="glyphs"' + (S.glyphs ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:var(--accent)"></label></div>';
   h += '<div class="card"><strong>Your words for the planets</strong><p class="small muted" style="margin:4px 0 6px">These are the single words Astrowaves shows. Change any of them.</p>' + Object.keys(GL).map(function (pl) { return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="g" style="width:24px;color:var(--accent);font-size:18px;text-align:center">' + GL[pl] + V + '</span><span style="flex:1">' + pl + '</span><input type="text" data-word="' + pl + '" id="w-' + pl + '" value="' + esc(word(pl)) + '" style="width:130px;padding:7px 10px"></div>'; }).join('') + '</div>';
+  h += '<div class="card"><label class="between"><span><strong>Help Charlie improve Astrowaves</strong><br><span class="small muted">Sends counts of the screens you open and the waves you catch or skip, under a random number. Never what you typed, your calendar, your location or your birth details.</span></span><input type="checkbox" id="statson"' + (S.stats === true ? ' checked' : '') + ' style="width:22px;height:22px;flex:none"></label>' + (S.stats === true && S.sid ? '<p class="small muted" style="margin:8px 0 0">Your random number is <span class="num">' + esc(S.sid) + '</span>. To have its counts deleted, send it to Charlie.</p>' : '') + '</div>';
   h += plusCard();
   h += '<div class="card"><strong>Your chart</strong> <span class="plusmark">PLUS</span>' + (plusOn() ? chartBlock() : '<p class="small muted">Add your birth time and Astrowaves also watches for the moments your own planets cross the angles where you are.</p>') + '</div>';
   h += '<div class="card"><strong>Tell Charlie</strong><p class="small muted" style="margin:4px 0 8px">Something confusing, wrong, broken, or something you liked. It goes straight to him.</p><button class="btn soft" data-act="fb" data-kind="">Write a note</button></div>';
@@ -967,6 +1025,49 @@ function reminderWaves() {
   return out.sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
 }
 
+// ---------- opt-in usage stats ----------
+// Off until the person turns it on. What goes out: a random install id, an event name, and short catalog
+// tokens (which screen, which activity key, caught or skipped). Never typed words, calendar, place or birth.
+// Setup steps are kept on the phone and only sent if they say yes afterward.
+var STATQ = [], STAT_T = 0;
+function stat(e, p) {
+  if (S.stats === false) return;
+  var ev = { e: e, p: p || {}, t: Date.now() };
+  if (S.stats !== true) { if (e === 'setup') { S.statHold = (S.statHold || []).concat([ev]).slice(-12); save(); } return; }
+  STATQ.push(ev); clearTimeout(STAT_T); STAT_T = setTimeout(flushStats, 4000);
+}
+function statsUrl() { return HOST && HOST.base ? HOST.base + '/api/waves/stats' : /compass\.day$|localhost|127\.0\.0\.1/.test(location.hostname) ? '/api/waves/stats' : 'https://compass.day/api/waves/stats'; }
+function flushStats() {
+  if (S.stats !== true || !STATQ.length) return;
+  var batch = STATQ.splice(0, 50);
+  try { fetch(statsUrl(), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: S.sid, events: batch.map(function (x) { x.p.surface = HOST ? 'phone' : 'web'; return x; }) }) }).catch(function () {}); } catch (e) {}
+}
+function setStats(on) {
+  S.stats = on;
+  if (on) { if (!S.sid) S.sid = 'aw_' + Array.from(crypto.getRandomValues(new Uint8Array(12)), function (b) { return (b % 36).toString(36); }).join(''); STATQ = (S.statHold || []).concat(STATQ); S.statHold = []; stat('open'); }
+  else { STATQ = []; S.statHold = []; }
+  save(); render();
+}
+function statsAsk() {
+  if (S.stats === true || S.stats === false || !S.onboarded) return '';
+  return '<div class="card"><strong>Help Charlie improve Astrowaves?</strong><p class="small" style="margin:6px 0 10px">With this on, the app sends Charlie counts of which screens you open and which waves you catch or skip, under a random number instead of your name. It never sends what you typed, your calendar, your location or your birth details. You can turn it off under You.</p>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="stats" data-v="1">Turn it on</button><button class="btn soft" data-act="stats" data-v="0">No thanks</button></div></div>';
+}
+function statClick(a, el, id, v) {
+  if (el.hasAttribute('data-tab') && !a) return stat('tab', { view: el.getAttribute('data-tab') });
+  var w = id ? findWave(id) : null, want = w && w.goal ? w.goal.want : undefined;
+  if (a === 'remind') stat('remind', { want: want, tier: w && w.tier });
+  else if (a === 'log' || a === 'lognow') stat('log', { want: want, how: el.getAttribute('data-how') });
+  else if (a === 'find-go') stat('find', { want: FIND.want });
+  else if (a === 'explain' || a === 'explain-meet') stat('explain');
+  else if (a === 'goal-save' && GS) stat('goal', { want: GS.gl.want, op: GS.i == null || GS.i < 0 ? 'add' : 'edit' });
+  else if (a === 'goal-del' && GS) stat('goal', { want: GS.gl.want, op: 'remove' });
+  else if (a === 'ob-cal') stat('calendar', { state: v === 'yes' ? 'on' : 'off' });
+  else if (a === 'cal-on') stat('calendar', { state: 'on' });
+}
+document.addEventListener('toggle', function (ev) { if (ev.target.tagName === 'DETAILS' && ev.target.open) stat('fold', { view: TAB }); }, true);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') stat('open'); else flushStats(); });
+
 // ---------- events ----------
 function logDone(want, how, w) {
   var gl = S.goals.filter(function (x) { return x.want === want; })[0] || {};
@@ -977,6 +1078,8 @@ document.addEventListener('click', function (ev) {
   var el = ev.target.closest('[data-act],[data-tab]'); if (!el) return;
   if (el.classList.contains('sheet-back') && ev.target !== el) return;
   var a = el.getAttribute('data-act'), id = el.getAttribute('data-id'), v = el.getAttribute('data-v');
+  try { statClick(a, el, id, v); } catch (e) {}
+  if (a === 'stats') { setStats(v === '1'); toast(v === '1' ? 'Thank you. You can turn it off under You.' : 'Okay. Nothing will be sent.'); return; }
   if (el.hasAttribute('data-tab') && !a) { TAB = el.getAttribute('data-tab'); closeSheet(); render(); scrollTo(0, 0); return; }
   var w = id ? findWave(id) : null;
   switch (a) {
@@ -1002,8 +1105,8 @@ document.addEventListener('click', function (ev) {
     case 'ob-skip': OB.step = S.loc ? 3 : 2; render(); break;
     case 'ob-geo': navigator.geolocation.getCurrentPosition(function (pos) { S.loc = { lat: +pos.coords.latitude.toFixed(3), lon: +pos.coords.longitude.toFixed(3), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, city: 'Where you are' }; save(); OB.step = 3; render(); }, function () { toast('Location was not shared. Pick a city instead.'); }); break;
     case 'ob-city': { var ci = document.getElementById('ob-city').value; if (ci === '') { toast('Pick a city first'); return; } var c = CITIES[+ci]; S.loc = { lat: c[1], lon: c[2], tz: c[3], city: c[0] }; save(); OB.step = 3; render(); break; }
-    case 'ob-done': if (HOST && HOST.native && !S.calAsked) { OB.step = 4; render(); break; } S.onboarded = true; S.onboardedAt = Date.now(); S.newsSeen = NEWS[0].id; save(); TAB = 'today'; render(); break;
-    case 'ob-cal': S.calAsked = true; S.calSkip = v === 'no'; S.onboarded = true; S.onboardedAt = Date.now(); S.newsSeen = NEWS[0].id; save(); TAB = 'today'; render(); break;
+    case 'ob-done': if (HOST && HOST.native && !S.calAsked) { OB.step = 4; render(); break; } S.onboarded = true; S.onboardedAt = Date.now(); stat('setup', { step: 'done' }); S.newsSeen = NEWS[0].id; save(); TAB = 'today'; render(); break;
+    case 'ob-cal': S.calAsked = true; S.calSkip = v === 'no'; S.onboarded = true; S.onboardedAt = Date.now(); stat('setup', { step: 'done' }); S.newsSeen = NEWS[0].id; save(); TAB = 'today'; render(); break;
     case 'cal-on': S.calSkip = false; S.calAsked = true; save(); render(); toast('If nothing changes, allow Astrowaves under Settings, Apps, Astrowaves, Calendars'); break;
     case 'wave': if (w) waveSheet(w); break;
     case 'remind': if (!w) break;
@@ -1077,6 +1180,7 @@ document.addEventListener('change', function (ev) {
   if (t.id === 'g-want' && GS) { GS.gl.want = t.value; GS.gl.flavor = null; GS.gl.label = document.getElementById('g-label').value; goalSheet(GS.i, GS.gl); }
   if (t.id === 'find-want') { FIND.want = t.value; FIND.minutes = null; FIND.text = ''; findSheet(); }
   if (t.id === 'glyphs') { S.glyphs = t.checked; save(); render(); }
+  if (t.id === 'statson') { setStats(t.checked); }
   if (t.id === 'freeview') { S.freeView = t.checked; save(); render(); }
   if (t.id === 'you-city' && t.value !== '') { var c = CITIES[+t.value]; S.loc = { lat: c[1], lon: c[2], tz: c[3], city: c[0] }; SUN = null; save(); render(); }
   if (t.id === 'ob-often') { var of = readOften('ob-often'); OB.times = of.times; OB.per = of.per; }
@@ -1085,6 +1189,7 @@ if (S.onboarded && S.loc && S.goals.length) OB.step = 3;
 if (!S.onboarded && S.goals.length) OB.step = S.loc ? 3 : 2;
 window.AW = { render: render, state: function () { return S; }, setCal: function (c) { CAL = c; if (c && c.state === 'on' && (c.calendars || []).length > 1 && !S.calPicked && S.onboarded && !layer.innerHTML) calPickSheet(); else if (TAB === 'you') render(); }, setBusy: function (b) { BUSY = b.map(function (x) { return { title: x.title, start: new Date(x.start), end: new Date(x.end), free: !!x.free }; }); PLAN = null; render(); } };
 render();
+if (S.stats === true) stat('open');
 setInterval(function () { if (!layer.innerHTML && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') render(); }, 60000);
 })();
 </script>
