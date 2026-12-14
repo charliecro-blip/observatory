@@ -169,6 +169,32 @@ describe("Reading someone's own words", () => {
   });
 });
 
+describe("One best time: a wave only names crossings from its own hour", () => {
+  it("never says \"Sun setting\" or \"Sun rising\" on an hour wave far from the real sunset or sunrise", () => {
+    // The fresh review on 2026-12-13 found "Sun setting" on a 6:40 pm gym wave in Austin, an hour after sunset:
+    // the hour wave had inherited the reason from a longer window. Checked against astronomy-engine.
+    const o = { lat: 30.27, lon: -97.74, tz: "America/Chicago", wake: 7, sleep: 22.5, now: local("America/Chicago", 13, 11) };
+    const obs = new Astronomy.Observer(o.lat, o.lon, 0);
+    let checked = 0;
+    for (const want of ["move", "meditate", "create"]) {
+      const p = P.plan({ ...o, goals: [{ want, act: P.actFor(want, null), times: 1, per: "day" }] });
+      for (const w of p.goals[0].windows as Wave[]) {
+        if (w.kind !== "hour") continue;
+        for (const r of w.why) {
+          const m = r.match(/^Sun (rising|setting)$/);
+          if (!m) continue;
+          const dir = m[1] === "rising" ? +1 : -1;
+          const t = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, dir, new Date(+new Date(w.start) - 3 * 3600e3), 1).date;
+          const s = +new Date(w.start) - 20 * 60000, e = +new Date(w.end) + 20 * 60000;
+          expect(+t >= s && +t <= e, `${want} ${r} at ${new Date(w.start).toISOString()}`).toBe(true);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+});
+
 describe("Charlie's notes, 2026-12-08", () => {
   const base = { lat: 30.27, lon: -97.74, tz: "America/Chicago", wake: 7, sleep: 22.5 };
   let o: any;
