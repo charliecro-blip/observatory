@@ -76,6 +76,7 @@ h2 { font-size: 20px; }
 .tier.supportive { background: var(--surface2); color: var(--ink); }
 .tier.open { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 .list { display: flex; flex-direction: column; }
+.hint { background: var(--surface); border: 1.5px dashed var(--line); border-radius: 18px; padding: 14px 16px; }
 .flabel { display: block; font-size: 15px; color: var(--muted); margin-bottom: 6px; }
 .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .choice .opt { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
@@ -563,7 +564,9 @@ function today() {
   h += rareBanner();
   h += reflectCard();
   var ks = picks().sort(function (a, b) { return !a.w ? 1 : !b.w ? -1 : new Date(a.w.at || a.w.start) - new Date(b.w.at || b.w.start); });
+  h += tourCard();
   h += ks.map(pickCard).join('');
+  h += hintCard();
   h += tuneCard();
   h += statsAsk();
   h += moonLine();
@@ -1136,8 +1139,35 @@ function setStats(on) {
   else { STATQ = []; S.statHold = []; }
   save(); render();
 }
+// ---------- the first week: one idea at a time ----------
+// Day 1 is a short tour of the first pick card. After that, one feature a day for a week, shown once, skipped when
+// the person has already found it themselves, and gone once they act on it or close it.
+var HINTS = [
+  { id: 'now', day: 2, text: 'Now shows what this hour suits, with a slider for later today and tomorrow.', btn: 'Open Now', act: 'data-tab="now"' },
+  { id: 'week', day: 3, text: 'Week lays out your best time each day this week, with the sky for each day.', btn: 'Open Week', act: 'data-tab="week"' },
+  { id: 'find', day: 4, text: 'For a one-off plan, like a hard conversation or a first date, Find a time looks for a good hour in the days ahead.', btn: 'Find a time', act: 'data-act="find"' },
+  { id: 'explain', day: 5, text: 'Every line under Why then? opens a plain explanation of that part of the sky and why it suits your activity.', btn: null },
+  { id: 'second', day: 6, text: 'If there is something else you keep meaning to do, add it as a second activity and it gets its own best times.', btn: 'Add something', act: 'data-act="addgoal"' },
+  { id: 'almanac', day: 7, text: 'Mark how each wave went, and the Almanac starts to show which planets and hours work for you.', btn: 'Open Almanac', act: 'data-tab="almanac"' }
+];
+function hintDone(id) { S.hints = S.hints || {}; if (!S.hints[id]) { S.hints[id] = 1; save(); } }
+function tourCard() {
+  if (S.toured || !S.onboarded) return '';
+  return '<div class="hint"><strong>Your best time, one card per activity</strong><p class="small" style="margin:4px 0 8px">The big time is when to go, and the colored word and glyph name the planet behind it. Remind me sends a nudge before it starts, and Why then? shows the sky behind the time, one line at a time.</p><button class="btn soft" data-act="hint-ok" data-v="tour">Got it</button></div>';
+}
+function hintCard() {
+  if (!S.onboarded || !S.toured) return '';
+  S.hints = S.hints || {};
+  if (S.goals.length > 1) S.hints.second = 1;
+  var day = Math.floor((Date.now() - (S.onboardedAt || Date.now())) / 864e5) + 1, today = ymd(new Date());
+  var h = HINTS.filter(function (x) { return !S.hints[x.id] && day >= x.day; })[0];
+  if (!h || (S.hintDay === today && S.hintCur !== h.id)) return '';
+  if (S.hintDay !== today) { S.hintDay = today; S.hintCur = h.id; save(); }
+  return '<div class="hint"><p class="small" style="margin:0 0 8px">' + esc(h.text) + '</p><div class="row" style="gap:8px;flex-wrap:wrap">' +
+    (h.btn ? '<button class="btn" ' + h.act + ' data-hint="' + h.id + '">' + esc(h.btn) + '</button>' : '') + '<button class="btn soft" data-act="hint-ok" data-v="' + h.id + '">' + (h.btn ? 'Not now' : 'Got it') + '</button></div></div>';
+}
 function tuneCard() {
-  if (S.tuneSeen || !S.goals.length) return '';
+  if (S.tuneSeen || !S.goals.length || !S.toured) return '';
   var gl = S.goals[0];
   return '<div class="card"><strong>Two more choices, whenever you like</strong><p class="small" style="margin:6px 0 10px">You can set a goal for ' + esc(goalName(gl).toLowerCase()) + ' and choose whether to see only the best wave each day or every good one. Until then it shows only the best, with no goal set.</p>' +
     '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="tune" data-v="set">Set these</button><button class="btn soft" data-act="tune" data-v="later">Not now</button></div></div>';
@@ -1159,7 +1189,7 @@ function statClick(a, el, id, v) {
   else if (a === 'ob-cal') stat('calendar', { state: v === 'yes' ? 'on' : 'off' });
   else if (a === 'cal-on') stat('calendar', { state: 'on' });
 }
-document.addEventListener('toggle', function (ev) { if (ev.target.tagName === 'DETAILS' && ev.target.open) stat('fold', { view: TAB }); }, true);
+document.addEventListener('toggle', function (ev) { if (ev.target.tagName === 'DETAILS' && ev.target.open) { stat('fold', { view: TAB }); if (ev.target.classList.contains('receipt')) hintDone('explain'); } }, true);
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') stat('open'); else flushStats(); });
 
 // ---------- events ----------
@@ -1180,7 +1210,9 @@ document.addEventListener('click', function (ev) {
   }
   if (a === 'tune') { S.tuneSeen = true; save(); if (v === 'set') goalSheet(0); else render(); return; }
   if (a === 'stats') { setStats(v === '1'); toast(v === '1' ? 'Thank you. You can turn it off under You.' : 'Okay. Nothing will be sent.'); return; }
-  if (el.hasAttribute('data-tab') && !a) { TAB = el.getAttribute('data-tab'); closeSheet(); render(); scrollTo(0, 0); return; }
+  if (el.getAttribute('data-hint')) hintDone(el.getAttribute('data-hint'));
+  if (a === 'hint-ok') { if (v === 'tour') { S.toured = true; save(); } else hintDone(v); render(); return; }
+  if (el.hasAttribute('data-tab') && !a) { var tb = el.getAttribute('data-tab'); if (/^(now|week|almanac)$/.test(tb)) hintDone(tb); TAB = el.getAttribute('data-tab'); closeSheet(); render(); scrollTo(0, 0); return; }
   var w = id ? findWave(id) : null;
   switch (a) {
     case 'close': closeSheet(); break;
@@ -1241,7 +1273,7 @@ document.addEventListener('click', function (ev) {
     case 'lognow': { var gl = S.goals[+el.getAttribute('data-i')], mm2 = momentAt(new Date()), r2 = mm2.ranked.filter(function (x) { return x.want === gl.want; })[0]; logDone(gl.want, r2 && r2.score >= 2 ? 'caught' : 'other', null); var l2 = S.done[S.done.length - 1]; if (r2 && r2.score >= 2) { l2.planet = r2.planet; l2.word = word(r2.planet, gl); } save(); closeSheet(); toast('In your almanac'); render(); break; }
     case 'export': { var data = JSON.stringify({ exported: new Date().toISOString(), goals: S.goals, done: S.done }, null, 1); if (HOST) { host('export', { text: data }); break; } try { navigator.clipboard.writeText(data).then(function () { toast('Copied your record'); }, function () { sheet('<h2>Your record</h2><textarea style="min-height:240px">' + esc(data) + '</textarea>'); }); } catch (e) { sheet('<h2>Your record</h2><textarea style="min-height:240px">' + esc(data) + '</textarea>'); } break; }
     case 'editgoal': goalSheet(+el.getAttribute('data-i')); break;
-    case 'addgoal': goalSheet(null); break;
+    case 'addgoal': hintDone('second'); goalSheet(null); break;
     case 'cal-pick': calPickSheet(); break;
     case 'cal-pick-save': S.calIds = [].slice.call(document.querySelectorAll('.calpick')).filter(function (x) { return x.checked; }).map(function (x) { return x.value; }); S.calPicked = true; save(); closeSheet(); render(); toast('Saved. Astrowaves reads ' + S.calIds.length + ' calendar' + (S.calIds.length === 1 ? '' : 's') + '.'); break;
     case 'news-ok': S.newsSeen = NEWS[0].id; save(); render(); break;
@@ -1267,7 +1299,7 @@ document.addEventListener('click', function (ev) {
     case 'fb': FB_DRAFT = ''; fbSheet(el.getAttribute('data-kind'), id); break;
     case 'fb-kind': FB_DRAFT = (document.getElementById('fb-note') || {}).value || ''; fbSheet(el.getAttribute('data-kind'), id); break;
     case 'fb-send': { var k = el.getAttribute('data-kind'); if (!k) { toast('Pick what kind of note it is'); return; } FB_DRAFT = document.getElementById('fb-note').value.trim(); sendFeedback(k, FB_DRAFT, id); break; }
-    case 'find': findSheet(); break;
+    case 'find': hintDone('find'); findSheet(); break;
     case 'find-min': FIND.minutes = +v; findSheet(); break;
     case 'find-when': FIND.when = v; findSheet(); break;
     case 'find-go': el.textContent = 'Looking\u2026'; el.disabled = true; setTimeout(findResults, 30); break;
