@@ -1015,6 +1015,10 @@ function windows() {
   if (lh < S.sleep - 0.75) w.push(['evening', 'This evening', at(Math.max(17, lh)), at(S.sleep)]);
   w.push(['tomorrow', 'Tomorrow', at(24 + S.wake), at(24 + S.sleep)]);
   w.push(['week', 'Any time this week', now, at(24 * 7 + S.sleep)]);
+  // Further out, the search ranks whole days first; a day is then searched hour by hour when picked.
+  w.push(['twoweeks', 'The next two weeks', now, at(24 * 14 + S.sleep)]);
+  w.push(['month', 'The next month', now, at(24 * 30 + S.sleep)]);
+  if (FIND.day) { var d0 = new Date(FIND.day); w.push(['day', parts(d0, { weekday: 'long', month: 'long', day: 'numeric' }), new Date(+d0 + S.wake * 3600e3), new Date(+d0 + S.sleep * 3600e3)]); }
   return w;
 }
 function findSheet() {
@@ -1033,14 +1037,30 @@ function findSheet() {
     '<div class="field"><label>When</label><div class="row" style="flex-wrap:wrap;gap:6px">' + ws.map(function (x) { return chip('find-when', x[0], x[1], x[0] === FIND.when); }).join('') + '</div></div>' +
     '<button class="btn wide" data-act="find-go">Find the best times</button>');
 }
+var LONG_FIND = { twoweeks: 14, month: 30 };
+function findDays() {
+  var ws = windows(), win = ws.filter(function (x) { return x[0] === FIND.when; })[0], n = LONG_FIND[FIND.when];
+  var mine = S.goals.filter(function (x) { return x.want === FIND.want; })[0] || { want: FIND.want, label: FIND.text && P.match(FIND.text)[0] === FIND.want ? FIND.text : P.GOALS[FIND.want].name };
+  var days = P.tides({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep }, FIND.want, n, natal())
+    .filter(function (d) { return +new Date(d.start) >= +new Date() - 12 * 3600e3; });
+  var top = days.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 5).sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
+  sheet('<div class="eyebrow">' + esc(goalName(mine)) + ' \u00B7 ' + esc(win[1]) + '</div><h2>The best days in ' + esc(win[1].toLowerCase()) + '</h2>' +
+    '<p class="small muted">Pick a day and Astrowaves finds the hour.</p><div class="list">' + top.map(function (d) {
+      var at = new Date(d.start);
+      return '<div style="padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px"><span class="num" style="font-size:24px">' + esc(parts(at, { weekday: 'short', month: 'short', day: 'numeric' })) + '</span>' +
+        '<span class="small muted">' + esc((d.why || []).slice(0, 3).join(', ') || 'a steady day') + (d.warn && d.warn.length ? '; against it: ' + esc(d.warn.slice(0, 2).join(', ')) : '') + '</span>' +
+        '<button class="btn soft" style="align-self:flex-start" data-act="find-day" data-v="' + (+at) + '">Find the hour</button></div>';
+    }).join('') + '</div><button class="btn soft wide" data-act="find">Change the search</button>');
+}
 function findResults() {
+  if (LONG_FIND[FIND.when]) return findDays();
   var ws = windows(), win = ws.filter(function (x) { return x[0] === FIND.when; })[0], mins = FIND.minutes || P.GOALS[FIND.want].dur;
   var r = P.findTime({ act: (S.goals.filter(function (x) { return x.want === FIND.want; })[0] ? actOf(S.goals.filter(function (x) { return x.want === FIND.want; })[0]) : null), acts: myActs(), now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep, want: FIND.want, minutes: mins, from: win[2], to: win[3], busy: BUSY });
   var mine = S.goals.filter(function (x) { return x.want === FIND.want; })[0] || { want: FIND.want, label: FIND.text && P.match(FIND.text)[0] === FIND.want ? FIND.text : P.GOALS[FIND.want].name };
   var goal = { want: FIND.want, mine: mine, dur: mins, lead: P.GOALS[FIND.want].lead };
   FOUND = {};
   var picks = r.picks.map(function (p) { var w = { id: 'find:' + FIND.want + ':' + (+p.start), kind: 'crossing', start: p.start, end: p.end, at: new Date(+p.start + 5 * 60000), planet: p.planet, why: p.why, warn: p.warn, reason: p.why[0] || '', tier: p.tier, goal: goal }; FOUND[w.id] = w; return w; });
-  var name = esc(goalName(mine)).toLowerCase(), span = win[1].toLowerCase();
+  var name = esc(goalName(mine)).toLowerCase(), span = FIND.when === 'day' ? 'on ' + win[1] : win[1].toLowerCase();
   var lead = !picks.length ? (r.note === 'busy' ? 'Your calendar is full ' + span + ', with no gap long enough.' : r.note === 'too-short' ? 'There isn\u2019t enough time left ' + span + '.' : 'That stretch falls outside your waking hours.')
     : r.note === 'quiet' ? 'Nothing stands out ' + span + ', and ' + tm(picks[0].start) + ' is the best of it.' : picks.length === 1 ? 'The best time ' + span + '.' : 'The best times ' + span + '.';
   sheet('<div class="eyebrow">' + esc(goalName(mine)) + ' \u00B7 ' + (mins < 60 ? mins + ' min' : (mins / 60) + ' h') + ' \u00B7 ' + esc(win[1]) + '</div><h2>' + lead + '</h2>' +
@@ -1299,7 +1319,8 @@ document.addEventListener('click', function (ev) {
     case 'fb': FB_DRAFT = ''; fbSheet(el.getAttribute('data-kind'), id); break;
     case 'fb-kind': FB_DRAFT = (document.getElementById('fb-note') || {}).value || ''; fbSheet(el.getAttribute('data-kind'), id); break;
     case 'fb-send': { var k = el.getAttribute('data-kind'); if (!k) { toast('Pick what kind of note it is'); return; } FB_DRAFT = document.getElementById('fb-note').value.trim(); sendFeedback(k, FB_DRAFT, id); break; }
-    case 'find': hintDone('find'); findSheet(); break;
+    case 'find': hintDone('find'); FIND.day = null; findSheet(); break;
+    case 'find-day': FIND.day = +v; FIND.when = 'day'; el.textContent = 'Looking\u2026'; el.disabled = true; setTimeout(findResults, 30); break;
     case 'find-min': FIND.minutes = +v; findSheet(); break;
     case 'find-when': FIND.when = v; findSheet(); break;
     case 'find-go': el.textContent = 'Looking\u2026'; el.disabled = true; setTimeout(findResults, 30); break;
