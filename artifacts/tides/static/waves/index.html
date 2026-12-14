@@ -146,6 +146,12 @@ nav.tabs button.on { color: var(--ink); }
 .receipt { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
 .receipt .g { font-size: 18px; color: var(--accent); text-align: center; }
 .receipt.against { color: var(--muted); }
+details.receipt { display: block; }
+details.receipt summary { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; cursor: pointer; list-style: none; }
+details.receipt summary::-webkit-details-marker { display: none; }
+details.receipt .why-more { font-size: 14px; color: var(--accent); white-space: nowrap; }
+details.receipt[open] .why-more { visibility: hidden; }
+details.receipt p { margin: 6px 0 0 38px; font-size: 16px; color: var(--muted); }
 .receipt.against .g { color: var(--muted); }
 .bar { height: 6px; border-radius: 6px; background: var(--surface2); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
@@ -934,11 +940,14 @@ function closeSheet() { layer.innerHTML = ''; }
 function waveSheet(w) {
   var gl = w.goal, mine = gl.mine, pl = w.planet, span = w.kind === 'span';
   var h = '<div class="eyebrow">' + esc(goalName(mine)) + ' · ' + (span ? esc(spanRange(w)) : dayName(w.start)) + '</div>';
-  h += '<div class="between"><span class="num" style="font-size:' + (span ? 40 : 72) + 'px;line-height:.95">' + (span ? esc(dayName(w.start)) : hm(w.at || w.start)) + '</span><span style="font-size:56px;color:var(--accent)">' + (S.glyphs && GL[pl] ? '<span class="g">' + GL[pl] + V + '</span>' : '') + '</span></div>';
-  h += '<div style="font-family:var(--display);font-style:italic;font-size:28px;color:var(--warm)">' + esc(word(pl, mine)) + '</div>';
+  h += '<div class="between"><span class="num" style="font-size:' + (span ? 40 : 72) + 'px;line-height:.95">' + (span ? esc(dayName(w.start)) : hm(w.at || w.start)) + '</span><span style="font-size:56px;color:' + pc(pl) + '">' + (S.glyphs && GL[pl] ? '<span class="g" style="color:' + pc(pl) + '">' + GL[pl] + V + '</span>' : '') + '</span></div>';
+  h += '<div style="font-family:var(--display);font-style:italic;font-size:28px;color:' + pc(pl) + '">' + esc(word(pl, mine)) + '</div>';
   h += '<div class="muted">' + (span ? 'This is a run of ' + w.days + ' good days, so any time in them works, and the waves inside them are the sharpest.' : w.kind === 'day' ? 'Good all day, best around ' + tm(w.at || w.start) + '.' : range(w.start, w.end) + (w.at ? ', peak at ' + tm(w.at) : '') + '. Start on the wave and keep going as long as you like.') + '</div>';
   h += '<div><span class="tier ' + (w.tier || 'supportive') + '">' + (w.tier === 'strong' ? 'Strong wave' : 'Supportive') + '</span>' + (w.natal ? ' <span class="tier supportive">From your chart</span>' : '') + '</div>';
-  h += '<div><div class="eyebrow" style="margin-bottom:2px">The sky behind it</div>' + (w.why || []).map(function (r) { var p2 = planetOf(r); return '<div class="receipt"><span class="g">' + (S.glyphs ? (GL[p2] || SG[signOf(r)] || '·') + V : '') + '</span><span>' + esc(r) + (r === (w.why || [])[0] && w.angle ? '<br><span class="small muted">' + esc(angleWord(w.angle)) + ': ' + esc(P.ANGLE_MEANS[w.angle]) + '</span>' : '') + '</span></div>'; }).join('') +
+  h += '<div><div class="eyebrow" style="margin-bottom:2px">The sky behind it</div>' + (w.why || []).map(function (r) {
+    var p2 = planetOf(r), more = whyLine(r, mine), glyph = '<span class="g" style="color:' + (GL[p2] ? pc(p2) : 'var(--accent)') + '">' + (S.glyphs ? (GL[p2] || SG[signOf(r)] || '·') + V : '') + '</span>';
+    return more ? '<details class="receipt"><summary>' + glyph + '<span>' + esc(r) + '</span><span class="why-more" aria-hidden="true">What this means</span></summary><p>' + esc(more) + '</p></details>' : '<div class="receipt">' + glyph + '<span>' + esc(r) + '</span></div>';
+  }).join('') +
     (w.warn || []).map(function (r) { return '<div class="receipt against"><span class="g">' + (S.glyphs ? (GL[planetOf(r)] || '·') + V : '') + '</span><span>Against it: ' + esc(r) + '</span></div>'; }).join('') + '</div>';
   if (!span) {
     h += '<div class="field"><label for="dur">How long you want for it</label><select id="dur">' + [15, 20, 30, 45, 60, 90, 120, 180].map(function (n) { return '<option value="' + n + '"' + (n === (mine.dur || gl.dur) ? ' selected' : '') + '>' + (n < 60 ? n + ' minutes' : (n / 60) + (n === 60 ? ' hour' : ' hours')) + '</option>'; }).join('') + '</select></div>';
@@ -946,6 +955,30 @@ function waveSheet(w) {
   } else h += '<button class="btn wide" data-act="cal" data-id="' + w.id + '">Mark these days on my calendar</button>';
   h += '<button class="chip" style="align-self:flex-start" data-act="fb" data-kind="wrong" data-id="' + w.id + '">This doesn\u2019t fit</button>';
   sheet(h);
+}
+// One or two plain sentences for a line under "The sky behind it": what it is, and why it helps this activity.
+var ANGLE_SAY = { rising: 'coming up over the eastern horizon', setting: 'going down in the west', 'on the Midheaven': 'at its highest point in your sky', 'on the IC': 'at its lowest point, under your feet' };
+function forAct(pl, mine) {
+  var ap = P.ACTS_PLANETS(actOf(mine)) || {}, n = goalName(mine).toLowerCase();
+  var P1 = pn(pl).replace(/^./, function (c) { return c.toUpperCase(); });
+  return (ap[pl] || 0) >= 0.8 ? P1 + ' is one of the planets that suits ' + n + ' most.' : (ap[pl] || 0) > 0 ? P1 + ' helps ' + n + ' a little.' : '';
+}
+function whyLine(r, mine) {
+  var m, n = goalName(mine).toLowerCase();
+  if ((m = r.match(/^(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto) (rising|setting|on the Midheaven|on the IC)$/)))
+    return pn(m[1]).replace(/^./, function (c) { return c.toUpperCase(); }) + ' is ' + ANGLE_SAY[m[2]] + ', one of the four places in the day where a planet is strongest, so ' + PLAIN[m[1]] + ' come through most clearly' + (m[2] === 'on the IC' ? ', turned inward and private' : '') + '. ' + forAct(m[1], mine);
+  if ((m = r.match(/^(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn) hour$/)))
+    return 'Each hour of the day belongs to one planet, in an order astrologers have used since antiquity. This one belongs to ' + pn(m[1]) + ', which favors ' + PLAIN[m[1]] + '. ' + forAct(m[1], mine);
+  if ((m = r.match(/^Moon (conjunct|sextile|square|trine|opposite) (Sun|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)$/)))
+    return 'Within a couple of hours of this time, the Moon (feelings and the body) and ' + m[2] + ' (' + PLAIN[m[2]] + ') ' + ASPECT_PLAIN[m[1]] + (/square|opposite/.test(m[1]) ? ', and that friction suits hard effort more than ease' : '') + '. ' + forAct(m[2], mine);
+  if ((m = r.match(/^Moon meets (?:the )?(Sun|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)$/)))
+    return 'The Moon catches up with ' + pn(m[1]) + ', joining feelings and the body to ' + PLAIN[m[1]] + ' for a few hours. ' + forAct(m[1], mine);
+  if ((m = r.match(/^(Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces) rising$/)))
+    return m[1] + ' is the sign coming up over the eastern horizon, which makes the hour ' + MOON_MOOD[m[1]] + ', a tone that suits ' + n + '.';
+  if ((m = r.match(/^Moon in (Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)$/)))
+    return 'The Moon stays in ' + m[1] + ' for two or three days, and the mood runs ' + MOON_MOOD[m[1]] + ', which suits ' + n + '.';
+  if (r === 'void Moon') return 'The Moon has made its last aspect before it changes sign, a loose, unhooked stretch that suits things with no outcome to chase.';
+  return '';
 }
 function leadText(m) { return m >= 60 ? (m / 60) + ' hour' + (m > 60 ? 's' : '') : m + ' minutes'; }
 function angleWord(k) { return { rise: 'Rising', mc: 'Culminating', set: 'Setting', ic: 'At the IC' }[k]; }
