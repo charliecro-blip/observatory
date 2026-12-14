@@ -364,17 +364,18 @@ function clash(w) { return overlaps(w).filter(function (e) { return !e.free; })[
 function alsoOn(w) { return overlaps(w).filter(function (e) { return e.free; })[0] || null; }
 // One time to act on per activity: the best wave still ahead today, or else the best on the next day that has one.
 function bestOf(xs) { return xs.slice().sort(function (a, b) { return (b.score - a.score) || (new Date(a.start) - new Date(b.start)); })[0] || null; }
-function picks() {
-  var p = plan(); if (!p) return [];
-  var now = Date.now(), key = ymd(new Date());
-  return p.goals.map(function (pg) {
-    var ahead = pg.windows.filter(function (w) { return +new Date(w.end) > now && !w.clash && shows(pg.mine, w); });
-    var t = bestOf(ahead.filter(function (w) { return ymd(w.start) === key; }));
-    if (t) return { pg: pg, w: t, today: true };
-    var first = ahead[0];
-    return { pg: pg, w: first ? bestOf(ahead.filter(function (w) { return ymd(w.start) === ymd(first.start); })) : null, today: false };
-  });
+// Every screen that names "the best time" (setup, Today, Now, Week, Plan my week) asks these two, so they agree.
+function ahead(pg) { var now = Date.now(); return pg.windows.filter(function (w) { return +new Date(w.end) > now && !w.clash && shows(pg.mine, w); }); }
+function dayBest(pg, key) { return bestOf(ahead(pg).filter(function (w) { return ymd(w.start) === key; })); }
+function pickFor(pg) {
+  var t = dayBest(pg, ymd(new Date()));
+  if (t) return { pg: pg, w: t, today: true };
+  var first = ahead(pg)[0];
+  return { pg: pg, w: first ? dayBest(pg, ymd(first.start)) : null, today: false };
 }
+function picks() { var p = plan(); return p ? p.goals.map(pickFor) : []; }
+// The best time on each of the next seven days (today through six days on), one per day.
+function weekBest(pg) { var out = []; for (var i = 0; i < 7; i++) { var w = dayBest(pg, ymd(new Date(Date.now() + i * 864e5))); if (w) out.push(w); } return out; }
 function pickIds() { var m = {}; picks().forEach(function (k) { if (k.w && k.today) m[k.w.id] = 1; }); return m; }
 function pickCard(k) {
   var gl = k.pg.mine, w = k.w, n = doneIn(gl), c = goalColor(gl.want);
@@ -406,7 +407,7 @@ function render() {
 }
 
 // Onboarding: what you would like more of, where you are, then your first wave (with "too early?").
-var OB = { step: 0, text: '', guess: [], pick: null, flavor: null, times: 3, per: 'week', show: 'best' };
+var OB = { step: 0, text: '', guess: [], pick: null, flavor: null, times: 2, per: 'any', show: 'best' };
 function obBack() { return '<button class="obback" data-act="ob-back" aria-label="Back">\u2039 Back</button>'; }
 function onboarding() {
   if (OB.statStep !== OB.step) { OB.statStep = OB.step; stat('setup', { step: 's' + OB.step }); }
@@ -419,14 +420,12 @@ function onboarding() {
   if (OB.step === 1) {
     var guess = OB.text ? P.match(OB.text).slice(0, 3) : [], many = OB.keepOne ? '' : splitCard(OB.text, 'ob-split');
     // With a list, how often comes first, since splitting applies it to each piece.
-    if (many) many = '<div class="field"><label for="ob-often">Your goal for each</label>' + oftenSelect('ob-often', OB.times, OB.per) + '</div>' + showChoice('ob', OB.show) + many;
     return '<div class="onb">' + obBack() + planetArc(true) + obSteps(1) + '<div class="eyebrow">' + (S.goals.length ? 'One more' : 'Step 1 of 3') + '</div>' +
       '<h1>' + (S.goals.length ? 'Is there something else you keep meaning to do?' : 'What is one thing you would like to do more often?') + '</h1>' +
       '<p class="muted small">' + (S.goals.length ? 'Something you keep putting off pairs well with the one you just picked, though one is plenty to start with.' : 'Start with one, in your own words, and you can add a second on the next screen.') + '</p>' +
       '<textarea id="ob-text" placeholder="getting to the gym, painting again, calling my sister">' + esc(OB.text) + '</textarea>' +
       '<div class="row" style="flex-wrap:wrap;gap:6px">' + STARTERS.filter(function (s) { return !S.goals.some(function (x) { return x.want === s[1]; }); }).map(function (s) { return '<button class="chip gc" style="--gc:' + goalColor(s[1]) + '" data-act="ob-starter" data-v="' + esc(s[0]) + '"><span class="g">' + topGlyph(s[1]) + V + '</span> ' + esc(s[0]) + '</button>'; }).join('') + '</div>' +
-      many + (many ? '<button class="btn soft wide" data-act="ob-keepone">Keep it as one</button>' : '') + (guess.length && !many ? '<div class="card"><div class="eyebrow">Astrowaves will read this as</div><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">' + guess.map(function (k, i) { var G = P.GOALS[k]; return '<button class="chip' + ((OB.pick || guess[0]) === k ? ' on' : '') + '" data-act="ob-pick" data-v="' + k + '">' + esc(G.name) + '</button>'; }).join('') + '</div></div>' + flavorChips(OB.pick || guess[0], OB.flavor, 'ob-flavor') : (OB.text && !many ? '<div class="card small">Nothing matched yet. Try a few more words, or pick one of the suggestions.</div>' : '')) +
-      (many ? '' : '<div class="field"><label for="ob-often">Your goal</label>' + oftenSelect('ob-often', OB.times, OB.per) + '</div>' + showChoice('ob', OB.show)) +
+      many + (many ? '<button class="btn soft wide" data-act="ob-keepone">Keep it as one</button>' : '') + (guess.length && !many ? '<p class="small muted" style="margin:0">Reading this as <strong>' + esc(P.GOALS[OB.pick || guess[0]].name) + '</strong>' + (guess.length > 1 ? ', or did you mean ' + guess.filter(function (k) { return k !== (OB.pick || guess[0]); }).map(function (k) { return '<button class="chip" style="padding:2px 10px" data-act="ob-pick" data-v="' + k + '">' + esc(P.GOALS[k].name) + '</button>'; }).join(' ') + '?' : '.') + '</p>' : (OB.text && !many ? '<div class="card small">Nothing matched yet. Try a few more words, or pick one of the suggestions.</div>' : '')) +
       '<div style="flex:1"></div>' + (many ? '' : '<button class="btn wide" data-act="ob-goal"' + (guess.length ? '' : ' disabled style="opacity:.5"') + '>Continue</button>') +
       (S.goals.length ? '<button class="btn soft wide" data-act="ob-skip">Just the one for now</button>' : '') + '</div>';
   }
@@ -442,7 +441,7 @@ function onboarding() {
     '<div class="card small"><strong>Use Google Calendar or Outlook?</strong><br>Those count too, once the account is added to your iPhone. In Settings, open Calendar, then Calendar Accounts, and turn on Calendars for that account.</div>' +
     '<div style="flex:1"></div><button class="btn wide" data-act="ob-cal" data-v="yes">Check my calendar</button><button class="btn soft wide" data-act="ob-cal" data-v="no">Not now</button></div>';
   // Step 3: the first wave, with the day hours right there.
-  var w = allWaves().filter(function (x) { return +new Date(x.end) > Date.now(); })[0];
+  var w = picks().map(function (k) { return k.w; }).filter(Boolean).sort(function (a, b) { return new Date(a.at || a.start) - new Date(b.at || b.start); })[0];
   return '<div class="onb">' + obBack() + planetArc(true) + obSteps(3) + '<div class="eyebrow">Step 3 of 3</div><h1>Your first wave.</h1>' +
     S.goals.map(function (gl) { var t = sayBack(gl); return t ? '<p class="small" style="margin:0">' + t + ' <button class="chip" data-act="editgoal" data-i="' + S.goals.indexOf(gl) + '">Change</button></p>' : ''; }).join('') +
     (w ? heroCard(w, true) : '<div class="card">No waves fit your hours this coming week. Widen your day below.</div>') +
@@ -541,10 +540,11 @@ function today() {
       return '<button class="chip gc" style="--gc:' + goalColor(gl.want) + '" data-act="editgoal" data-i="' + i + '">' + (S.glyphs ? '<span class="g">' + topGlyph(gl.want) + V + '</span> ' : '') + esc(goalName(gl)) + '</button>';
     }).join('') + ((plusOn() || S.goals.length < 2) ? '<button class="chip" data-act="addgoal">+ Add something</button>' : '') + '</div>';
   h += rareBanner();
-  h += statsAsk();
   h += reflectCard();
   var ks = picks().sort(function (a, b) { return !a.w ? 1 : !b.w ? -1 : new Date(a.w.at || a.w.start) - new Date(b.w.at || b.w.start); });
   h += ks.map(pickCard).join('');
+  h += tuneCard();
+  h += statsAsk();
   h += moonLine();
   h += skyArc(todayW);
   h += '<button class="btn soft wide" data-act="find">Find a time for something else</button>';
@@ -660,10 +660,11 @@ function nowView() {
   var tierOf = function (r) { return r.score >= 4 ? 'strong' : r.score >= 2 ? 'supportive' : 'open'; };
   h += '<div class="eyebrow" style="margin:6px 0 2px">For your things</div>' + S.goals.map(function (gl) {
     var r = m.ranked.filter(function (x) { return x.want === gl.want; })[0], good = r && tierOf(r) !== 'open';
-    var nx = allWaves().filter(function (w) { return w.goal.want === gl.want && +new Date(w.start) > +t; })[0];
+    var pg = (plan() || { goals: [] }).goals.filter(function (x) { return x.want === gl.want; })[0], pk = pg ? pickFor(pg) : null;
+    var nx = pk && pk.w && +new Date(pk.w.at || pk.w.start) > +t ? pk.w : null;
     return '<div class="pick" style="--pc:' + goalColor(gl.want) + '"><strong>' + esc(goalName(gl)) + '</strong><div class="small">' +
       (good ? (tierOf(r) === 'strong' ? 'A strong time for it' : 'A good time for it') + (r.why.length ? ' (' + esc(r.why.slice(0, 2).join(' · ')) + ')' : '') : 'Not a standout time for it') +
-      (nx ? (good ? ', with the next wave ' : ', and ') + (dayName(nx.at || nx.start) === 'Today' ? 'at ' : dayName(nx.at || nx.start).toLowerCase() + ' at ') + tm(nx.at || nx.start) + (good ? '' : ' will be better') : '') + '.</div></div>';
+      (nx ? (good ? ', with the next wave ' + (dayName(nx.at || nx.start) === 'Today' ? 'at ' : dayName(nx.at || nx.start).toLowerCase() + ' at ') + tm(nx.at || nx.start) : ', and ' + (dayName(nx.at || nx.start) === 'Today' ? '' : dayName(nx.at || nx.start).toLowerCase() + ' at ') + tm(nx.at || nx.start) + ' will be better') : '') + '.</div></div>';
   }).join('');
   var others = m.ranked.filter(function (r) { return mine.indexOf(r.want) < 0 && tierOf(r) !== 'open'; }).slice(0, 6);
   if (others.length) h += '<details class="more"><summary>What else this moment suits</summary>' + others.map(row).join('') + '</details>';
@@ -682,11 +683,9 @@ function week() {
   h += '<div class="seg"><button class="' + (LONG ? '' : 'on') + '" data-act="long" data-v="0">Week</button><button class="' + (LONG === 30 ? 'on' : '') + '" data-act="long" data-v="30">30 days <span class="plusmark">PLUS</span></button><button class="' + (LONG === 90 ? 'on' : '') + '" data-act="long" data-v="90">90 days <span class="plusmark">PLUS</span></button></div>';
   if (LONG) return h + longView(gls);
   h += '<div class="card"><div class="eyebrow" style="margin-bottom:4px">Your best time each day</div>' + gls.map(function (pg) {
-    var gl = pg.mine, n = 7;
-    var ahead = pg.windows.filter(function (w) { return +new Date(w.end) > Date.now() && !w.clash && shows(gl, w) && +new Date(w.start) < Date.now() + 6.5 * 864e5; }), seen = {}, top = [];
-    ahead.slice().sort(function (a, b) { return b.score - a.score; }).forEach(function (w) { var k = ymd(w.start); if (top.length < n && !seen[k]) { seen[k] = 1; top.push(w); } });
-    top.sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
-    return '<div class="wpick"><span style="color:' + goalColor(gl.want) + '">' + esc(goalName(gl)) + '</span><span class="row" style="flex-wrap:wrap;gap:6px">' + (top.length ? top.map(function (w) { var at = w.at || w.start; return '<button class="chip" data-act="wave" data-id="' + w.id + '">' + esc(parts(at, { weekday: 'short' })) + ' ' + tm(at) + '</button>'; }).join('') : '<span class="small muted">No standout times this week</span>') + '</span></div>';
+    var gl = pg.mine, top = weekBest(pg);
+    
+    return '<div class="wpick"><span style="color:' + goalColor(gl.want) + '">' + esc(goalName(gl)) + '</span><span class="row" style="flex-wrap:wrap;gap:6px">' + (top.length ? top.map(function (w) { var at = w.at || w.start; return '<button class="chip" data-act="wave" data-id="' + w.id + '">' + esc(dayName(at) === 'Today' ? 'Today' : parts(at, { weekday: 'short' })) + ' ' + tm(at) + '</button>'; }).join('') : '<span class="small muted">No standout times this week</span>') + '</span></div>';
   }).join('') + '</div>';
   if (plusOn()) h += '<button class="btn wide" data-act="planweek">Plan my week</button>';
   h += '<div class="seg"><button class="' + (WEEK_MODE === 'shore' ? 'on' : '') + '" data-act="wk-mode" data-v="shore">Shorelines</button><button class="' + (WEEK_MODE === 'grid' ? 'on' : '') + '" data-act="wk-mode" data-v="grid">Grid</button></div>';
@@ -783,7 +782,7 @@ function explainSheet(e) {
   sheet('<h2>' + skyTitle(e) + '</h2><p class="muted">' + parts(e.at, { weekday: 'long', month: 'long', day: 'numeric' }) + ', ' + tm(e.at) + '</p>' +
     '<p>' + esc(skyLine(e)) + (e.type === 'aspect' ? ' It is strongest for about a day either side of the exact time.' : '') + (hard ? ' The friction suits effort and honest words more than smoothing things over.' : '') + '</p>' +
     (signDo ? '<p>With the Moon in ' + e.sign + ', it suits ' + esc(listOr(signDo)) + '.</p>' : '') +
-    (suits.length ? '<div class="eyebrow" style="margin-top:12px">Find a time for</div><div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">' + suits.map(function (w) { return '<button class="chip" data-act="find-for" data-v="' + w + '">' + esc(P.GOALS[w].name) + '</button>'; }).join('') + '</div>' : ''));
+    (suits.length ? '<div class="eyebrow" style="margin-top:12px">Find a time for</div><div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">' + suits.map(function (w) { var mine = S.goals.filter(function (gl) { return gl.want === w; })[0]; return '<button class="chip" data-act="find-for" data-v="' + w + '">' + esc(mine ? goalName(mine) : P.GOALS[w].name) + '</button>'; }).join('') + '</div>' : ''));
 }
 function daySheet(key) {
   var p = plan(), d = weekDays().filter(function (x) { return ymd(x) === key; })[0] || new Date(), rows = [];
@@ -1021,9 +1020,7 @@ function planWeekSheet() {
   var p = plan(), picks = [];
   p.goals.forEach(function (pg) {
     var need = Math.max(0, Math.round(pg.mine.per === 'day' ? pg.mine.times * 7 : pg.mine.per === 'month' ? pg.mine.times / 4 : pg.mine.per === 'any' ? 1 : pg.mine.times) - doneIn(pg.mine)), days = {};
-    pg.windows.filter(function (w) { return +new Date(w.start) > Date.now() && !w.clash && +new Date(w.start) < Date.now() + 7 * 864e5; })
-      .sort(function (a, b) { return (b.tier === 'strong') - (a.tier === 'strong') || b.score - a.score; })
-      .forEach(function (w) { var d = ymd(w.start); if (need > 0 && (!days[d] || pg.mine.per === 'day')) { days[d] = 1; need--; picks.push(w); } });
+    weekBest(pg).sort(function (a, b) { return b.score - a.score; }).slice(0, need).forEach(function (w) { picks.push(w); });
   });
   picks.sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
   PICKS = picks;
@@ -1091,8 +1088,14 @@ function setStats(on) {
   else { STATQ = []; S.statHold = []; }
   save(); render();
 }
+function tuneCard() {
+  if (S.tuneSeen || !S.goals.length) return '';
+  var gl = S.goals[0];
+  return '<div class="card"><strong>Two more choices, whenever you like</strong><p class="small" style="margin:6px 0 10px">You can set a goal for ' + esc(goalName(gl).toLowerCase()) + ' and choose whether to see only the best wave each day or every good one. Until then it shows only the best, with no goal set.</p>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="tune" data-v="set">Set these</button><button class="btn soft" data-act="tune" data-v="later">Not now</button></div></div>';
+}
 function statsAsk() {
-  if (S.stats === true || S.stats === false || !S.onboarded) return '';
+  if (S.stats === true || S.stats === false || !S.onboarded || Date.now() - (S.onboardedAt || 0) < 20 * 3600e3) return '';
   return '<div class="card"><strong>Help Charlie improve Astrowaves?</strong><p class="small" style="margin:6px 0 10px">With this on, the app sends Charlie counts of which screens you open and which waves you catch or skip, under a random number instead of your name. It never sends what you typed, your calendar, your location or your birth details. You can turn it off under You.</p>' +
     '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="stats" data-v="1">Turn it on</button><button class="btn soft" data-act="stats" data-v="0">No thanks</button></div></div>';
 }
@@ -1127,6 +1130,7 @@ document.addEventListener('click', function (ev) {
     else if (GS) { var lb = document.getElementById('g-label'), of = readOften('g-often'); GS.gl.show = v; if (lb) GS.gl.label = lb.value; GS.gl.times = of.times; GS.gl.per = of.per; goalSheet(GS.i, GS.gl); }
     return;
   }
+  if (a === 'tune') { S.tuneSeen = true; save(); if (v === 'set') goalSheet(0); else render(); return; }
   if (a === 'stats') { setStats(v === '1'); toast(v === '1' ? 'Thank you. You can turn it off under You.' : 'Okay. Nothing will be sent.'); return; }
   if (el.hasAttribute('data-tab') && !a) { TAB = el.getAttribute('data-tab'); closeSheet(); render(); scrollTo(0, 0); return; }
   var w = id ? findWave(id) : null;
@@ -1196,7 +1200,7 @@ document.addEventListener('click', function (ev) {
     case 'g-flavor': if (GS) { GS.gl.flavor = v; GS.gl.label = document.getElementById('g-label').value; goalSheet(GS.i, GS.gl); } break;
     case 'flavor-yes': { var gi2 = +el.getAttribute('data-i'); S.goals[gi2].flavor = v; save(); toast('Your waves for it will lean that way from now on'); render(); break; }
     case 'flavor-no': S.flavorAsked = S.flavorAsked || {}; S.flavorAsked[el.getAttribute('data-w')] = S.done.length; save(); render(); break;
-    case 'goal-save': {
+    case 'goal-save': { S.tuneSeen = true;
       var label = document.getElementById('g-label').value.trim(), want2 = document.getElementById('g-want').value || P.match(label)[0];
       if (!want2) { toast('Pick what Astrowaves should read it as'); return; }
       var obj = { want: want2, flavor: GS && GS.gl.want === want2 ? GS.gl.flavor || null : null, label: label || P.GOALS[want2].name, times: readOften('g-often').times, per: readOften('g-often').per, show: GS ? showOf(GS.gl) : 'best' };

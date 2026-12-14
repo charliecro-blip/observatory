@@ -188,6 +188,14 @@ var StarswellPlan = (function () {
           var pl = hourR || named || own(hr && hr.h.planet) || top;
           // One name per event: "on the Midheaven" everywhere (Charlie, 2026-12-06), not also "on the MC".
           why = why.map(function (r) { return r.replace(/ on the MC$/, ' on the Midheaven').replace(/ on the Descendant$/, ' setting').replace(/ on the Ascendant$/, ' rising').replace(/^Moon conjunction /, 'Moon conjunct '); });
+          // The window behind an hour wave can run several hours, so its reasons can name a crossing from another
+          // part of it ("Sun setting" on a 6:40 pm wave, an hour after sunset). Keep a planet's angle only when
+          // that crossing falls in or beside the hour the wave shows.
+          var hS = +(hs[bi] ? hs[bi].start : w.start) - 20 * 60000, hE = +(hs[bi] ? hs[bi].end : w.end) + 20 * 60000;
+          why = why.filter(function (r) {
+            var m = r.match(/^(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto) (rising|setting|on the Midheaven|on the IC)$/);
+            return !m || all.some(function (c) { var t = +new Date(c.at || c.start); return c.planet === m[1] && t >= hS && t <= hE; });
+          });
           return { start: hs[bi] ? hs[bi].start : w.start, end: hs[bi] ? hs[bi].end : w.end, score: w.score - 1.5, word: pl ? WORD[pl] : '', planet: pl, why: why, warn: w.warn || [], kind: 'hour' };
         }).map(function (w) {
           // An hour is kept when its middle is waking time, so it can begin before the person is up. Start it
