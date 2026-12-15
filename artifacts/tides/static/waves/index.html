@@ -76,6 +76,11 @@ h2 { font-size: 20px; }
 .tier.supportive { background: var(--surface2); color: var(--ink); }
 .tier.open { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 .list { display: flex; flex-direction: column; }
+.gdot { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--gc) 18%, var(--surface)); color: var(--gc); font-size: 18px; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal b { font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; }
+.cal em { grid-column: 1 / -1; font-style: normal; font-weight: 600; font-size: 15px; margin-top: 6px; }
+.cal i { font-style: normal; aspect-ratio: 1; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-variant-numeric: tabular-nums; }
 .hint { background: var(--surface); border: 1.5px dashed var(--line); border-radius: 18px; padding: 14px 16px; }
 .flabel { display: block; font-size: 15px; color: var(--muted); margin-bottom: 6px; }
 .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -816,6 +821,18 @@ function daySheet(key) {
   sheet('<h2>' + dayName(d) + ', ' + parts(d, { month: 'short', day: 'numeric' }) + '</h2>' + '<div class="skyline" style="margin:4px 0 10px">' + skyBits(key).join('<span class="dot"> · </span>') + '</div>' + meets +
     (rows.length ? '<div class="list">' + rows.map(function (r) { return itemRow(r, true); }).join('') + '</div>' : '<p class="muted">No waves for your things this day.</p>'));
 }
+// The 30 and 90 day views as a calendar: weekday columns, a month name where a month starts, the date in each
+// square, shaded by how good the day is for the activity in its planet's color.
+function calGrid(days, mx, color) {
+  var out = '<div class="cal" style="margin:10px 0" role="img" aria-label="A calendar of the coming days; a deeper color is a better day">' + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(function (d) { return '<b>' + d + '</b>'; }).join(''), lastM = null;
+  days.forEach(function (d) {
+    var at = new Date(+new Date(d.start) + 12 * 3600e3), m = parts(at, { month: 'long' }), wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts(at, { weekday: 'short' }));
+    if (m !== lastM) { out += '<em>' + esc(m + (lastM ? '' : '')) + '</em>' + new Array(wd + 1).join('<span></span>'); lastM = m; }
+    var v = Math.max(0, d.score) / mx;
+    out += '<i title="' + esc(parts(at, { weekday: 'long', month: 'short', day: 'numeric' }) + ': ' + (d.why.slice(0, 2).join(', ') || 'quiet')) + '" style="background:color-mix(in srgb, ' + color + ' ' + Math.round(v * 85) + '%, var(--surface2));color:' + (v > 0.55 ? 'var(--surface)' : 'var(--ink)') + '">' + parts(at, { day: 'numeric' }) + '</i>';
+  });
+  return out + '</div>';
+}
 function longView(gls) {
   if (!plusOn()) return plusPitch('The longer view looks up to ninety days ahead for runs of good days, so you can place the bigger things.');
   var h = '';
@@ -824,8 +841,8 @@ function longView(gls) {
     var days = cache[key] || (cache[key] = P.tides({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep }, pg.want, LONG, natal()));
     var sp = P.spans(days, null, null, pg.want), mx = Math.max.apply(null, days.map(function (d) { return d.score; }).concat([3]));
     h += '<div class="card"><div class="between"><h2>' + esc(goalName(pg.mine)) + '</h2><span class="small muted">' + sp.length + ' runs of easier days</span></div>' +
-      '<div class="cells" style="margin:10px 0" role="img" aria-label="Each square is a day; darker is better">' + days.map(function (d) { var v = Math.max(0, d.score) / mx; return '<i title="' + esc(parts(d.start, { month: 'short', day: 'numeric' }) + ': ' + (d.why.slice(0, 2).join(', ') || 'quiet')) + '" style="background:color-mix(in srgb, var(--accent) ' + Math.round(v * 100) + '%, var(--surface2))"></i>'; }).join('') + '</div>' +
-      '<div class="list">' + sp.slice(0, 8).map(function (s) { return '<button class="item" data-act="spanlong" data-want="' + pg.want + '" data-start="' + (+new Date(s.start)) + '">' + g(s.planet) + '<span class="t" style="font-size:15px">' + parts(s.start, { month: 'short', day: 'numeric' }) + '</span><span style="min-width:0">' + esc(spanRange(s)) + ' <span class="muted">· ' + esc(s.reason) + (s.top <= 10 ? ' · top ' + s.top + '% of these ' + LONG + ' days' : '') + '</span></span>' + (s.tier === 'strong' ? '<span class="tier strong">Strong</span>' : '<span></span>') + '</button>'; }).join('') + '</div></div>';
+      calGrid(days, mx, goalColor(pg.want)) +
+      '<div class="list">' + sp.slice(0, 8).map(function (s) { return '<button class="item" data-act="spanlong" data-want="' + pg.want + '" data-start="' + (+new Date(s.start)) + '">' + g(s.planet) + '<span class="t" style="font-size:15px">' + parts(s.start, { month: 'short', day: 'numeric' }) + '</span><span style="min-width:0">' + esc(parts(s.start, { weekday: 'short' }) + ' to ' + parts(new Date(+new Date(s.end) - 6e4), { weekday: 'short', month: 'short', day: 'numeric' })) + ' <span class="muted">· ' + esc(s.reason) + (s.top <= 10 ? ' · in the best ' + s.top + '% of the next ' + LONG + ' days' : '') + '</span></span>' + (s.tier === 'strong' ? '<span class="tier strong">Strong</span>' : '<span></span>') + '</button>'; }).join('') + '</div></div>';
   });
   return h;
 }
@@ -878,7 +895,7 @@ function patterns(d) {
 function you() {
   var h = '<h1>You</h1>';
   h += '<div><div class="between"><div class="eyebrow">What you are making room for</div>' + (plusOn() ? '' : '<span class="small muted">' + S.goals.length + ' of 2 on Free</span>') + '</div><div class="list" style="margin-top:4px">' + S.goals.map(function (gl, i) {
-    return '<button class="item" style="grid-template-columns:26px minmax(0,1fr) auto" data-act="editgoal" data-i="' + i + '"><span class="g" style="color:var(--accent)">' + topGlyph(gl.want) + V + '</span><span style="min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">' + esc(oftenWord(gl).replace(/^./, function (c) { return c.toUpperCase(); })) + ' \u00B7 ' + (showOf(gl) === 'all' ? 'every good wave' : 'only the best') + ' \u00B7 read as ' + esc(P.GOALS[gl.want].name.toLowerCase()) + (feelOf(gl) ? ', ' + esc(feelOf(gl).toLowerCase()) : '') + '</span></span><span class="muted">Edit</span></button>';
+    return '<button class="item" style="grid-template-columns:36px minmax(0,1fr) auto" data-act="editgoal" data-i="' + i + '"><span class="g gdot" style="--gc:' + goalColor(gl.want) + '">' + topGlyph(gl.want) + V + '</span><span style="min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">' + esc(oftenWord(gl).replace(/^./, function (c) { return c.toUpperCase(); })) + ' \u00B7 ' + (showOf(gl) === 'all' ? 'every good wave' : 'only the best') + ' \u00B7 read as ' + esc(P.GOALS[gl.want].name.toLowerCase()) + (feelOf(gl) ? ', ' + esc(feelOf(gl).toLowerCase()) : '') + '</span></span><span class="muted">Edit</span></button>';
   }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">Free keeps two at a time. Plus has room for as many as you like.</p>') + '</div>';
   h += '<div class="card"><strong>Your day</strong>' + dayHours() + '</div>';
   if (HOST && HOST.native) h += '<div class="card"><strong>Calendar</strong><p class="small muted" style="margin:6px 0 0">' + calLine() + '</p>' + (S.calSkip ? '<button class="btn soft wide" data-act="cal-on" style="margin-top:8px">Check my calendar</button>' : CAL && CAL.state === 'on' && (CAL.calendars || []).length ? '<button class="btn soft wide" data-act="cal-pick" style="margin-top:8px">Choose calendars</button>' : '') + '</div>';
