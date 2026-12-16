@@ -769,7 +769,7 @@ function weekShores(gls) {
     var bits = skyBits(key);
     if (inSpan) bits.push('<span class="skyb plain">' + esc(spanRange(inSpan)) + ': easier days for ' + esc(goalName(inSpan.goal.mine)).toLowerCase() + '</span>');
     h += '<div class="day shore"><button class="dayhead" data-act="wk-day" data-v="' + key + '"><strong>' + dayName(d) + '</strong><span class="small muted">' + parts(d, { weekday: 'short', month: 'short', day: 'numeric' }) + ' ›</span></button>' + strip(ws, key) +
-      '<div class="skyline">' + (bits.length ? bits.join('<span class="dot"> · </span>') : '<span class="skyb plain">A quiet sky: no aspects between planets</span>') + '</div></div>';
+      '<div class="skyline">' + (bits.length ? bits.join('<span class="dot"> · </span>') : '<span class="skyb plain">No aspects between planets this day</span>') + '</div></div>';
   });
   return h;
 }
@@ -807,7 +807,7 @@ function skyTitle(e) {
 }
 function skyLine(e) {
   if (e.type === 'aspect') return e.a + ' (' + PLAIN[e.a] + ') and ' + e.b + ' (' + PLAIN[e.b] + ') ' + ASPECT_PLAIN[e.aspect] + '.';
-  if (e.type === 'phase') return e.phase === 'full' ? 'The Moon is full, the high point of the cycle that began at the last New Moon.' : e.phase === 'first quarter' ? 'Halfway to full: a point to act on what you started at the New Moon.' : 'Halfway back to new: a time for finishing and clearing out.';
+  if (e.type === 'phase') return e.phase === 'full' ? 'The Moon is full, the high point of the cycle that began at the last New Moon.' : e.phase === 'first quarter' ? 'The Moon is halfway to full, a point to act on what you started at the New Moon.' : 'The Moon is halfway back to new, a time for finishing and clearing out.';
   if (e.body === 'Sun') return /Capricorn|Cancer/.test(e.sign) ? 'The solstice: the Sun turns at the year’s ' + (e.sign === 'Capricorn' ? 'longest night' : 'longest day') + '.' : /Aries|Libra/.test(e.sign) ? 'The equinox: day and night are the same length.' : e.sign + ' season begins.';
   return 'For the next two or three days the mood runs ' + MOON_MOOD[e.sign] + '.';
 }
@@ -934,7 +934,7 @@ function plusCard() {
       ['☉', 'The longer view', 'Thirty and ninety days ahead, with runs of good days for placing the bigger things.'],
       ['☽', 'Patterns in your almanac', 'Which kinds of waves you catch, when, and how that changes.'],
       ['✦', 'Room for more', 'As many things as you like. One-off searches, like a first date or a hard conversation, are coming.'],
-      ['♄', 'Letters from the sky', 'Coming: a short seasonal note from Charlie Cross on the weeks ahead.']
+      ['♄', 'Letters from the sky', 'Soon, a short seasonal note from Charlie Cross on the weeks ahead.']
     ].map(function (x) { return '<div class="item" style="grid-template-columns:26px minmax(0,1fr)"><span class="g" style="color:var(--accent);font-size:17px;text-align:center">' + x[0] + V + '</span><span><strong>' + x[1] + '</strong><br><span class="muted">' + x[2] + '</span></span></div>'; }).join('') + '</div>' +
     '<div class="row" style="margin-top:8px"><div class="card" style="flex:1;text-align:center"><div class="num" style="font-size:24px">$5.99</div><div class="small muted">a month</div></div><div class="card" style="flex:1;text-align:center"><div class="num" style="font-size:24px">$39.99</div><div class="small muted">a year</div></div></div>' +
     '<p class="small muted" style="margin:8px 0 0">Free keeps everything else: today and the week, the sky right now, the astrology behind every wave, reminders, calendar, widgets, your words and your full almanac.</p></div>';
