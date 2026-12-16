@@ -48,7 +48,7 @@
         var at = new Date(start - lead * 60000); if (+at <= Date.now() + 60000) return;
         var word = words[w.planet] || w.word || '';
         out.push({ key: id, asked: asked, score: w.score || 0, at: at, title: label + ' in ' + leadText(lead),
-          body: (word ? word + ': ' : '') + (w.reason || '') + ', ' + clock(start, tz) + ' to ' + clock(w.end, tz) });
+          body: (word ? word + ': ' : '') + (w.reason || '') + ', ' + clock(start, tz) + ' to ' + clock(w.end, tz) + (pg.step ? '. To start, ' + pg.step + '.' : '') });
       });
     });
     if (mode === 'gentle') {

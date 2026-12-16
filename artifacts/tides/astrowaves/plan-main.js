@@ -121,7 +121,7 @@ function nudges(g, w) {
     { key: 'am', when: atHour(w.start, Math.max(7, SETTINGS.wake + 0.5)), title: 'Today is a good day for ' + g.label.toLowerCase(), body: 'Especially around ' + clk(wStart(w)) + '. ' + tagline(g, w) }];
   // Lead time fits the activity: ten minutes to sit, closer to an hour to get to the gym.
   const lead = g.lead || (w.kind === 'crossing' ? 10 : 20), when = w.kind === 'crossing' && w.at ? +new Date(w.at) - 5 * 60000 : +w.start;
-  return [{ key: 'pre', when: new Date(when - lead * 60000), title: g.label + ' in ' + (lead >= 60 ? (lead / 60) + (lead > 60 ? ' hours' : ' hour') : lead + ' minutes'), body: tagline(g, w) }];
+  return [{ key: 'pre', when: new Date(when - lead * 60000), title: g.label + ' in ' + (lead >= 60 ? (lead / 60) + (lead > 60 ? ' hours' : ' hour') : lead + ' minutes'), body: tagline(g, w) + (GOALS[g.want] && GOALS[g.want].step ? '. To start, ' + GOALS[g.want].step + '.' : '') }];
 }
 async function scheduleNotifications(plan) {
   const pending = await Notification.allPending();
