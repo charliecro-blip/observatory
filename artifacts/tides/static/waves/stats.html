@@ -75,7 +75,7 @@ button { background: var(--accent); color: var(--bg); border: 0; font-weight: 60
       h += bars('Kinds of activity added', s.wants, 'want', 'installs');
       h += bars('Everything counted', s.byEvent, 'event', 'n');
       h += '<div class="card"><h2>Tell Charlie notes</h2>' + (fb.length ? fb.map(function (e) {
-        return '<div class="note"><div class="tag">' + esc(new Date(e.at).toLocaleString()) + ' · ' + esc(e.kind) + ' · ' + esc(e.view || '') + (e.surface ? ' · ' + esc(e.surface) : '') + '</div><div>' + esc(e.note || '(no words)') + '</div></div>';
+        return '<div class="note"><div class="tag">' + (e.from ? '<strong>' + esc(e.from) + '</strong> · ' : e.install ? 'unnamed ' + esc(String(e.install).slice(-4)) + ' · ' : '') + esc(new Date(e.at).toLocaleString()) + ' · ' + esc(e.kind) + ' · ' + esc(e.view || '') + (e.surface ? ' · ' + esc(e.surface) : '') + '</div><div>' + esc(e.note || '(no words)') + '</div></div>';
       }).join('') : '<p class="muted" style="margin:0">No notes yet.</p>') + '</div>';
       out.innerHTML = h;
     }).catch(function (e) {

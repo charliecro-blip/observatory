@@ -13,14 +13,14 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F3EEE4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&amp;text=%E2%AF%93&amp;display=swap">
 <style>
 /* Layout: one phone-width column that the sky colors. Today leads with the next wave; Now asks what this moment is for. */
 :root {
   --bg: #F7F2EA; --surface: #FFFFFF; --surface2: #E9E1D2; --ink: #10233A; --muted: #5B6B7C; --line: #E2D8C6;
   --accent: #1E6E8C; --accent-ink: #F7F3EA; --warm: #E26D4F; --sea: #80ACA9; --hero: #1E6E8C; --hero-ink: #F7F3EA; --hero-line: transparent;
-  --display: 'Fraunces', 'Noto Sans Symbols 2', Georgia, 'Times New Roman', serif; --text: 'Inter', 'Noto Sans Symbols 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Gloock', 'Noto Sans Symbols 2', Georgia, 'Times New Roman', serif; --text: 'Newsreader', 'Noto Sans Symbols 2', Georgia, 'Times New Roman', serif;
   color-scheme: light;
   --p-sun: #C98712; --p-moon: #6F74B8; --p-mercury: #D5661F; --p-venus: #2A8A60; --p-mars: #C93B29; --p-jupiter: #3156C2; --p-saturn: #463A82; --p-uranus: #1696A8; --p-neptune: #2B7FA3; --p-pluto: #8D2D63;
 }
@@ -43,7 +43,9 @@ button { cursor: pointer; }
 .app { max-width: 460px; margin: 0 auto; min-height: 100%; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px calc(128px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; position: relative; }
 .stars { position: absolute; left: 0; top: 0; width: 100%; height: 150px; pointer-events: none; display: none; }
 :root[data-phase="night"] .stars { display: block; }
-h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 600; text-wrap: balance; }
+h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap: balance; }
+/* Gloock comes in one weight; asking for bold would make the browser smear a fake one. */
+.num, .pick .time, .hero .time, .item .t, .onb .lede, .share .w { font-weight: 400; }
 h1 { font-size: 28px; line-height: 1.1; }
 h2 { font-size: 20px; }
 .eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
@@ -457,8 +459,8 @@ function onboarding() {
       '<div style="flex:1"></div>' + (many ? '' : '<button class="btn wide" data-act="ob-goal"' + (guess.length ? '' : ' disabled style="opacity:.5"') + '>Continue</button>') +
       (S.goals.length ? '<button class="btn soft wide" data-act="ob-skip">Just the one for now</button>' : '') + '</div>';
   }
-  if (OB.step === 2) return '<div class="onb">' + obBack() + planetArc(true) + obSteps(2) + '<div class="eyebrow">Step 2 of 3</div><h1>Where are you?</h1>' +
-    '<p class="muted">Your location sets when the planets rise, set and pass overhead.</p>' +
+  if (OB.step === 2) return '<div class="onb">' + obBack() + planetArc(true) + obSteps(2) + '<div class="eyebrow">Step 2 of 3</div><h1>Where are you now?</h1>' +
+    '<p class="muted">Waves follow the sky over where you are today, when the planets rise, set and pass overhead, so pick where you will be rather than where you were born. Your birth chart is a separate layer you can add later under You.</p>' +
     (navigator.geolocation && !isArtifact() ? '<button class="btn wide" data-act="ob-geo">Use my location</button>' : '') +
     '<div class="field"><label for="ob-city">Or pick the nearest city</label><select id="ob-city"><option value="">Choose a city</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div>' +
     '<div style="flex:1"></div><button class="btn soft wide" data-act="ob-city">Use this city</button></div>';
@@ -943,7 +945,8 @@ function plusPitch(msg) { return '<div class="card"><span class="plusmark">PLUS<
 function chartBlock() {
   var b = S.birth || {};
   var h = '<div class="row" style="margin-top:8px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:130px"><label for="b-date">Birth date</label><input type="date" id="b-date" value="' + esc(b.date || '') + '"></div><div class="field" style="flex:1;min-width:110px"><label for="b-time">Birth time</label><input type="time" id="b-time" value="' + esc(b.time || '') + '"></div></div>' +
-    '<div class="field" style="margin-top:8px"><label for="b-tz">Time zone where you were born</label><select id="b-tz">' + TZS.map(function (z) { return '<option' + ((b.tz || tz()) === z ? ' selected' : '') + '>' + z + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field" style="margin-top:8px"><label for="b-city">Where you were born</label><select id="b-city"><option value="">A city not listed here</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '"' + (b.city === c[0] ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field" style="margin-top:8px"><label for="b-tz">If your city isn\u2019t listed, the time zone where you were born</label><select id="b-tz">' + TZS.map(function (z) { return '<option' + ((b.tz || tz()) === z ? ' selected' : '') + '>' + z + '</option>'; }).join('') + '</select></div>' +
     '<button class="btn soft" data-act="birth" style="margin-top:10px">Save my chart</button>';
   if (b.utc) {
     var N = P.natalPositions(b.utc), list = natalToday(N);
@@ -1025,15 +1028,19 @@ function fbSheet(kind, wid) {
   sheet('<h2>Tell Charlie</h2>' + (w ? '<p class="small muted">About the ' + esc(goalName(w.goal.mine)).toLowerCase() + ' wave ' + (w.kind === 'span' ? esc(spanRange(w)) : dayName(w.start) + ' at ' + tm(w.at || w.start)) + ' (' + esc(w.reason) + ').</p>' : '') +
     '<div class="row" style="flex-wrap:wrap;gap:6px">' + FB_KINDS.map(function (k) { return '<button class="chip' + (k[0] === kind ? ' on' : '') + '" data-act="fb-kind" data-kind="' + k[0] + '" data-id="' + (wid || '') + '">' + k[1] + '</button>'; }).join('') + '</div>' +
     '<textarea id="fb-note" maxlength="1000" placeholder="' + (kind === 'wrong' ? 'What happened instead, or what felt off?' : 'What would you like him to know?') + '">' + esc(FB_DRAFT) + '</textarea>' +
-    '<button class="btn wide" data-act="fb-send" data-kind="' + (kind || '') + '" data-id="' + (wid || '') + '">Send</button><p class="small muted">Sent with the screen you were on and your screen size. Nothing else about you goes with it.</p>');
+    '<div class="field"><label for="fb-from">Your name, so Charlie knows who wrote (optional)</label><input type="text" id="fb-from" maxlength="60" value="' + esc(S.fbName || '') + '"></div>' +
+    '<button class="btn wide" data-act="fb-send" data-kind="' + (kind || '') + '" data-id="' + (wid || '') + '">Send</button><p class="small muted">Sent with your name if you add one, the screen you were on and your screen size. Nothing else about you goes with it.</p>');
 }
 var FB_DRAFT = '';
+var FB_SENDING = false;
 function sendFeedback(kind, note, wid) {
-  var body = { kind: kind, note: note, context: { view: TAB, surface: 'astrowaves' + (HOST ? '-phone' : '-web'), viewport: innerWidth + 'x' + innerHeight, build: 'astrowaves-2026-11-27', recommendationId: wid || '' } };
+  if (FB_SENDING) return; FB_SENDING = true;
+  if (!S.nid) { S.nid = 'n_' + Array.from(crypto.getRandomValues(new Uint8Array(8)), function (b) { return (b % 36).toString(36); }).join(''); save(); }
+  var body = { kind: kind, note: note, context: { from: S.fbName || '', install: S.nid, view: TAB, surface: 'astrowaves' + (HOST ? '-phone' : '-web'), viewport: innerWidth + 'x' + innerHeight, build: 'astrowaves-2026-11-27', recommendationId: wid || '' } };
   var url = HOST && HOST.base ? HOST.base + '/api/feedback' : /compass\.day$|localhost|127\.0\.0\.1/.test(location.hostname) || HOST ? '/api/feedback' : 'https://compass.day/api/feedback';
   fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-    .then(function (r) { if (!r.ok) throw 0; FB_DRAFT = ''; closeSheet(); toast('Sent. Thank you.'); })
-    .catch(function () { toast('That didn\u2019t send. Your note is still here; try again in a minute.'); });
+    .then(function (r) { FB_SENDING = false; if (!r.ok) throw 0; FB_DRAFT = ''; closeSheet(); toast('Sent. Thank you.'); })
+    .catch(function () { FB_SENDING = false; toast('That didn\u2019t send. Your note is still here; try again in a minute.'); });
 }
 // ---------- Find a time: what, how long, and when ----------
 var FIND = { want: null, minutes: null, when: null, text: '' }, FOUND = {};
@@ -1342,14 +1349,15 @@ document.addEventListener('click', function (ev) {
     case 'remind-all': { var rw = reminderWaves(); if (!rw.length) toast(S.ping === 'saved' ? 'Ask for a reminder on a wave first' : 'No waves to remind you of this week'); else addToCalendar(rw, null, null); break; }
     case 'look': S.look = v; save(); render(); break;
     case 'birth': {
-      var bd = document.getElementById('b-date').value, bt = document.getElementById('b-time').value || '12:00', bz = document.getElementById('b-tz').value;
+      var bd = document.getElementById('b-date').value, bt = document.getElementById('b-time').value || '12:00', bz = document.getElementById('b-tz').value, bci = document.getElementById('b-city').value, bc = bci === '' ? null : CITIES[+bci];
+      if (bc) bz = bc[3];
       if (!bd) { toast('Add your birth date'); return; }
       var p2 = bd.split('-').map(Number), q = bt.split(':').map(Number), guess = Date.UTC(p2[0], p2[1] - 1, p2[2], q[0], q[1]);
       var utc = guess - Sky.offsetMin(new Date(guess), bz) * 60000; utc = guess - Sky.offsetMin(new Date(utc), bz) * 60000;
-      S.birth = { date: bd, time: bt, tz: bz, utc: new Date(utc).toISOString() }; save(); render(); toast('Your chart is in'); break; }
+      S.birth = { date: bd, time: bt, tz: bz, city: bc ? bc[0] : null, lat: bc ? bc[1] : null, lon: bc ? bc[2] : null, utc: new Date(utc).toISOString() }; save(); render(); toast('Your chart is in'); break; }
     case 'fb': FB_DRAFT = ''; fbSheet(el.getAttribute('data-kind'), id); break;
     case 'fb-kind': FB_DRAFT = (document.getElementById('fb-note') || {}).value || ''; fbSheet(el.getAttribute('data-kind'), id); break;
-    case 'fb-send': { var k = el.getAttribute('data-kind'); if (!k) { toast('Pick what kind of note it is'); return; } FB_DRAFT = document.getElementById('fb-note').value.trim(); sendFeedback(k, FB_DRAFT, id); break; }
+    case 'fb-send': { var k = el.getAttribute('data-kind'); if (!k) { toast('Pick what kind of note it is'); return; } FB_DRAFT = document.getElementById('fb-note').value.trim(); var fbf = document.getElementById('fb-from'); if (fbf) { S.fbName = fbf.value.trim().slice(0, 60); save(); } el.disabled = true; sendFeedback(k, FB_DRAFT, id); break; }
     case 'find': hintDone('find'); FIND.day = null; findSheet(); break;
     case 'find-day': FIND.day = +v; FIND.when = 'day'; el.textContent = 'Looking\u2026'; el.disabled = true; setTimeout(findResults, 30); break;
     case 'find-min': FIND.minutes = +v; findSheet(); break;

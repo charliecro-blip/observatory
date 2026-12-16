@@ -24,6 +24,8 @@ export const CONTEXT_KEYS = [
   "astroDetail",      // how much astrology they had asked to see
   "build",            // bundle/commit identifier, when the client has one
   "recommendationId", // what the engine had claimed, for "wrong"
+  "from",             // the name a tester chose to add, so a friends beta can tell who wrote
+  "install",          // a random id made on the device, so two notes from one phone group together
 ] as const;
 
 export const NOTE_MAX = 1000;
