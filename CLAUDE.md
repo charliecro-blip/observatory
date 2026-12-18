@@ -27,6 +27,12 @@ Also standing:
   broke CI once.
 - American spellings (the tree runs ~73:13 favors/favours).
 
+## Astrowaves principles
+
+Every Astrowaves change is checked against `artifacts/tides/astrowaves/PRINCIPLES.md` (Jobs to be Done,
+the prompt and the first step, calm technology, making people good at the thing, measuring the behavior)
+before it ships. Its six checks at the end are the review.
+
 ## Product commitments that constrain code
 
 - Compass never invents work. An empty day is a valid answer. Gaps and

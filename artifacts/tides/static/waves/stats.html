@@ -65,16 +65,17 @@ button { background: var(--accent); color: var(--bg); border: 0; font-weight: 60
     out.innerHTML = '<p class="muted">Loading…</p>';
     Promise.all([get('waves/stats/summary?days=' + days), get('feedback?limit=100').catch(function () { return { entries: [] }; })]).then(function (r) {
       var s = r[0], fb = (r[1].entries || []).filter(function (e) { return /^astrowaves/.test(e.surface || ''); });
-      var opens = 0; (s.byEvent || []).forEach(function (e) { if (e.event === 'open') opens = e.n; });
-      var h = '<div class="big"><div><b>' + (s.active.today || 0) + '</b><span class="muted">people in the last day</span></div><div><b>' + (s.active.period || 0) + '</b><span class="muted">people in this period</span></div><div><b>' + opens + '</b><span class="muted">times the app opened</span></div></div>';
+      // Lead with behavior, not app use: the Headspace finding was that more opens did not mean more meditation.
+      var caught = 0; (s.logs || []).forEach(function (e) { if (e.how === 'caught' || e.how === 'other') caught += e.n; });
+      var h = '<div class="big"><div><b>' + caught + '</b><span class="muted">times someone did the thing they named</span></div><div><b>' + (s.active.period || 0) + '</b><span class="muted">people in this period</span></div><div><b>' + (s.active.today || 0) + '</b><span class="muted">people in the last day</span></div></div>';
+      h += bars('How waves went', s.logs, 'how', 'n', HOW);
       h += bars('People each day', s.daily, 'day', 'installs');
-      h += bars('Waves people marked', s.logs, 'how', 'n', HOW);
       h += bars('Screens opened', s.views, 'view', 'n');
       h += bars('How far people got in setup', s.setup, 'step', 'installs', STEP);
       h += bars('Kinds of activity added', s.wants, 'want', 'installs');
       h += bars('Everything counted', s.byEvent, 'event', 'n');
       h += '<div class="card"><h2>Tell Charlie notes</h2>' + (fb.length ? fb.map(function (e) {
-        return '<div class="note"><div class="tag">' + esc(new Date(e.at).toLocaleString()) + ' · ' + esc(e.kind) + ' · ' + esc(e.view || '') + (e.surface ? ' · ' + esc(e.surface) : '') + '</div><div>' + esc(e.note || '(no words)') + '</div></div>';
+        return '<div class="note"><div class="tag">' + (e.from ? '<strong>' + esc(e.from) + '</strong> · ' : e.install ? 'unnamed ' + esc(String(e.install).slice(-4)) + ' · ' : '') + esc(new Date(e.at).toLocaleString()) + ' · ' + esc(e.kind) + ' · ' + esc(e.view || '') + (e.surface ? ' · ' + esc(e.surface) : '') + '</div><div>' + esc(e.note || '(no words)') + '</div></div>';
       }).join('') : '<p class="muted" style="margin:0">No notes yet.</p>') + '</div>';
       out.innerHTML = h;
     }).catch(function (e) {

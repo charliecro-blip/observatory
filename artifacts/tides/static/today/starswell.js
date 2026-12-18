@@ -1350,21 +1350,22 @@ var StarswellPlan = (function () {
     var f = (FLAVORS[want] || []).filter(function (x) { return x[0] === flavorOrAct; })[0];
     return f && ACTS[f[2]] ? f[2] : G.act;
   }
+  // step: the smallest first move toward each activity (BJ Fogg: make the behavior easy at the moment of the prompt).
   var GOALS = {
-    meditate:  { act: 'meditate',          name: 'Meditation / quiet time', short: 'Meditation', dfor: 'meditation', lead: 10, dur: 20 },
-    move:      { act: 'train-hard',        name: 'Move / exercise',  short: 'Movement',   dfor: 'moving', lead: 45, dur: 60 },
-    walk:      { act: 'gentle-movement',   name: 'Walking or yoga',  short: 'Walking or yoga', dfor: 'walking or yoga', lead: 20, dur: 40 },
-    run:       { act: 'endurance',         name: 'Long run or ride', short: 'Long session', dfor: 'going long', lead: 45, dur: 90 },
-    focus:     { act: 'deep-work',         name: 'Deep work',        short: 'Deep work',  dfor: 'deep work', lead: 15, dur: 120 },
-    write:     { act: 'first-draft',       name: 'Writing',          short: 'Writing',    dfor: 'writing', lead: 15, dur: 90 },
-    create:    { act: 'creative-practice', name: 'Making art',       short: 'Making art', dfor: 'making art', lead: 20, dur: 120 },
-    admin:     { act: 'admin-errands',     name: 'Admin and errands', short: 'Admin',     dfor: 'admin and errands', lead: 10, dur: 60 },
-    connect:   { act: 'call-family',       name: 'Calling someone',  short: 'Calling someone', dfor: 'calling someone', lead: 10, dur: 30 },
-    partner:   { act: 'romantic-time',     name: 'Romance',          short: 'Romance',    dfor: 'romance', lead: 60, dur: 120 },
-    rest:      { act: 'deep-rest',         name: 'Downtime',         short: 'Downtime',   dfor: 'downtime', lead: 10, dur: 60 },
-    journal:   { act: 'journal',           name: 'Journaling',       short: 'Journaling', dfor: 'journaling', lead: 10, dur: 20 },
-    cook:      { act: 'cook',              name: 'Cooking',          short: 'Cooking',    dfor: 'cooking', lead: 30, dur: 60 },
-    friends:   { act: 'see-friends',       name: 'Time with friends', short: 'Friends',   dfor: 'time with friends', lead: 30, dur: 90 }
+    meditate:  { act: 'meditate',          name: 'Meditation / quiet time', short: 'Meditation', dfor: 'meditation', lead: 10, dur: 20, step: 'sit down and take five slow breaths' },
+    move:      { act: 'train-hard',        name: 'Move / exercise',  short: 'Movement',   dfor: 'moving', lead: 45, dur: 60, step: 'put on your gym clothes' },
+    walk:      { act: 'gentle-movement',   name: 'Walking or yoga',  short: 'Walking or yoga', dfor: 'walking or yoga', lead: 20, dur: 40, step: 'put your shoes on and step outside' },
+    run:       { act: 'endurance',         name: 'Long run or ride', short: 'Long session', dfor: 'going long', lead: 45, dur: 90, step: 'lace up and head to the end of the block' },
+    focus:     { act: 'deep-work',         name: 'Deep work',        short: 'Deep work',  dfor: 'deep work', lead: 15, dur: 120, step: 'close every tab but the one you need' },
+    write:     { act: 'first-draft',       name: 'Writing',          short: 'Writing',    dfor: 'writing', lead: 15, dur: 90, step: 'write one sentence' },
+    create:    { act: 'creative-practice', name: 'Making art',       short: 'Making art', dfor: 'making art', lead: 20, dur: 120, step: 'set out your materials' },
+    admin:     { act: 'admin-errands',     name: 'Admin and errands', short: 'Admin',     dfor: 'admin and errands', lead: 10, dur: 60, step: 'open the oldest thing waiting on you' },
+    connect:   { act: 'call-family',       name: 'Calling someone',  short: 'Calling someone', dfor: 'calling someone', lead: 10, dur: 30, step: 'send one message' },
+    partner:   { act: 'romantic-time',     name: 'Romance',          short: 'Romance',    dfor: 'romance', lead: 60, dur: 120, step: 'put your phone in another room' },
+    rest:      { act: 'deep-rest',         name: 'Downtime',         short: 'Downtime',   dfor: 'downtime', lead: 10, dur: 60, step: 'lie down for ten minutes' },
+    journal:   { act: 'journal',           name: 'Journaling',       short: 'Journaling', dfor: 'journaling', lead: 10, dur: 20, step: 'write today\'s date and one line' },
+    cook:      { act: 'cook',              name: 'Cooking',          short: 'Cooking',    dfor: 'cooking', lead: 30, dur: 60, step: 'pick the recipe' },
+    friends:   { act: 'see-friends',       name: 'Time with friends', short: 'Friends',   dfor: 'time with friends', lead: 30, dur: 90, step: 'text one friend and pick a day' }
   };
   function ymd(d, tz) { return d.toLocaleDateString('en-US', { timeZone: tz }); }
   // Waking hours may cross midnight (sleep 25.5 = 1:30 am). Compass's waking.ts rule: take a night owl at their word.
@@ -1586,7 +1587,7 @@ var StarswellPlan = (function () {
           });
           alts.sort(function (a, b) { return a.start - b.start; });
         }
-        return { want: g.want, name: G.name, short: G.short, dfor: G.dfor, lead: G.lead, dur: G.dur, times: g.times, per: g.per, precision: prec, best: best, windows: out, minor: minor.map(function (c) { return { at: c.at, planet: c.planet, angle: c.angle, say: c.why[0] }; }), alts: alts.slice(0, 2), act: act, flavor: flavorOf(g.want, act), spans: spans(tides(o, g.want, HORIZON, o.natal, act), null, null, g.want, act) };
+        return { want: g.want, name: G.name, short: G.short, dfor: G.dfor, lead: G.lead, dur: G.dur, step: G.step, times: g.times, per: g.per, precision: prec, best: best, windows: out, minor: minor.map(function (c) { return { at: c.at, planet: c.planet, angle: c.angle, say: c.why[0] }; }), alts: alts.slice(0, 2), act: act, flavor: flavorOf(g.want, act), spans: spans(tides(o, g.want, HORIZON, o.natal, act), null, null, g.want, act) };
       })
     };
   }
