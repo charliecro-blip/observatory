@@ -69,6 +69,7 @@ button { background: var(--accent); color: var(--bg); border: 0; font-weight: 60
       var caught = 0; (s.logs || []).forEach(function (e) { if (e.how === 'caught' || e.how === 'other') caught += e.n; });
       var h = '<div class="big"><div><b>' + caught + '</b><span class="muted">times someone did the thing they named</span></div><div><b>' + (s.active.period || 0) + '</b><span class="muted">people in this period</span></div><div><b>' + (s.active.today || 0) + '</b><span class="muted">people in the last day</span></div></div>';
       h += bars('How waves went', s.logs, 'how', 'n', HOW);
+      h += bars('Would they have done it anyway?', s.anyway || [], 'how', 'n', { yes: 'Yes, anyway', no: 'No, the wave got them there', unsure: 'Not sure' });
       h += bars('People each day', s.daily, 'day', 'installs');
       h += bars('Screens opened', s.views, 'view', 'n');
       h += bars('How far people got in setup', s.setup, 'step', 'installs', STEP);

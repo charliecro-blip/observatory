@@ -19,6 +19,7 @@ export const STAT_EVENTS = [
   "goal",          // an activity was added or removed (props: want, op)
   "remind",        // asked to be reminded of a wave (props: want, tier)
   "log",           // marked a wave caught, done another time, or skipped (props: want, how)
+  "anyway",        // after a caught wave: would they have done it without Astrowaves? (props: want, how = yes, no, unsure)
   "find",          // ran Find a time (prop: want)
   "explain",       // opened an explanation of an astrology phrase
   "fold",          // opened a folded list (prop: view)

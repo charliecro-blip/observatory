@@ -47,7 +47,7 @@
         var lead = pg.lead || 10, start = w.kind === 'crossing' && w.at ? +new Date(w.at) - 5 * 60000 : +new Date(w.start);
         var at = new Date(start - lead * 60000); if (+at <= Date.now() + 60000) return;
         var word = words[w.planet] || w.word || '';
-        out.push({ key: id, asked: asked, score: w.score || 0, at: at, title: label + ' in ' + leadText(lead),
+        out.push({ key: id, asked: asked, score: w.score || 0, at: at, end: +new Date(w.end), label: label, title: label + ' in ' + leadText(lead),
           body: (word ? word + ': ' : '') + (w.reason || '') + ', ' + clock(start, tz) + ' to ' + clock(w.end, tz) + (pg.step ? '. To start, ' + pg.step + '.' : '') });
       });
     });
@@ -56,6 +56,13 @@
       out.forEach(function (x) { if (x.asked) return; var d = dkey(x.at, tz); if (!best[d] || x.score > best[d].score) best[d] = x; });
       out = out.filter(function (x) { return x.asked || best[dkey(x.at, tz)] === x; });
     }
+    // One check-in a day at most, a quarter hour after the first wave it reminded you of, so marking a catch takes
+    // one tap from the lock screen instead of remembering to open the app.
+    var asked = {};
+    out.slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (x) {
+      if (!x.end) return; var d = dkey(x.at, tz), t = new Date(x.end + 15 * 60000); if (asked[d] || +t <= Date.now() + 60000) return; asked[d] = 1;
+      out.push({ key: 'check:' + x.key, at: t, title: 'How did it go?', body: 'Your ' + String(x.label).toLowerCase() + ' wave just passed. Open Astrowaves to mark it in one tap.' });
+    });
     read(EXTRA, []).filter(function (x) { return x.at > Date.now(); }).forEach(function (x) { if (!out.some(function (y) { return y.key === x.key; })) out.push({ key: x.key, at: new Date(x.at), title: x.title, body: x.body }); });
     return out.sort(function (a, b) { return a.at - b.at; }).slice(0, 60);   // iOS keeps 64 pending at most
   }

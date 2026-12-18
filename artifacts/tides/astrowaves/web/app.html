@@ -209,14 +209,17 @@ function oftenSelect(id, times, per) {
   return '<select id="' + id + '">' + (hit ? '' : '<option value="' + per + '|' + times + '" selected>' + times + ' a ' + per + '</option>') + OFTEN.map(function (o) { return '<option value="' + o[0] + '|' + o[1] + '"' + (oftenIs(o, times, per) ? ' selected' : '') + '>' + o[2] + '</option>'; }).join('') + '</select>';
 }
 // How many waves to see is its own choice, apart from the goal. Busy calendar times are left out either way.
-var SHOWS = [['best', 'Only the best', 'The strongest time each day, when there is one'], ['all', 'Every good wave', 'Several most days, so you can pick what fits']];
+var SHOWS = [['best', 'Only the best', 'Your single best time each day'], ['all', 'Every good wave', 'Several most days, so you can pick what fits']];
 function showChoice(forWhat, val) {
   return '<div class="field"><span class="flabel">Which waves should it show you?</span><div class="choice">' + SHOWS.map(function (o) {
     return '<button class="opt' + (val === o[0] ? ' on' : '') + '" data-act="show" data-for="' + forWhat + '" data-v="' + o[0] + '" aria-pressed="' + (val === o[0]) + '"><strong>' + o[1] + '</strong><span class="small">' + o[2] + '</span></button>';
   }).join('') + '</div><p class="small muted" style="margin:6px 0 0">Times your calendar shows as busy are left out either way.</p></div>';
 }
 function showOf(gl) { return gl.show === 'all' ? 'all' : 'best'; }
-function shows(gl, w) { return showOf(gl) === 'all' || w.tier === 'strong'; }
+// "Only the best" is the single best time of each day for that activity, so there is something every day; the
+// day's best is judged over the whole day, so it doesn't change as earlier waves pass.
+function dayTop(w) { var pg = w.goal; return bestOf(pg.windows.filter(function (x) { return ymd(x.start) === ymd(w.start) && !x.clash; })) === w; }
+function shows(gl, w) { return showOf(gl) === 'all' || (w.goal ? dayTop(w) : w.tier === 'strong'); }
 function readOften(id) { var v = document.getElementById(id).value.split('|'); return { per: v[0], times: +v[1] }; }
 function splitCard(text, act, i) {
   var parts = P.split(text); if (parts.length < 2) return '';
@@ -401,6 +404,7 @@ function pickCard(k) {
   h += '<div class="pt"><span class="time num">' + (k.today ? '' : '<span class="pday">' + esc(dayName(at)) + '</span> ') + hm(at) + '<small>' + ap(at) + '</small></span><span class="pw">' + (S.glyphs && GL[w.planet] ? '<span class="g" style="font-style:normal">' + GL[w.planet] + V + '</span> ' : '') + esc(word(w.planet, gl)) + '</span></div>';
   h += '<div class="small muted">' + (k.today ? esc(w.reason || 'Your best time today') : (showOf(gl) === 'best' ? 'No standout time is left today' : 'Nothing good is left today') + (w.reason ? ' · ' + esc(w.reason) : '')) + '</div>';
   if (w.natal) h += '<div class="small" style="font-weight:600">Timed to your chart</div>';
+  if (k.today) remember(w);
   if (k.today && (P.GOALS[gl.want] || {}).step) h += '<div class="small">To start, ' + esc(P.GOALS[gl.want].step) + '.</div>';
   if (alsoOn(w)) h += '<div class="small muted">' + esc(alsoOn(w).title) + ' is on your calendar then, marked free</div>';
   return h + '<div class="acts"><button class="btn" data-act="remind" data-id="' + w.id + '">Remind me</button><button class="btn soft" data-act="wave" data-id="' + w.id + '">Why then?</button></div></div>';
@@ -656,8 +660,31 @@ function itemRow(it, grouped) {
   var w = it.w, past = +new Date(w.end) < Date.now();
   return '<button class="item' + (w.tier === 'strong' ? ' strong' : '') + (past ? ' past' : '') + '" data-act="wave" data-id="' + w.id + '">' + (S.glyphs ? '<span class="g">' + (GL[w.planet] || '') + V + '</span>' : '<span></span>') + '<span class="t">' + (w.kind === 'day' ? 'All day' : hm(it.t) + '<span class="small muted" style="font-family:var(--text);font-weight:400"> ' + ap(it.t) + '</span>') + '</span><span style="min-width:0">' + (grouped ? '' : esc(goalName(w.goal.mine)) + ' ') + '<span class="muted">' + (grouped ? '' : '· ') + esc(word(w.planet, w.goal.mine)) + (w.clash ? ' · overlaps ' + esc(w.clash.title) : '') + '</span></span>' + (w.tier === 'strong' ? '<span class="tier strong">Strong</span>' : '<span></span>') + '</button>';
 }
+// After a wave passes, ask once, in one tap, whether it happened: people do the thing and forget to say so.
+// Covers waves you asked to be reminded of and the day's pick for each activity. After a catch, one more tap asks
+// whether you would have done it anyway, which is the only way to tell the app helped from the app watched.
+function remember(w) {
+  if (!w || !w.goal) return; var keep = Date.now() - 2 * 864e5;
+  S.seen = (S.seen || []).filter(function (x) { return x.end > keep; });
+  if (S.seen.some(function (x) { return x.id === w.id; })) return;
+  S.seen.push({ id: w.id, want: w.goal.want, at: +new Date(w.at || w.start), start: +new Date(w.start), end: +new Date(w.end), planet: w.planet });
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
+function seenWave(id) {
+  var x = (S.seen || []).filter(function (y) { return y.id === id; })[0]; if (!x) return null;
+  var mine = S.goals.filter(function (g) { return g.want === x.want; })[0]; if (!mine) return null;
+  return { id: x.id, at: new Date(x.at), start: new Date(x.start), end: new Date(x.end), planet: x.planet, kind: 'seen', goal: { want: x.want, mine: mine } };
+}
 function reflectCard() {
-  var past = allWaves().filter(function (w) { var e = +new Date(w.end); return e < Date.now() && e > Date.now() - 20 * 3600e3 && w.kind !== 'span'; }).filter(function (w) { return !S.done.some(function (d) { return d.wave === w.id; }) && S.saved.indexOf(w.id) >= 0; });
+  if (S.askAnyway) {
+    var aw = S.done.filter(function (d) { return d.wave === S.askAnyway; })[0];
+    if (aw && Date.now() - new Date(aw.at) < 36 * 3600e3) return '<div class="card"><div class="eyebrow">' + esc(aw.label || 'Your wave') + '</div><h2 style="margin:4px 0 10px">Would it have happened today without Astrowaves?</h2>' +
+      '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn soft" data-act="anyway" data-v="yes">Yes, anyway</button><button class="btn soft" data-act="anyway" data-v="no">Probably not</button><button class="btn soft" data-act="anyway" data-v="unsure">Not sure</button></div></div>';
+    S.askAnyway = null;
+  }
+  var past = (S.seen || []).map(function (x) { return seenWave(x.id); }).filter(function (w) { return w && +w.end < Date.now() && +w.end > Date.now() - 20 * 3600e3; }).filter(function (w) {
+    return !S.done.some(function (d) { return d.wave === w.id || (d.want === w.goal.want && ymd(d.at) === ymd(w.start)); });
+  }).sort(function (a, b) { return a.end - b.end; });
   var w = past[past.length - 1]; if (!w) return '';
   return '<div class="card"><div class="eyebrow">Your ' + esc(goalName(w.goal.mine)).toLowerCase() + ' wave at ' + tm(w.at || w.start) + '</div><h2 style="margin:4px 0 10px">How did it go?</h2>' +
     '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn" data-act="log" data-how="caught" data-id="' + w.id + '">I caught the wave</button><button class="btn soft" data-act="log" data-how="other" data-id="' + w.id + '">I did it another time</button><button class="btn soft" data-act="log" data-how="skip" data-id="' + w.id + '">Not today</button></div></div>';
@@ -1225,7 +1252,7 @@ function statsAsk() {
 }
 function statClick(a, el, id, v) {
   if (el.hasAttribute('data-tab') && !a) return stat('tab', { view: el.getAttribute('data-tab') });
-  var w = id ? findWave(id) : null, want = w && w.goal ? w.goal.want : undefined;
+  var w = id ? findWave(id) || seenWave(id) : null, want = w && w.goal ? w.goal.want : undefined;
   if (a === 'remind') stat('remind', { want: want, tier: w && w.tier });
   else if (a === 'log' || a === 'lognow') stat('log', { want: want, how: el.getAttribute('data-how') });
   else if (a === 'find-go') stat('find', { want: FIND.want });
@@ -1259,7 +1286,7 @@ document.addEventListener('click', function (ev) {
   if (el.getAttribute('data-hint')) hintDone(el.getAttribute('data-hint'));
   if (a === 'hint-ok') { if (v === 'tour') { S.toured = true; save(); } else hintDone(v); render(); return; }
   if (el.hasAttribute('data-tab') && !a) { var tb = el.getAttribute('data-tab'); if (/^(now|week|almanac)$/.test(tb)) hintDone(tb); TAB = el.getAttribute('data-tab'); closeSheet(); render(); scrollTo(0, 0); return; }
-  var w = id ? findWave(id) : null;
+  var w = id ? findWave(id) || seenWave(id) : null;
   switch (a) {
     case 'close': closeSheet(); break;
     case 'ob-next': OB.step = 1; render(); break;
@@ -1298,13 +1325,14 @@ document.addEventListener('click', function (ev) {
     case 'cal-on': S.calSkip = false; S.calAsked = true; save(); render(); toast('If nothing changes, allow Astrowaves under Settings, Apps, Astrowaves, Calendars'); break;
     case 'wave': if (w) waveSheet(w); break;
     case 'remind': if (!w) break;
-      if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id); save();
+      if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id); remember(w); save();
       if (HOST) { host('ping', { id: w.id, at: w.at || w.start, lead: w.goal.mine.lead || w.goal.lead, title: goalName(w.goal.mine), word: word(w.planet, w.goal.mine), reason: w.reason }); toast('You will get a nudge ' + leadText(w.goal.mine.lead || w.goal.lead) + ' before'); }
       else addToCalendar([w], (document.getElementById('dur') || {}).value ? +document.getElementById('dur').value : w.goal.dur, w.goal.mine.lead || w.goal.lead);
       break;
     case 'cal': if (w) { if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id); save(); addToCalendar([w], +(document.getElementById('dur') || {}).value || w.goal.dur, 0); } break;
     case 'share': if (w) shareSheet(w); break;
-    case 'log': if (w) { var how = el.getAttribute('data-how'); logDone(w.goal.want, how, w); toast(logLine(w.goal.mine, how)); render(); } break;
+    case 'log': if (w) { var how = el.getAttribute('data-how'); logDone(w.goal.want, how, w); if (how === 'caught') S.askAnyway = w.id; save(); toast(logLine(w.goal.mine, how)); render(); } break;
+    case 'anyway': { var ad = S.done.filter(function (d) { return d.wave === S.askAnyway; })[0]; if (ad) { ad.anyway = v; stat('anyway', { want: ad.want, how: v }); } S.askAnyway = null; save(); render(); toast('Thank you, that helps Charlie a lot.'); break; }
     case 'now-off': NOW_OFF = +v; render(); break;
     case 'suit': { if (NOW_OFF === 0 && S.goals.some(function (x) { return x.want === v; })) { logDone(v, 'other', null); var mm = momentAt(new Date()), r = mm.ranked.filter(function (x) { return x.want === v; })[0]; var last = S.done[S.done.length - 1]; if (r && r.score >= 2) { last.how = 'caught'; last.planet = r.planet; last.word = word(r.planet); } save(); toast('Recorded in your almanac'); render(); }
       else { var pg = (plan() || { goals: [] }).goals.filter(function (x) { return x.want === v; })[0]; if (pg) { var nx = pg.windows.filter(function (x2) { return +new Date(x2.end) > Date.now(); })[0]; if (nx) waveSheet(nx); } else toast('Add it under You to get waves for it'); } break; }

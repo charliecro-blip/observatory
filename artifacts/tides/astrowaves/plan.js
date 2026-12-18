@@ -125,12 +125,15 @@ var StarswellPlan = (function () {
           (fit > 0 ? why : warn).push('Moon ' + ({ conjunction: 'conjunct', opposition: 'opposite' }[p.aspect] || p.aspect) + ' ' + p.planet);
         });
         var h = sky.hours.filter(function (x) { return t >= x.start && t < x.end; })[0];
-        if (h && (A.hourRulers || []).indexOf(h.planet) >= 0) { score += 1.2; why.push(h.planet + ' hour'); }
+        // The hour, the rising sign and the Moon's sign back a crossing in proportion to how much its planet leads
+        // the activity, so a secondary planet (the Sun for a gym goal) can't outrank the primary one (Mars) on support alone.
+        var lead = P[an.planet];
+        if (h && (A.hourRulers || []).indexOf(h.planet) >= 0) { score += 1.2 * lead; why.push(h.planet + ' hour'); }
         var asc = Sky.SIGNS[Math.floor(Sky.chartAngles(t, o.lat, o.lon).asc / 30)];
-        if (A.signs && A.signs[asc]) { score += 1.2; why.push(asc + ' rising'); }
-        else if (RB.weather.signElement[asc] === A.element) { score += 0.5; why.push(asc + ' rising'); }
+        if (A.signs && A.signs[asc]) { score += 1.2 * lead; why.push(asc + ' rising'); }
+        else if (RB.weather.signElement[asc] === A.element) { score += 0.5 * lead; why.push(asc + ' rising'); }
         var moon = Sky.signOf(Sky.positions(t).Moon);
-        if (A.signs && A.signs[moon]) { score += 0.8; why.push('Moon in ' + moon); }
+        if (A.signs && A.signs[moon]) { score += 0.8 * lead; why.push('Moon in ' + moon); }
         var v = tl.voids.filter(function (x) { return t >= x.start && t < x.end; })[0];
         if (v) { if (A.voc === 'avoid') { score -= 3; warn.push('void Moon'); } else if (A.voc === 'favor') { score += 0.8; why.push('void Moon'); } }
         out.push({ start: new Date(+t - 5 * 60000), end: new Date(+t + 10 * 60000), at: t, score: score, word: WORD[an.planet], planet: an.planet, angle: an.kind, why: why, warn: warn, kind: 'crossing' });
