@@ -1487,7 +1487,13 @@ var StarswellPlan = (function () {
         // The rest of the lead planets' crossings: too weak to suggest, but the day chart shows them faintly so a
         // Mars crossing doesn't look forgotten when the angle simply suits the activity less.
         var minor = all.filter(function (c) { return c.score < 3 && (LP[c.planet] || 0) >= 0.8; });
-        if (o.natal) cands = cands.concat(natalCrossings(o, g.want, o.natal, act).filter(function (c) { return c.score >= 3; }));
+        // Your chart: a natal crossing within twenty minutes of a sky wave makes that wave yours (it climbs and says why);
+        // one on its own is a wave of its own.
+        if (o.natal) natalCrossings(o, g.want, o.natal, act).forEach(function (nc) {
+          var near = cands.filter(function (c) { return Math.abs(+(c.at || c.start) - +nc.at) <= 20 * 60000; }).sort(function (x, y) { return y.score - x.score; })[0];
+          if (near) cands[cands.indexOf(near)] = Object.assign({}, near, { score: near.score + 1.5, natal: true, why: near.why.concat(nc.why[0]) });
+          else if (nc.score >= 3) cands.push(nc);
+        });
         // The Moon meeting one of the activity's own planets is a wave in its own right: a plain, strong few hours
         // of that flavor. Peak at the exact meeting, an hour either side, inside waking hours and outside wind-down.
         (function () {
@@ -2270,7 +2276,7 @@ function nudges(g, w) {
     { key: 'am', when: atHour(w.start, Math.max(7, SETTINGS.wake + 0.5)), title: 'Today is a good day for ' + g.label.toLowerCase(), body: 'Especially around ' + clk(wStart(w)) + '. ' + tagline(g, w) }];
   // Lead time fits the activity: ten minutes to sit, closer to an hour to get to the gym.
   const lead = g.lead || (w.kind === 'crossing' ? 10 : 20), when = w.kind === 'crossing' && w.at ? +new Date(w.at) - 5 * 60000 : +w.start;
-  return [{ key: 'pre', when: new Date(when - lead * 60000), title: g.label + ' in ' + (lead >= 60 ? (lead / 60) + (lead > 60 ? ' hours' : ' hour') : lead + ' minutes'), body: tagline(g, w) }];
+  return [{ key: 'pre', when: new Date(when - lead * 60000), title: g.label + ' in ' + (lead >= 60 ? (lead / 60) + (lead > 60 ? ' hours' : ' hour') : lead + ' minutes'), body: tagline(g, w) + (GOALS[g.want] && GOALS[g.want].step ? '. To start, ' + GOALS[g.want].step + '.' : '') }];
 }
 async function scheduleNotifications(plan) {
   const pending = await Notification.allPending();
