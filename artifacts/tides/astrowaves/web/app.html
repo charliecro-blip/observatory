@@ -236,7 +236,7 @@ function calLine() {
   var add = ' To add Google or Outlook, open Settings, then Calendar, then Calendar Accounts, add the account and turn on Calendars.';
   if (S.calSkip) return 'Astrowaves is not checking your calendar, so some waves may land on times you are busy.';
   if (!CAL) return 'Astrowaves will check the calendars on this iPhone once you allow it.' + add;
-  if (CAL.state === 'off') return 'Astrowaves doesn\u2019t have calendar access. Turn it on in Settings, then Apps, then Astrowaves, then Calendars.';
+  if (CAL.state === 'off') return 'Astrowaves doesn\u2019t have calendar access. iPhone only asks once, so open Settings, tap Calendars and choose Full Access, then come back here.';
   var n = BUSY.length, src = (CAL.sources || []).filter(function (x) { return !/birthday|holiday|siri/i.test(x); });
   return 'Reading ' + n + ' event' + (n === 1 ? '' : 's') + ' this week' + (src.length ? ' from ' + listAnd(src) : '') + '.' + add;
 }
@@ -930,7 +930,7 @@ function you() {
   }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">Free keeps two at a time. Plus has room for as many as you like.</p>') + '</div>';
   h += '<div class="card"><strong>Your chart</strong><p class="small muted" style="margin:4px 0 0">' + (S.birth && S.birth.utc ? 'Your waves are timed to your chart as well as to today\u2019s sky.' : 'Add your birthday and Astrowaves times your waves to your own chart, not just to today\u2019s sky.') + '</p>' + (plusOn() ? chartBlock() : '') + '</div>';
   h += '<div class="card"><strong>Your day</strong>' + dayHours() + '</div>';
-  if (HOST && HOST.native) h += '<div class="card"><strong>Calendar</strong><p class="small muted" style="margin:6px 0 0">' + calLine() + '</p>' + (S.calSkip ? '<button class="btn soft wide" data-act="cal-on" style="margin-top:8px">Check my calendar</button>' : CAL && CAL.state === 'on' && (CAL.calendars || []).length ? '<button class="btn soft wide" data-act="cal-pick" style="margin-top:8px">Choose calendars</button>' : '') + '</div>';
+  if (HOST && HOST.native) h += '<div class="card"><strong>Calendar</strong><p class="small muted" style="margin:6px 0 0">' + calLine() + '</p>' + (S.calSkip || !CAL ? '<button class="btn soft wide" data-act="cal-on" style="margin-top:8px">Check my calendar</button>' : CAL.state === 'off' ? '<button class="btn soft wide" data-act="cal-settings" style="margin-top:8px">Open Settings</button>' : (CAL.calendars || []).length ? '<button class="btn soft wide" data-act="cal-pick" style="margin-top:8px">Choose calendars</button>' : '') + '</div>';
   h += '<div class="card"><div class="field"><label for="you-city">Place</label><select id="you-city"><option value="">' + esc(S.loc ? S.loc.city || 'Current location' : 'Choose') + '</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div></div>';
   h += '<div class="card"><strong>Reminders</strong><div class="seg" style="margin-top:10px">' + [['gentle', 'Gentle'], ['saved', 'My plans only'], ['all', 'Every wave']].map(function (x) { return '<button class="' + (S.ping === x[0] ? 'on' : '') + '" data-act="ping" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><p class="small muted" style="margin:8px 0 0">' + ({ gentle: 'At most one unasked-for reminder a day, for the strongest wave, plus any you ask for.', saved: 'Only the waves you ask to be reminded of.', all: 'A reminder before every wave. For enthusiasts.' })[S.ping] + (HOST ? '' : ' On the web, reminders come through your calendar.') + '</p>' + (HOST ? '' : '<button class="btn soft wide" style="margin-top:10px" data-act="remind-all">Add this week\u2019s reminders to my calendar</button>') + '</div>';
   h += '<div class="card"><strong>Look</strong><div class="seg" style="margin-top:10px">' + [['sun', 'With the sun'], ['day', 'Always day'], ['night', 'Always night']].map(function (x) { return '<button class="' + (S.look === x[0] ? 'on' : '') + '" data-act="look" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><label class="between" style="margin-top:12px"><span>Show planet glyphs</span><input type="checkbox" id="glyphs"' + (S.glyphs ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:var(--accent)"></label></div>';
@@ -1322,7 +1322,8 @@ document.addEventListener('click', function (ev) {
     case 'ob-nobirth': OB.step = 3; stat('setup', { step: 'nobirth' }); render(); break;
     case 'ob-done': if (HOST && HOST.native && !S.calAsked) { OB.step = 4; render(); break; } S.onboarded = true; S.onboardedAt = Date.now(); stat('setup', { step: 'done' }); S.newsSeen = NEWS[0].id; save(); TAB = 'today'; render(); break;
     case 'ob-cal': S.calAsked = true; S.calSkip = v === 'no'; S.onboarded = true; S.onboardedAt = Date.now(); stat('setup', { step: 'done' }); S.newsSeen = NEWS[0].id; save(); TAB = 'today'; render(); break;
-    case 'cal-on': S.calSkip = false; S.calAsked = true; save(); render(); toast('If nothing changes, allow Astrowaves under Settings, Apps, Astrowaves, Calendars'); break;
+    case 'cal-on': S.calSkip = false; S.calAsked = true; save(); render(); break;
+    case 'cal-settings': host('settings', {}); break;
     case 'wave': if (w) waveSheet(w); break;
     case 'remind': if (!w) break;
       if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id); remember(w); save();

@@ -12,7 +12,7 @@
   'use strict';
   var C = window.Capacitor;
   if (!C || !C.registerPlugin) { console.log('Astrowaves: no Capacitor bridge, running as a plain web page'); return; }
-  var Notes = C.registerPlugin('LocalNotifications'), Cal = C.registerPlugin('CapacitorCalendar'), Share = C.registerPlugin('Share'), App = C.registerPlugin('App');
+  var Notes = C.registerPlugin('LocalNotifications'), Cal = C.registerPlugin('CapacitorCalendar'), Share = C.registerPlugin('Share'), App = C.registerPlugin('App'), Launcher = C.registerPlugin('AppLauncher');
   var KEY = 'astrowaves-web', EXTRA = 'aw-native-extra', BUSY = 'aw-native-busy';
   function read(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -136,11 +136,13 @@
         }).catch(function (e) { console.log('Astrowaves calendar: ' + e); });
         return;
       }
+      // iOS never asks twice: once calendar access is declined, the only way back is the app's page in Settings.
+      if (a === 'settings') { Launcher.openUrl({ url: 'app-settings:' }).catch(function (e) { console.log('Astrowaves settings: ' + e); }); return; }
       if (a === 'export') { Share.share({ title: 'My Astrowaves record', text: d.text }).catch(function () {}); return; }
     }
   };
 
   // Keep reminders fresh: whenever the app comes back to the front, plan again and refresh busy times.
-  App.addListener('appStateChange', function (s) { if (s.isActive) { reschedule(); loadBusy(); } });
+  App.addListener('appStateChange', function (s) { if (s.isActive) { calOk = null; reschedule(); loadBusy(); } });
   window.addEventListener('load', function () { setTimeout(function () { var S = read(KEY, null); if (S && S.onboarded) { reschedule(S); loadBusy(); } }, 800); });
 })();
