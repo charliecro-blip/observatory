@@ -55,7 +55,7 @@ button { background: var(--accent); color: var(--bg); border: 0; font-weight: 60
     }).join('') + '</div>';
   }
   var HOW = { caught: 'Caught the wave', other: 'Did it another time', skip: 'Not today' };
-  var STEP = { s0: 'Opened setup', s1: 'Named an activity', s2: 'Picked a place', s3: 'Saw their first wave', s4: 'Calendar question', done: 'Finished setup' };
+  var STEP = { s0: 'Opened setup', s1: 'Named an activity', s2: 'Picked a place', s3: 'Saw their first wave', s4: 'Calendar question', s5: 'Birthday question', nobirth: 'Skipped the birthday', done: 'Finished setup' };
   function get(path) {
     return fetch('/api/' + path, { headers: { 'x-admin-token': tok.value } }).then(function (r) { if (r.status === 404) throw new Error('nf'); if (!r.ok) throw new Error(r.status); return r.json(); });
   }

@@ -160,7 +160,13 @@ var StarswellPlan = (function () {
         // The rest of the lead planets' crossings: too weak to suggest, but the day chart shows them faintly so a
         // Mars crossing doesn't look forgotten when the angle simply suits the activity less.
         var minor = all.filter(function (c) { return c.score < 3 && (LP[c.planet] || 0) >= 0.8; });
-        if (o.natal) cands = cands.concat(natalCrossings(o, g.want, o.natal, act).filter(function (c) { return c.score >= 3; }));
+        // Your chart: a natal crossing within twenty minutes of a sky wave makes that wave yours (it climbs and says why);
+        // one on its own is a wave of its own.
+        if (o.natal) natalCrossings(o, g.want, o.natal, act).forEach(function (nc) {
+          var near = cands.filter(function (c) { return Math.abs(+(c.at || c.start) - +nc.at) <= 20 * 60000; }).sort(function (x, y) { return y.score - x.score; })[0];
+          if (near) cands[cands.indexOf(near)] = Object.assign({}, near, { score: near.score + 1.5, natal: true, why: near.why.concat(nc.why[0]) });
+          else if (nc.score >= 3) cands.push(nc);
+        });
         // The Moon meeting one of the activity's own planets is a wave in its own right: a plain, strong few hours
         // of that flavor. Peak at the exact meeting, an hour either side, inside waking hours and outside wind-down.
         (function () {
