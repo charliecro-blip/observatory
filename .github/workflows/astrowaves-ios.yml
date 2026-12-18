@@ -100,3 +100,29 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export" \
             "${AUTH[@]}" | tail -n 40
+
+  friends:
+    # External testers only see builds added to their group. This waits for Apple to finish processing the
+    # upload, adds it to "Friends beta" and submits it for beta review, on a cheap Linux runner. A failure here
+    # never blocks the build; the build is still in TestFlight and can be added by hand.
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for App Store Connect secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: echo "HAS_ASC=$([ -n "$ASC_KEY_ID" ] && echo true || echo false)" >> "$GITHUB_ENV"
+      - name: Add the build to the Friends beta group
+        if: env.HAS_ASC == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          pip install --quiet 'PyJWT[crypto]==2.10.1'
+          python3 .github/scripts/testflight_friends.py
