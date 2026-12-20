@@ -141,9 +141,15 @@ function backfillAssumedChronotype(): Chronotype | undefined {
   }
 }
 
+/** Read just the account id. Storage events also fire for unrelated
+ * settings, so this check must not parse or backfill the entire profile. */
+export function storedTesterId(): string | null {
+  try { return localStorage.getItem(KEY_ID); } catch { return null; }
+}
+
 /** Load the saved profile from localStorage, or null if none. */
 export function loadProfile(): TesterProfile | null {
-  const testerId = localStorage.getItem(KEY_ID);
+  const testerId = storedTesterId();
   const displayName = localStorage.getItem(KEY_NAME);
   if (testerId && displayName) {
     const locRaw = localStorage.getItem(KEY_LOC);
@@ -165,6 +171,10 @@ export function loadProfile(): TesterProfile | null {
 
 /** Persist a profile to localStorage. */
 export function saveProfile(profile: TesterProfile): void {
+  // An account restored without an optional field should never inherit
+  // the last person's location, preferences or recovery code.
+  const previous = storedTesterId();
+  if (previous && previous !== profile.testerId) clearProfile();
   localStorage.setItem(KEY_ID, profile.testerId);
   localStorage.setItem(KEY_NAME, profile.displayName);
   if (profile.lat != null && profile.lon != null) {

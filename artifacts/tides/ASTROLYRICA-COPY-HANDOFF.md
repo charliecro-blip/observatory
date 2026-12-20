@@ -10,6 +10,91 @@ shapes, rewritten in the Astrolyrica voice. Keys and structure are load-bearing
 
 ---
 
+## Today in Compass · December 2026
+
+The Today tab is the shared starting page. Keep appointment times separate
+from task deadlines. A suggested time only goes on the calendar when the
+person saves it. Refer to the browser because the iPhone app has separate storage.
+
+### First visit · src/lib/tour.ts
+
+Keep the four anchors and the final button.
+
+```ts
+[
+  {
+    anchor: "day-calendar",
+    title: "Your calendar",
+    body: "Use the plus sign to add a time to Compass. If you’ve connected Google Calendar, its events appear here too.",
+  },
+  {
+    anchor: "day-tasks",
+    title: "What’s due",
+    body: "Type a task and press Enter to make it due today, or include a date like Friday. The clock beside a task lets you put it on the calendar.",
+  },
+  {
+    anchor: "day-habits",
+    title: "What you repeat",
+    body: "If you’re aiming for several times a day, check off the habit each time to see your count.",
+  },
+  {
+    anchor: "day-waves",
+    title: "Astrowaves",
+    body: "You can compare suggested times for activities you’ve saved in this browser and choose which ones to put on your calendar.",
+    cta: "Back to my day",
+  },
+]
+```
+
+### Guide · src/components/Guide.tsx
+
+```ts
+  { term: "Morning", text: "Today shows your appointments and deadlines, with the morning reading under What to do now." },
+  {
+    key: "day",
+    glyph: "☼",
+    title: "Today",
+    lead: "Your calendar, tasks, habits and Astrowaves share one page.",
+    points: [
+      { term: "Calendar", text: "Use the plus sign to add an event to Compass or the pencil to change its time. If you’ve connected Google Calendar, you can open a Google event to edit it there." },
+      { term: "Tasks", text: "Tap a task’s name to change the deadline, or use the clock to book a time without changing when it’s due. A scheduled task appears on the calendar." },
+      { term: "Habits", text: "Use the clock to schedule a habit, then check it off here or on the calendar. Both update the same count." },
+      { term: "Astrowaves", text: "Use Compare times to see which activities overlap. The plus beside a suggestion lets you link a task or habit before saving. In Astrowaves log, record what you did or skip an activity for today." },
+    ],
+  },
+  // Overview lead
+  "Choose What to do now on Today to see your longer reading and the work behind each Guiding Star."
+```
+
+### Times that do not fit · src/components/DayAgenda.tsx
+
+```ts
+{
+  passed: "The suggested time has passed.",
+  late: "The full activity won’t fit before the end of your day.",
+  busy: "None of the remaining times fit your calendar today.",
+  quiet: "No time stands out today.",
+  logged: "Logged today in Astrowaves",
+  skipped: "Skipped today in Astrowaves",
+}
+```
+
+When several activities share a reason, name the count and let the reader open the list.
+For `passed`, use “The suggested times have passed.” For `late`, use “There isn’t enough time left today.”
+
+### Task and habit times · src/components/DayTaskTime.tsx
+
+```ts
+{
+  "too-short": "There isn’t enough time left today.",
+  asleep: "This activity won’t fit within today’s waking hours.",
+  busy: "Your calendar has no opening that long today.",
+  quiet: "No time stands out for this activity today.",
+}
+```
+
+---
+
 ## ADDENDUM — 2026-08-12 (read this first)
 
 The tables below are unchanged and still current. This addendum adds two new

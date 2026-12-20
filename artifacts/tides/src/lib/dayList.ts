@@ -51,12 +51,15 @@ export function dueOnDay<T extends DayListTask>(tasks: T[], dateStr: string): T[
  * filed under then, which is the error the Log's check-off already had to have
  * removed from it.
  */
-export function alsoOpen<T extends DayListTask>(tasks: T[], dateStr: string, today: string): {
+export function alsoOpen<T extends DayListTask>(
+  tasks: T[], dateStr: string, today: string, blocks?: ReadonlyMap<number, unknown>,
+): {
   overdue: T[];
   undated: T[];
 } {
   if (dateStr !== today) return { overdue: [], undated: [] };
-  const free = tasks.filter(t => !t.planningWindowId);
+  // With a complete calendar, a link left by a deleted block is unscheduled.
+  const free = tasks.filter(t => !t.planningWindowId || (blocks && !blocks.has(t.planningWindowId)));
   return {
     overdue: free.filter(t => !!t.dueDate && t.dueDate < today),
     undated: free.filter(t => !t.dueDate),

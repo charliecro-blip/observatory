@@ -1,10 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import GuidingStarsHub from "@/pages/GuidingStarsHub";
-import BearingsCard from "@/components/BearingsCard";
-import Tasks from "@/pages/Tasks";
-import Habits from "@/pages/Habits";
+import { BearingsCard, GuidingStarsHub, Habits, Tasks } from "./secondaryViews";
 import { parseWhen, formatDueChip } from "@/lib/parseWhen";
 import { localToday, addDaysLocal } from "@/lib/dates";
 import { useDialog } from "@/hooks/useDialog";

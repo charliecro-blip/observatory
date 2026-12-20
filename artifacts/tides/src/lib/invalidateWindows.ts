@@ -8,7 +8,7 @@ import type { QueryClient } from "@tanstack/react-query";
  * "I added an event and it's not on the calendar" bug). Over-invalidating is
  * safe: react-query just refetches the active queries.
  */
-const WINDOW_KEY_ROOTS = ["windows", "windows-all", "planning-windows", "planning-windows-all", "timing-saved"] as const;
+export const WINDOW_KEY_ROOTS = ["windows", "windows-all", "planning-windows", "planning-windows-all", "timing-saved"] as const;
 
 export function invalidateWindows(qc: QueryClient): void {
   for (const root of WINDOW_KEY_ROOTS) qc.invalidateQueries({ queryKey: [root] });

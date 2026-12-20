@@ -32,9 +32,21 @@ const SECTIONS: Section[] = [
     title: "The daily loop",
     lead: "Two moments a day, and everything else is optional.",
     points: [
-      { term: "Morning — Cast off", text: "Home opens with the day's character, your first few things, and one good window. It appears in the first hours after you wake, not at a fixed clock time." },
+      { term: "Morning", text: "Today shows your appointments and deadlines, with the morning reading under What to do now." },
       { term: "Evening — Log the day", text: "A line about the day, if you want one. It lands in the Log stamped with that day's sky. Optional — nothing depends on it." },
       { term: "Your pattern", text: "Built from what you actually finish — tasks, habits, blocks — against the kind of day it was, including void spells. Nothing extra to log: it accrues from work you were doing anyway. It stays silent until there is enough of it to mean something, and it reports what happened, never what a day does to you." },
+    ],
+  },
+  {
+    key: "day",
+    glyph: "☼",
+    title: "Today",
+    lead: "Your calendar, tasks, habits and Astrowaves share one page.",
+    points: [
+      { term: "Calendar", text: "Use the plus sign to add an event to Compass or the pencil to change its time. If you’ve connected Google Calendar, you can open a Google event to edit it there." },
+      { term: "Tasks", text: "Tap a task’s name to change the deadline, or use the clock to book a time without changing when it’s due. A scheduled task appears on the calendar." },
+      { term: "Habits", text: "Use the clock to schedule a habit, then check it off here or on the calendar. Both update the same count." },
+      { term: "Astrowaves", text: "Use Compare times to see which activities overlap. The plus beside a suggestion lets you link a task or habit before saving. In Astrowaves log, record what you did or skip an activity for today." },
     ],
   },
   {
@@ -48,14 +60,13 @@ const SECTIONS: Section[] = [
       { term: "A sprint", text: "A short push with a hard end date — a week of cold showers, ten cold calls. Sometimes it rides a transit; ending early is allowed and recorded honestly." },
       { term: "A Guiding Star", text: "The long thing you're steering toward. Stars don't get scheduled — their steps and habits do, and everything done in their service counts toward them." },
       { term: "A win", text: "The record that something happened, planned or not. Finished tasks, kept habits, sprint days and named moments all land in the wake on their own." },
-      { term: "Home", text: "One page for both jobs: what you are holding, and the day you are holding it in." },
     ],
   },
   {
     key: "home",
     glyph: "⌂",
-    title: "Home",
-    lead: "What you're steering, and when the sky backs it.",
+    title: "Overview",
+    lead: "Choose What to do now on Today to see your longer reading and the work behind each Guiding Star.",
     points: [
       { term: "Where you are", text: "Your Guiding Stars with the habits and tasks that serve each one under them, plus anything not tied to a star yet." },
       { term: "Everything you're holding", text: "Every open task in one list, split by overdue, today, no date, and later. Type a line and press Enter; there's no form." },

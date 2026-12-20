@@ -180,6 +180,8 @@ export interface GCalEvent {
   start: string;
   end: string;
   allDay: boolean;
+  /** Google events marked free stay visible without blocking the time. */
+  busy?: boolean;
   color: string | null;
   htmlLink: string;
   location?: string;
@@ -206,10 +208,13 @@ export function useGCalStatus(testerId: string | null) {
   return useQuery<GCalStatus>({
     queryKey: ["gcal-status", testerId],
     queryFn: async () => {
-      return fetchJson<GCalStatus>("/api/integrations/google-cal/status", { headers: authHeaders(testerId) });
+      const status = await fetchJson<GCalStatus>("/api/integrations/google-cal/status", { headers: authHeaders(testerId) });
+      if (typeof status?.connected !== "boolean") throw new Error("Invalid Google Calendar status");
+      return status;
     },
     enabled: !!testerId,
     staleTime: 30_000,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -224,10 +229,12 @@ export function useGCalEvents(testerId: string | null, start: string, end: strin
       // The route answers 200 with `error` set when Google itself failed or the
       // token would not refresh. That is a failed read, not a free calendar.
       if (data.error) throw new Error(`Google Calendar: ${data.error}`);
+      if (!Array.isArray(data.events)) throw new Error("Invalid Google Calendar events");
       return data;
     },
     enabled: !!testerId && enabled,
-    staleTime: 300_000,
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
     refetchInterval: 600_000,
   });
 }

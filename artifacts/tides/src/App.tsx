@@ -10,22 +10,14 @@ import { RHYTHMS, TRIM_FOLDS, type Rhythm } from "@/lib/preferences";
 import { ThemeProvider, useTheme } from "@/contexts/theme-context";
 import { EntitlementsProvider } from "@/contexts/entitlements-context";
 import { useIsMobile, getForceMobile, setForceMobile } from "@/hooks/useIsMobile";
-import Rail, { MobileInstruments } from "@/components/Rail";
-import SpotlightTour from "@/components/SpotlightTour";
+import { Calendar, Home, Launch, Log, MobileInstruments, Planets, Rail, Settings } from "@/pages/secondaryViews";
+import SpotlightTour, { useDayTour } from "@/components/SpotlightTour";
 import { Guide } from "@/components/Guide";
+import AccountMenu from "@/components/AccountMenu";
 import { tourPending } from "@/lib/tour";
 import { applyTextScale } from "@/lib/textScale";
-import GuidingStarsHub from "@/pages/GuidingStarsHub";
-import BearingsCard from "@/components/BearingsCard";
 import { SessionTimer } from "@/components/SessionTimer";
 import MomentAdvisor from "@/components/MomentAdvisor";
-import Tasks from "@/pages/Tasks";
-import Calendar from "@/pages/Calendar";
-import Habits from "@/pages/Habits";
-import Launch from "@/pages/Launch";
-import Planets from "@/pages/Planets";
-import Log from "@/pages/Log";
-import Settings from "@/pages/Settings";
 import { useTidesNow, useTidesWeek } from "@/hooks/useTides";
 import { logEvent } from "@/lib/analytics";
 import FeedbackDoor from "@/components/FeedbackDoor";
@@ -34,7 +26,7 @@ import { PLANET_COLORS } from "@/lib/planetColors";
 import { parseWhen, formatDueChip } from "@/lib/parseWhen";
 import { localDateStr } from "@/lib/dates";
 import { localToday, addDaysLocal } from "@/lib/dates";
-import Home from "@/pages/Home";
+import CompassHome from "@/pages/CompassHome";
 import FindTime from "@/pages/FindTime";
 import { useDialog } from "@/hooks/useDialog";
 
@@ -105,7 +97,7 @@ const queryClient = new QueryClient({
   },
 });
 
-type View = "home"|"calendar"|"work"|"launch"|"log"|"planets"|"settings";
+type View = "day"|"home"|"calendar"|"work"|"launch"|"log"|"planets"|"settings";
 
 // Primary tabs = the loop (owner 2026-07-29: Compass is an enchanted
 // productivity app — the nav carries only the daily journey). Today is the
@@ -124,15 +116,11 @@ type View = "home"|"calendar"|"work"|"launch"|"log"|"planets"|"settings";
 // Compass and the to-do dump, and Today kept the narrower job of laying the
 // day out in time.
 //
-// 2026-08-19: Today is RETIRED. Emptying it was the plan from the start: move
-// each thing it held to the surface that should own it, and delete the tab
-// once it holds nothing the others lack. The daily loop and the day's reading
-// went to Home, the day chart and the Studio to Calendar, the deep sky
-// read-outs to Planets, and the advisor to App — where a modal always
-// belonged. Everything else it drew was a second copy of something Home had
-// grown. Four tabs, and the loop is one of them fewer.
+// Today is the same day in both shells. The former Home dashboard remains
+// available as Overview for its longer readings and work in progress.
 const TOP_TABS: {id:View; label:string; zoom?:boolean}[] = [
-  {id:"home",     label:"Home"},
+  {id:"day",      label:"Today"},
+  {id:"home",     label:"Overview"},
   {id:"calendar", label:"Calendar", zoom:true},
   {id:"work",     label:"Stars"},
   {id:"launch",   label:"Plan"},
@@ -985,7 +973,7 @@ function Shell() {
     },
     enabled: !!profile?.testerId && isReady && !showModal,
   });
-  const [workspaceEntry, setWorkspaceEntry] = useState<View>("home");
+  const [workspaceEntry, setWorkspaceEntry] = useState<View>("day");
   const [workspaceStar, setWorkspaceStar] = useState<number | null>(null);
   const setDefault = (value: boolean) => { setWorkspace(value); };
   if (profile && isReady && !showModal && timingLoading) return <p role="status" style={{ padding: 32 }}>Opening Compass…</p>;
@@ -996,7 +984,7 @@ function Shell() {
   return <WorkspaceShell />;
 }
 
-function WorkspaceShell({ initialView = "home", initialStarId = null }: { initialView?: View; initialStarId?: number | null }) {
+function WorkspaceShell({ initialView = "day", initialStarId = null }: { initialView?: View; initialStarId?: number | null }) {
   const { profile, isReady, showModal, createAndApply, lat, lon, locationKnown, sessionBlocked, openModal } = useTester();
   const testerId = profile?.testerId ?? null;
   // The email footer's "change what's sent" link is /?settings=email.
@@ -1011,38 +999,17 @@ function WorkspaceShell({ initialView = "home", initialStarId = null }: { initia
   // left pointing at it goes home rather than at a tab that is not there.
   const showLog = usePreferences().prefs.display.showLog ?? false;
   const navTabs = showLog ? TOP_TABS : TOP_TABS.filter(t => t.id !== "log");
-  useEffect(() => { if (!showLog && view === "log") setView("home"); }, [showLog, view]);
+  useEffect(() => { if (!showLog && view === "log") setView("day"); }, [showLog, view]);
   // Usage analytics: which surface is being used (owner 2026-07-20).
   useEffect(() => { logEvent("view", { view }); }, [view]);
   const [capture, setCapture] = useState(false);
 
-  // First-run spotlight tour. Armed only when (a) this account has no verdict
-  // on the current tour version and (b) the hero anchor is genuinely in the
-  // DOM — the tour's missing-anchor safety would otherwise auto-advance
-  // through every step against a still-loading page and record a completion
-  // the user never saw.
-  // ON HOME, WHICH IS WHERE PEOPLE LAND (AUDIT-JOURNEY-2026-08-18, J1).
-  // This waited on `view === "today"` and on that page's hero, while the landing
-  // view has been "home" since the split — so for anyone who followed the
-  // default path the walkthrough never fired at all. It now arms on Home and
-  // waits for the work panel, which is the one anchor that exists in every
-  // state including a cold start.
-  const [tourArmed, setTourArmed] = useState(false);
+  const { tourArmed, dismissTour } = useDayTour(testerId, view === "day" && isReady && !showModal && !sessionBlocked);
   const [showGuide, setShowGuide] = useState(false);
   // What Home has pointed the session timer at. Cleared the moment the timer
   // takes it, so choosing the same thing twice still opens.
   const [sessionOn, setSessionOn] = useState<{ title: string } | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  useEffect(() => {
-    if (!testerId || view !== "home" || tourArmed || !tourPending(testerId)) return;
-    let tries = 0;
-    const t = setInterval(() => {
-      tries++;
-      if (document.querySelector('[data-tour="home-work"]')) { setTourArmed(true); clearInterval(t); }
-      else if (tries > 40) clearInterval(t); // data never arrived — offer again next visit
-    }, 500);
-    return () => clearInterval(t);
-  }, [testerId, view, tourArmed]);
   // "The first session is still happening" — true from the moment an account
   // lands until it completes or skips the walkthrough. Home uses it to hold
   // back the push opt-in: a first screen should be the day, not an ask
@@ -1210,8 +1177,8 @@ function WorkspaceShell({ initialView = "home", initialStarId = null }: { initia
     );
   }
 
-  // Bottom-bar glyphs for the phone layout — the four loop tabs, thumb-reachable.
-  const TAB_GLYPHS: Record<string, string> = { calendar:"▦", work:"✦", launch:"▲", log:"❦" };
+  // Bottom-bar glyphs for the phone layout.
+  const TAB_GLYPHS: Record<string, string> = { day:"☼", home:"◈", calendar:"▦", work:"✦", launch:"▲", log:"❦" };
 
   return (
     <div style={{
@@ -1244,19 +1211,16 @@ function WorkspaceShell({ initialView = "home", initialStarId = null }: { initia
         </div>
       )}
       {capture && testerId && <QuickCapture testerId={testerId} onClose={() => setCapture(false)} onDumpToPlanner={dumpToPlanner} />}
-      {/* First-run spotlight tour — the walkthrough over the real interface.
-          Armed only once the hero exists in the DOM (see effect), so the
-          missing-anchor auto-advance can't burn through every step against an
-          empty page and mark itself complete before the data arrives. */}
-      {tourArmed && <SpotlightTour testerId={testerId} onDone={() => setTourArmed(false)} onFinalCta={() => setView("work")} />}
+      {/* Today has all four tour anchors, even when the day is empty. */}
+      {tourArmed && <SpotlightTour testerId={testerId} onDone={dismissTour} />}
       {showGuide && <Guide onClose={() => setShowGuide(false)} />}
       {feedbackOpen && (
         <FeedbackDoor testerId={testerId} view={view} onClose={() => setFeedbackOpen(false)} />
       )}
 
       {/* ── Top bar ── */}
-      <div data-tour={isMobile ? undefined : "nav-tabs"} style={{
-        display:"flex", alignItems:"center", background:"var(--color-rail)",
+      <div className={isMobile ? "cd-mobile-header" : undefined} data-tour={isMobile ? undefined : "nav-tabs"} style={{
+        display:"flex", alignItems:"center", flexWrap:"wrap", background:"var(--color-rail)",
         borderBottom:"1px solid var(--color-border)", flexShrink:0, padding: isMobile ? "0 10px" : "0 16px",
       }}>
         {!isMobile && navTabs.map((t, i) => {
@@ -1285,7 +1249,7 @@ function WorkspaceShell({ initialView = "home", initialStarId = null }: { initia
         <div style={{flex:1}}/>
         {!isMobile && <span style={{fontSize:11,color:"var(--color-muted)",marginRight:12}}>{profile?.displayName}</span>}
         {now?.planetaryHour && (
-          <div style={{ marginRight: 8 }}><SessionTimer planetaryHour={now.planetaryHour} openOn={sessionOn} onOpened={() => setSessionOn(null)} /></div>
+          <div className="cd-session" style={{ marginRight: 8 }}><SessionTimer planetaryHour={now.planetaryHour} openOn={sessionOn} onOpened={() => setSessionOn(null)} /></div>
         )}
         <button
           onClick={() => { setAskContext(null); setAdvisorSeed(null); setShowAdvisor(true); }}
@@ -1296,12 +1260,24 @@ function WorkspaceShell({ initialView = "home", initialStarId = null }: { initia
         ><span aria-hidden="true">✦</span> Ask</button>
         {/* + task keeps its border. It is an ACTION, and it and Ask are the two
             controls a person actually reaches for. */}
-        <button onClick={() => setCapture(true)} style={{
+        <button onClick={() => setCapture(true)} aria-label="Add a task" style={{
           fontSize:10, padding:"4px 11px", borderRadius:8, border:"1px solid #c0bab0",
           background:"var(--color-card)", color:"var(--text-2)", cursor:"pointer",
           fontWeight:500, marginRight:10,
-        }}>+ task</button>
+        }}>{isMobile ? "+" : "+ task"}</button>
 
+        {isMobile ? (
+          <AccountMenu className="cd-menu">
+            <summary aria-label="More options">•••</summary>
+            <div>
+              <button onClick={() => setView("settings")}>Settings</button>
+              <button onClick={toggleTheme}>{theme === "light" ? "Dark appearance" : "Light appearance"}</button>
+              <button onClick={() => setShowGuide(true)}>How Compass works</button>
+              <button onClick={() => setFeedbackOpen(true)}>Send feedback</button>
+              {getForceMobile() && <button onClick={() => setForceMobile(false)}>Back to desktop layout</button>}
+            </div>
+          </AccountMenu>
+        ) : <>
         {/* UTILITIES, visually quieted.
             Six controls with identical borders and backgrounds competed with
             the page — the mobile-layout preview carried the same weight as Ask.
@@ -1347,7 +1323,8 @@ function WorkspaceShell({ initialView = "home", initialStarId = null }: { initia
           color: view==="settings" ? "var(--color-foreground)" : "var(--text-3)", cursor:"pointer", marginBottom:-1,
           opacity: view==="settings" ? 1 : 0.72,
           borderBottom: view==="settings" ? "2px solid var(--color-primary)" : "2px solid transparent",
-        }}>{isMobile ? "⚙" : <><span aria-hidden="true">⚙</span> Settings</>}</button>
+        }}><span aria-hidden="true">⚙</span> Settings</button>
+        </>}
       </div>
 
       {/* Mobile instrument strip — the rail's sky ladder as a horizontal glyph
@@ -1382,7 +1359,7 @@ function WorkspaceShell({ initialView = "home", initialStarId = null }: { initia
       {/* ── Content row ── */}
       <div style={{display:"flex",flex:1,overflow:"hidden"}}>
         {/* Left sidebar: Rail (desktop only — the hero carries moon/hour on phones) */}
-        {!isMobile && (
+        {!isMobile && view !== "day" && (
           <div style={{display:"flex",flexDirection:"column",borderRight:"1px solid var(--color-border)",width:210,minWidth:210,flexShrink:0,background:"var(--color-rail)"}}>
             <Rail now={now} testerId={testerId} lat={lat} lon={lon} onNavigate={(v)=>setView(v as any)} />
           </div>
@@ -1392,6 +1369,20 @@ function WorkspaceShell({ initialView = "home", initialStarId = null }: { initia
         {/* "habits"/"tasks" are not views — they are the Stars tab opened on
             the matching sub-tab. Home's summaries name where they go, so the
             door has to actually land there. */}
+        {view === "day" && testerId && (
+          <main className="cd-workspace">
+            <div className="compass-home">
+              <CompassHome
+                key={testerId}
+                testerId={testerId}
+                onCalendar={() => setView("calendar")}
+                onNow={() => setView("home")}
+                onCapture={() => setCapture(true)}
+                onWork={tab => { setWorkSeedTab(tab); setView("work"); }}
+              />
+            </div>
+          </main>
+        )}
         {view==="home"     && <Home     onStartSession={(title: string) => setSessionOn({ title })} testerId={testerId} lat={lat} lon={lon} firstRun={firstRun} onOpenStar={openStar} onNavigate={(v)=>{ if (v === "habits" || v === "tasks") { setWorkSeedTab(v); setView("work"); } else if (v === "almanac") { setOpenAlmanac(true); setView("launch"); } else { setOpenAlmanac(false); setView(v as View); } }} onAskAboutElection={askAboutElection} onQuickCapture={()=>setCapture(true)}/>}
         {view==="calendar" && <Calendar testerId={testerId} now={now} lat={lat} lon={lon} locationKnown={locationKnown} onNavigate={(v) => setView(v as View)}/>}
         {/* THE LOG IS ITS OWN DESTINATION (owner, 2026-08-20). It was a
@@ -1413,13 +1404,13 @@ function WorkspaceShell({ initialView = "home", initialStarId = null }: { initia
           paddingBottom:"env(safe-area-inset-bottom)",
         }}>
           {navTabs.map(t => (
-            <button key={t.id} data-tour={t.id === "launch" ? "nav-plan" : t.id === "home" ? "nav-home" : t.id === "work" ? "nav-work" : undefined} onClick={() => setView(t.id)} style={{
-              flex:1, padding:"8px 0 7px", border:"none", background:"none", cursor:"pointer",
+            <button key={t.id} data-tour={t.id === "launch" ? "nav-plan" : t.id === "home" ? "nav-home" : t.id === "work" ? "nav-work" : undefined} onClick={() => setView(t.id)} aria-current={view === t.id ? "page" : undefined} style={{
+              flex:1, minWidth:0, padding:"8px 0 7px", border:"none", background:"none", cursor:"pointer",
               display:"flex", flexDirection:"column", alignItems:"center", gap:2,
               color: view===t.id ? "var(--color-primary)" : "var(--color-muted)",
             }}>
               <span aria-hidden="true" style={{ fontSize:16, lineHeight:1 }}>{TAB_GLYPHS[t.id] ?? "·"}</span>
-              <span style={{ fontSize: 10.5, fontWeight: view===t.id ? 700 : 400 }}>{t.label}</span>
+              <span style={{ fontSize: "clamp(9px, 2.9vw, 10.5px)", fontWeight: view===t.id ? 700 : 400 }}>{t.label}</span>
             </button>
           ))}
         </div>

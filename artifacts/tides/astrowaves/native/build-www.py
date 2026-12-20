@@ -14,5 +14,9 @@ page = page.replace('<script src="./core.js"></script>', '<script src="./capacit
 open(os.path.join(www, 'index.html'), 'w').write(page)
 shutil.copy(os.path.join(src, '..', 'static', 'waves', 'core.js'), os.path.join(www, 'core.js'))
 shutil.copy(os.path.join(here, 'host.js'), os.path.join(www, 'host.js'))
+# The app loads the same faces as the web version without a network round trip.
+fonts = os.path.join(src, '..', 'static', 'fonts')
+shutil.copytree(os.path.join(fonts, 'astrowaves'), os.path.join(www, 'fonts', 'astrowaves'), dirs_exist_ok=True)
+shutil.copy(os.path.join(fonts, 'notosanssymbols2-symbols0.woff2'), os.path.join(www, 'fonts'))
 shutil.copy(os.path.join(here, 'node_modules', '@capacitor', 'core', 'dist', 'capacitor.js'), os.path.join(www, 'capacitor.js'))
 print('www built')

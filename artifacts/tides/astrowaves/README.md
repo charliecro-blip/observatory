@@ -5,7 +5,48 @@ Astrowaves finds good times in the local sky for the things a person wants more 
 - **The web app** at `compass.day/waves` (`static/waves/index.html` plus `static/waves/core.js`).
 - **The iPhone app** in Scriptable (`static/today/starswell.js`, fetched by the loader in `static/today/SETUP.md`). When it can reach `compass.day/waves`, the phone shows the same web interface inside Scriptable. The phone supplies location, calendar events and saved state, and it creates calendar events and reminders itself. Offline, it falls back to its older built-in screens.
 
-Everything is computed on the device. Nothing about the person leaves it.
+The device calculates the timing.
+
+## Type
+
+Astrowaves uses Gloock at regular weight for headings and prominent times,
+and Newsreader for reading and controls. Both builds load the same files
+from `static/fonts/astrowaves`, including the genuine Newsreader italic.
+The Google Fonts subsets and their licenses live together there.
+Noto Sans Symbols 2 supplies Pluto when the platform has no text glyph.
+
+The Compass interface keeps its own type system when showing a suggestion
+on Today. Baar Sophia sets page titles, Spectral sets readings and italic
+dates, Geist sets controls, and Geist Mono sets clock values.
+
+## Compass Today
+
+The signed-in day view calls the same `static/waves/core.js` through
+`static/waves/compass-worker.js`. The clock beside a task or habit can run
+`findTime` with the current Compass location and waking hours even without Astrowaves setup. The separate activity list uses
+`plan` after the account opts in to this browser’s Astrowaves settings. It respects the
+saved place, hours, chart preference, free view and activity labels. The iPhone app has
+its own storage.
+
+Calendar checks pass only busy start and end times into the worker. A failed calendar
+read suspends suggestions. Today rechecks whole minutes, the entire activity and the
+two hours before bedtime for high-effort activities. Both the calendar list and Compare
+times use those same available picks.
+
+Saving a time creates an ordinary Compass event. It can link to a task or a habit.
+A task has one appointment. Habits can recur, and their checkboxes in the calendar
+and the list both update the same habit log. Removing an appointment preserves
+the task, its deadline and the habit log.
+
+Only this browser remembers which saved event belongs to which Astrowaves activity.
+The index is per Compass account and only applies to the current day. Hiding
+suggestions leaves saved events alone. Compass does not write to Google Calendar.
+
+Astrowaves log is a separate, explicit action. It appends an activity or skip to
+the same web record used by the Almanac. A Compass entry carries no account id,
+chart, or claim that a specific wave was caught. Undo applies to the latest
+Compass entry for that activity today. A newer entry from the web app stays
+untouched. Recording a task or habit never writes an Astrowaves entry by itself.
 
 ## Files
 

@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import {
   loadProfile,
+  storedTesterId,
   saveProfile,
   saveLocation,
   saveChronotype,
@@ -69,6 +70,7 @@ async function syncAccount(p: TesterProfile, onCode: (code: string) => void) {
     });
     if (!r.ok) return;
     const data = await r.json();
+    if (storedTesterId() !== p.testerId) return;
     if (data?.recoveryCode) onCode(data.recoveryCode);
     // A CREATED account (201) is claimed from birth — its session arrives
     // beside the recovery code, once.
@@ -148,6 +150,19 @@ function tzFallbackCoords(): { lat: number; lon: number } {
   }
 }
 
+// A second tab can switch accounts or sign out. Stop displaying the
+// old day, including when returning from the browser's back/forward cache.
+function subscribeToAccount(refresh: () => void) {
+  window.addEventListener("storage", refresh);
+  window.addEventListener("pageshow", refresh);
+  window.addEventListener("focus", refresh);
+  return () => {
+    window.removeEventListener("storage", refresh);
+    window.removeEventListener("pageshow", refresh);
+    window.removeEventListener("focus", refresh);
+  };
+}
+
 export function TesterProvider({ children }: { children: React.ReactNode }) {
   // Read localStorage DURING the first render, not in an effect. loadProfile is
   // synchronous, so an effect bought nothing and cost a whole render at the
@@ -157,6 +172,7 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
   // (measured: /api/tides/now and /api/tides/week each twice per cold load,
   // once at 41.9/-87.6 and once at 41.8781/-87.6298).
   const [profile, setProfile] = useState<TesterProfile | null>(loadProfile);
+  const activeId = useSyncExternalStore(subscribeToAccount, storedTesterId);
   const [isReady, setIsReady] = useState(() => profile != null);
   const [showModal, setShowModal] = useState(() => profile == null);
 
@@ -205,7 +221,7 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
     // claim 403'd, its recovery failed, and its failure path cleared the
     // token the winner had just saved. Measured in the live walkthrough of
     // this very feature.
-    if (ensureSessionInFlight) return;
+    if (ensureSessionInFlight || storedTesterId() !== p.testerId) return;
     ensureSessionInFlight = true;
     try {
       if (loadSessionToken()) { setSessionBlocked(false); return; } // someone already won
@@ -215,10 +231,11 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
       });
       if (claim.ok) {
         const data = await claim.json();
+        if (storedTesterId() !== p.testerId) return;
         if (data?.sessionToken) { saveSessionToken(data.sessionToken); setSessionBlocked(false); }
         return;
       }
-      if (claim.status === 404) return; // profile not synced yet — sync path mints instead
+      if (storedTesterId() !== p.testerId || claim.status === 404) return; // profile not synced yet — sync path mints instead
       // Claimed by another device. The recovery code this device already
       // holds is the proof of ownership; use it without asking.
       const code = p.recoveryCode;
@@ -230,7 +247,8 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
         });
         if (r.ok) {
           const data = await r.json();
-          if (data?.sessionToken) { saveSessionToken(data.sessionToken); setSessionBlocked(false); return; }
+          if (storedTesterId() !== p.testerId || data?.testerId !== p.testerId) return;
+          if (data.sessionToken) { saveSessionToken(data.sessionToken); setSessionBlocked(false); return; }
         }
         // Rate-limited is "again in a minute", not "signed out". Blocking here
         // put the scary banner on a healthy account whose only sin was
@@ -240,7 +258,7 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
       // Both repairs failed — but only block if nobody else won meanwhile.
       // Clearing a token some concurrent run just minted is how a failed
       // straggler signs out a healthy device.
-      if (!loadSessionToken()) {
+      if (storedTesterId() === p.testerId && !loadSessionToken()) {
         clearSessionToken();
         setSessionBlocked(true);
       }
@@ -258,7 +276,9 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const onInvalid = (e: Event) => {
-      if (!profile) return;
+      // A request from a stale tab might have been sent with the newly
+      // selected account's token. It cannot invalidate that account.
+      if (!profile || storedTesterId() !== profile.testerId) return;
       // A dead token must go before ensureSession runs, or the "someone
       // already won" early-return reads the corpse as a victory and repairs
       // nothing. (Found live: a tampered token 401'd forever while the
@@ -368,6 +388,17 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
     setIsReady(false);
     setShowModal(true);
   }, []);
+
+  if (profile && activeId !== profile.testerId) {
+    return (
+      <main className="mx-auto max-w-md p-6">
+        <p role="alert">Your Compass account changed in another tab.</p>
+        <button type="button" className="mt-3 min-h-11 underline" onClick={() => window.location.reload()}>
+          Reload Compass
+        </button>
+      </main>
+    );
+  }
 
   const fallback = tzFallbackCoords();
   const locationKnown = profile?.lat != null && profile?.lon != null;
