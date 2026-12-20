@@ -1,5 +1,5 @@
 import { dayBounds, firstGap, type Interval } from "./compassDay";
-import { windDownHours } from "./dayWaves";
+import { wakingFit, windDownHours } from "./dayWaves";
 import type { Chronotype } from "./tester-profile";
 
 export type ActivityOption = { want: string; name: string };
@@ -35,6 +35,18 @@ export function taskHours(date: string, rhythm?: Rhythm, want?: string) {
     if (stop < 24) rest.push({ start: wall(stop), end });
   }
   return { wake, sleep, rest: rest.filter(b => b.end > b.start), end };
+}
+
+// When an offered time goes away, suggest a real gap. Check the saved
+// Astrowaves hours on their own clock even on a trip to a different zone.
+export function nextActivityGap(from: number, until: number, minutes: number, busy: Interval[],
+  want?: string, hours?: { wake: number; sleep: number; zone?: string }) {
+  let start = firstGap(from, until, minutes, busy);
+  while (start != null && hours && !wakingFit(start, start + minutes * 60_000,
+    hours.zone, hours.wake, hours.sleep - windDownHours(want))) {
+    start = firstGap(start + 300_000, until, minutes, busy);
+  }
+  return start;
 }
 
 export function taskSearch(date: string, now: number, want: string, minutes: number,

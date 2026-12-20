@@ -20,9 +20,18 @@ const APP = readFileSync(join(process.cwd(), "artifacts/tides/src/App.tsx"), "ut
 describe("the first run", () => {
   it("goes name → meet → hold, and nowhere else", () => {
     // The name step hands off to the rhythm question, not to a birth form.
-    expect(APP).toMatch(/localStorage\.setItem\("obs_display_name", n\);\s*\n\s*setStep\("meet"\)/);
+    const submit = APP.slice(APP.indexOf("function handleNameSubmit"), APP.indexOf("async function searchLocation"));
+    expect(submit).toMatch(/setStep\("meet"\)/);
+    expect(submit).not.toMatch(/setItem\("obs_(tester_id|display_name)/);
+    expect(submit).toMatch(/if \(proposal \|\| openWaves\) \{ void finishFirstRun\(\); return; \}/);
     // And the rhythm question hands off to the capture.
     expect(APP).toMatch(/setStep\("hold"\)/);
+  });
+
+  it("waits for the account before loading or writing any first tasks", () => {
+    expect(APP).toMatch(/await createAndApply\(name\)[\s\S]+followFirstSave\("tasks"/);
+    expect(APP).toContain('href="/waves/index.html?from=review"');
+    expect(APP).toMatch(/const \[starters, setStarters\] = useState\(false\)/);
   });
 
   it("never walks into the chart or the chronotype", () => {

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useIsMutating } from "@tanstack/react-query";
 import { useTimeFormat } from "@/contexts/preferences-context";
 import { FiCheck, FiChevronRight, FiClock, FiPlus } from "react-icons/fi";
+import { useVisitDraft } from "@/hooks/useWaveVisit";
 import { useDayWrite, type CompassDayData } from "@/hooks/useCompassDay";
 import { formatDueChip, parseWhen } from "@/lib/parseWhen";
 import { useDialog } from "@/hooks/useDialog";
@@ -113,8 +114,10 @@ export function DayEditTask({ day, task, saved }: {
 }
 
 function AddTask({ day }: { day: CompassDayData }) {
-  const [text, setText] = useState("");
-  const [useDate, setUseDate] = useState(true);
+  const draft = day.visit.arrival?.resume?.drafts.task;
+  const [text, setText] = useState(draft?.text ?? "");
+  const [useDate, setUseDate] = useState(draft?.useDate ?? true);
+  useVisitDraft("task", text ? { text, useDate } : undefined);
   const [saved, setSaved] = useState<{ text: string; today: boolean }>();
   const add = useDayWrite(day.testerId, "tasks");
   const parsed = parseWhen(text.trim(), day.date);
@@ -238,10 +241,12 @@ export function HabitLine({ habit, day, onSchedule, timed }: {
   );
 }
 
-function NewHabit({ day, close }: { day: CompassDayData; close: () => void }) {
-  const [name, setName] = useState("");
-  const [cadence, setCadence] = useState<DayHabit["cadence"]>("daily");
-  const [target, setTarget] = useState("2");
+function NewHabit({ day, close, resume }: { day: CompassDayData; close: () => void; resume: boolean }) {
+  const draft = resume ? day.visit.arrival?.resume?.drafts.habit : undefined;
+  const [name, setName] = useState(draft?.name ?? "");
+  const [cadence, setCadence] = useState<DayHabit["cadence"]>(draft?.cadence ?? "daily");
+  const [target, setTarget] = useState(draft?.target ?? "2");
+  useVisitDraft("habit", { name, cadence, target });
   const create = useDayWrite(day.testerId, "habits");
   const weekly = cadence === "weekly";
   return (
@@ -260,7 +265,7 @@ function NewHabit({ day, close }: { day: CompassDayData; close: () => void }) {
       if (event.key === "Escape" && !create.isPending) close();
     }}>
       <label>Habit name
-        <input required autoFocus value={name} onChange={e => setName(e.target.value)} />
+        <input required autoFocus={!resume} value={name} onChange={e => setName(e.target.value)} />
       </label>
       <label>How often?
         <select value={cadence} onChange={e => {
@@ -295,7 +300,7 @@ export function DayHabits({ day, onOpen, onSchedule }: {
   day: CompassDayData; onOpen: () => void; onSchedule: (habit: DayHabit) => void;
 }) {
   const { habits } = day;
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"resume" | boolean>(day.visit.arrival?.resume?.drafts.habit ? "resume" : false);
   const trigger = useRef<HTMLButtonElement>(null);
   const items = habits.data ?? [];
   return (
@@ -305,12 +310,12 @@ export function DayHabits({ day, onOpen, onSchedule }: {
         <div className="cd-tools">
           <button type="button" onClick={onOpen}>All habits <FiChevronRight aria-hidden /></button>
           <button type="button" className="cd-icon" ref={trigger} onClick={() => setAdding(true)}
-            aria-label="Add a habit" title="New habit" aria-expanded={adding} disabled={adding}>
+            aria-label="Add a habit" title="New habit" aria-expanded={!!adding} disabled={!!adding}>
             <FiPlus aria-hidden />
           </button>
         </div>
       </div>
-      {adding && <NewHabit day={day} close={() => {
+      {adding && <NewHabit day={day} resume={adding === "resume"} close={() => {
         setAdding(false);
         requestAnimationFrame(() => trigger.current?.focus());
       }} />}

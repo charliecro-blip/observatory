@@ -6,10 +6,16 @@ var Sky = (function () {
   var SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
   var DAY = 86400000;
 
+  // Search checks many minutes in one place. Reuse the zone formatter
+  // without caching its offset, which can change within a single result.
+  var offsetClock, offsetZone;
   function offsetMin(date, tz) {
     var p = {};
-    new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })
-      .formatToParts(date).forEach(function (x) { p[x.type] = +x.value; });
+    if (!offsetClock || offsetZone !== tz) {
+      offsetClock = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+      offsetZone = tz;
+    }
+    offsetClock.formatToParts(date).forEach(function (x) { p[x.type] = +x.value; });
     var asUTC = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
     return Math.round((asUTC - date.getTime()) / 60000);
   }
@@ -23,6 +29,19 @@ var Sky = (function () {
     var guess = Date.UTC(y, m - 1, d);
     var t = guess - offsetMin(new Date(guess), tz) * 60000;
     return new Date(guess - offsetMin(new Date(t), tz) * 60000);
+  }
+  // A civil hour can be on a later day (31 = tomorrow at 7 am).
+  // Resolve the zone at the requested hour, including a skipped hour
+  // in spring and the earlier occurrence of a repeated hour in fall.
+  function localAt(date, tz, hour) {
+    var base = localYMD(date, tz), minute = Math.round(hour * 60);
+    var y = base.y, m = base.m, d = base.d + Math.floor(minute / 1440);
+    var midnight = localMidnight(y, m, d, tz);
+    if (minute % 1440 === 0) return midnight;
+    var wall = Date.UTC(y, m - 1, base.d, 0, minute);
+    var first = wall - offsetMin(midnight, tz) * 60000;
+    var next = wall - offsetMin(new Date(first), tz) * 60000;
+    return new Date(next + offsetMin(new Date(next), tz) * 60000 === wall ? next : first);
   }
   function weekday(y, m, d) { return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); }
 
@@ -231,6 +250,6 @@ var Sky = (function () {
   }
   function mercuryRx(date) { return norm(eclon('Mercury', new Date(+date + 864e5)) - eclon('Mercury', date) + 180) - 180 < 0; }
 
-  return { chartAngles: chartAngles, lunarTimeline: lunarTimeline, mercuryRx: mercuryRx, positions: positions, signOf: signOf, moonAspects: moonAspects, skyAspects: skyAspects, voidMoon: voidMoon, CLASSICAL: CLASSICAL, scan: scan, zodiacal: zodiacal, eclon: eclon, dms: dms, CHALDEAN: CHALDEAN, offsetMin: offsetMin, localYMD: localYMD, SIGNS: SIGNS };
+  return { chartAngles: chartAngles, lunarTimeline: lunarTimeline, mercuryRx: mercuryRx, positions: positions, signOf: signOf, moonAspects: moonAspects, skyAspects: skyAspects, voidMoon: voidMoon, CLASSICAL: CLASSICAL, scan: scan, zodiacal: zodiacal, eclon: eclon, dms: dms, CHALDEAN: CHALDEAN, offsetMin: offsetMin, localYMD: localYMD, localAt: localAt, SIGNS: SIGNS };
 })();
 if (typeof module !== 'undefined') module.exports = Sky;

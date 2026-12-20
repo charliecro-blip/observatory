@@ -172,4 +172,37 @@ describe.skipIf(!scratch)("Today calendar writes (integration)", () => {
     expect(result.status).toBe(404);
     expect((await call("/planning/windows", "GET", undefined, other)).data).toHaveLength(0);
   });
+
+  it("protects a reviewed time from two simultaneous saves, with adjacent sessions and logs allowed", async () => {
+    const url = "/planning/windows";
+    const first = { ...block, onlyIfFree: true, startTime: "2026-12-29T13:00:00.000Z", endTime: "2026-12-29T13:35:00.000Z" };
+    await call(url, "POST", { ...first, onlyIfFree: false, adHoc: true });
+    const results = await Promise.all([call(url, "POST", first), call(url, "POST", { ...first, title: "Another tab" })]);
+    expect(results.map(r => r.status).sort()).toEqual([201, 409]);
+    const saved = results.find(r => r.status === 201)!.data;
+    const after = await call(url, "POST", { ...first, startTime: first.endTime, endTime: "2026-12-29T14:30:00.000Z" });
+    expect(after.status).toBe(201);
+    const change = (startTime: string) => call(url + "/" + after.data.id, "PATCH",
+      { startTime, onlyIfFree: true }, owner, after.data.updatedAt);
+    expect((await change("2026-12-29T13:34:00.000Z")).status).toBe(409);
+    expect((await change("2026-12-29T13:40:00.000Z")).status).toBe(200);
+    expect((await call(url)).data).toContainEqual(saved);
+    expect((await call(url, "POST", first, other)).status).toBe(201);
+  });
+
+  it("cannot move a task that was scheduled or finished after the review opened", async () => {
+    const url = "/planning/windows";
+    const task = (await call("/tasks", "POST", { title: block.title, dueDate: "2026-12-30" })).data;
+    const first = { ...block, taskId: task.id, startTime: "2026-12-30T13:00:00.000Z", endTime: "2026-12-30T13:35:00.000Z" };
+    const booked = await call(url, "POST", first);
+    const proposed = { ...first, onlyIfFree: true, startTime: first.endTime, endTime: "2026-12-30T14:00:00.000Z" };
+    expect((await call(url, "POST", proposed)).status).toBe(409);
+    expect((await call(url)).data).toContainEqual(booked.data);
+    await call(url + "/" + booked.data.id, "DELETE");
+    await call("/tasks/" + task.id, "PATCH", { done: true });
+    expect((await call(url, "POST", proposed)).status).toBe(409);
+    expect((await call("/tasks")).data).toContainEqual(expect.objectContaining({
+      id: task.id, dueDate: "2026-12-30", done: "true", planningWindowId: null,
+    }));
+  });
 });

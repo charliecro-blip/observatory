@@ -1309,10 +1309,10 @@ describe("starter habits seed", () => {
 
   it("cannot block someone from entering the app they just signed up for", () => {
     const app = readFileSync(join(process.cwd(), "artifacts/tides/src/App.tsx"), "utf-8");
-    // Fire-and-forget with a catch — a failed seed is a cosmetic loss, and
-    // awaiting it would put a network call between a new user and their first
-    // screen.
-    expect(app).toMatch(/seed-starters[\s\S]{0,160}catch\(\(\) => \{\}\)/);
+    // Opt-in, background write. Failure must leave a visible note on Today.
+    expect(app).toMatch(/if \(starters\) followFirstSave\("habits",[^\n]*fetch\("\/api\/habits\/seed-starters"/);
+    expect(app).toMatch(/void request\.then\([\s\S]{0,180}\.catch\([\s\S]{0,60}queryClient\.setQueryData/);
+    expect(app).not.toMatch(/await [^\n]*seed-starters/);
   });
 });
 

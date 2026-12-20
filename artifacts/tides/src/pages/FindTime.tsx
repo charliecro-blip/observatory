@@ -9,6 +9,8 @@ import type { TimingResponse } from "../../../api-server/src/lib/timingPresentat
 import "./FindTime.css";
 import TimingLibrary from "./TimingLibrary";
 import { Calendar, Home, Launch, Rail, Settings } from "./secondaryViews";
+import { readArrival } from "@/lib/waveVisit";
+import { useVisitDraft } from "@/hooks/useWaveVisit";
 import CompassHome from "./CompassHome";
 import SpotlightTour, { useDayTour } from "@/components/SpotlightTour";
 import { CompassMark } from "@/components/CompassMark";
@@ -170,8 +172,10 @@ export default function FindTime({
     tasks: "tasks", habits: "habits", stars: "overview", bearings: "bearings",
   };
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const [text, setText] = useState("");
-  const [calendarScope, setCalendarScope] = useState<string | null>(null);
+  const [restored] = useState(() => readArrival(testerId)?.resume?.drafts.search);
+  const [text, setText] = useState(restored?.text ?? "");
+  const [calendarScope, setCalendarScope] = useState<string | null>(restored?.calendarScope ?? null);
+  useVisitDraft("search", text || calendarScope ? { text, calendarScope } : undefined);
   function searchCalendarDay(date: string) {
     setChosen(null);
     setExported(false);

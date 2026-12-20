@@ -22,8 +22,9 @@ dates, Geist sets controls, and Geist Mono sets clock values.
 ## Compass Today
 
 The signed-in day view calls the same `static/waves/core.js` through
-`static/waves/compass-worker.js`. The clock beside a task or habit can run
-`findTime` with the current Compass location and waking hours even without Astrowaves setup. The separate activity list uses
+`static/waves/compass-worker.js`. When you schedule a task, habit or event,
+`findTime` can use the Compass location and waking hours even without
+Astrowaves setup. The separate activity list uses
 `plan` after the account opts in to this browser’s Astrowaves settings. It respects the
 saved place, hours, chart preference, free view and activity labels. The iPhone app has
 its own storage.
@@ -39,14 +40,40 @@ and the list both update the same habit log. Removing an appointment preserves
 the task, its deadline and the habit log.
 
 Only this browser remembers which saved event belongs to which Astrowaves activity.
-The index is per Compass account and only applies to the current day. Hiding
-suggestions leaves saved events alone. Compass does not write to Google Calendar.
+The index is per Compass account and date. On a visit from Today it lets Week
+show an existing booking and return to that event. Hiding suggestions leaves
+saved events alone. Compass does not write to Google Calendar.
 
 Astrowaves log is a separate, explicit action. It appends an activity or skip to
 the same web record used by the Almanac. A Compass entry carries no account id,
 chart, or claim that a specific wave was caught. Undo applies to the latest
 Compass entry for that activity today. A newer entry from the web app stays
 untouched. Recording a task or habit never writes an Astrowaves entry by itself.
+
+## Moving between the two web apps
+
+See [Using Compass and Astrowaves together](COMPASS.md) for the daily paths.
+The web app on Compass shares the origin of the dashboard. Handled by
+`src/lib/waveVisit.ts`, `src/hooks/useWaveVisit.ts` and `web/app.html`, the
+three records below use session storage. Names and identifiers stay out of URLs.
+
+| Record | Contents and lifetime |
+| --- | --- |
+| `compass:astrowaves:visit` | Destination and optional category, duration or wave ID. Seven local dates of busy intervals, plus category and time for linked bookings. Never event names. Availability expires after ten minutes. |
+| `compass:astrowaves:resume` | Unsaved Compass fields and original task or habit ID, read by Compass on a matching return or browser Back. Bound to account, visit and local day. |
+| `compass:astrowaves:review` | One proposed activity, instant, duration, time zone and explanation, or a request to return to an existing booking or enable Today. Only a signed-out selection may pass through sign-in. |
+
+A visit or proposal expires after two hours. Normal return consumes all three.
+An independent visit to `/waves` never reads a previous calendar. The web and
+native builds share source, so keep these behaviors behind `COMPASS_WEB`.
+On the phone, the host owns calendar access, reminders and saved state.
+
+The review fetches the current calendar for the proposed local date. A changed
+Google connection or a failed read prevents saving. Google remains read-only.
+A guarded Compass write checks overlapping Compass events and linked tasks
+inside the same per-account transaction as the insert or update. The database
+cannot lock a third-party calendar. The calendar file is a separate option
+for anyone, including guests. It uses the displayed minute and selected length.
 
 ## Files
 

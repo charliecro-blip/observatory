@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTester } from "@/contexts/tester-context";
-import { daySchedule, nextHabitTimes, type DayHabit, type DayPlan, type DayTask } from "@/lib/compassDay";
+import { daySchedule, nextHabitTimes, type DayHabit, type DayTask } from "@/lib/compassDay";
 import { localDateStr, localDayRange } from "@/lib/dates";
 import { WINDOW_KEY_ROOTS } from "@/lib/invalidateWindows";
 import { jsonArray } from "@/lib/jsonArray";
+import { loadCalendarPlans, useWaveVisit } from "./useWaveVisit";
 import { useDayWaves } from "./useDayWaves";
 import { useGCalEvents, useGCalStatus } from "./useTides";
 
@@ -50,7 +51,7 @@ export function useCompassDay(testerId: string) {
   // The date-scoped endpoint only returns blocks which START today.
   const plans = useQuery({
     queryKey: ["timing-saved", testerId],
-    queryFn: async () => jsonArray<DayPlan>(await fetch("/api/planning/windows", { headers })),
+    queryFn: ({ signal }) => loadCalendarPlans(testerId, signal),
     staleTime: 0, refetchOnWindowFocus: true,
   });
   const google = useGCalStatus(testerId);
@@ -62,10 +63,14 @@ export function useCompassDay(testerId: string) {
   const calendarReady = !calendarPending && !schedule.invalid && !plans.isError && !google.isError
     && !google.data?.needsReconnect && (!connected || !events.isError);
   const waves = useDayWaves(testerId, date, now, plans.data ?? [], schedule.busy, calendarReady);
-  return { testerId, date, now, tasks, editingTask, editTask, habits, habitTimes, plans, google, connected, events, schedule, calendarPending, calendarReady, waves };
+  const visit = useWaveVisit(testerId, date, calendarReady, connected, plans.data,
+    Math.min(plans.dataUpdatedAt, google.dataUpdatedAt), waves.linksForDate);
+  return { testerId, date, now, visit, tasks, editingTask, editTask, habits, habitTimes, plans, google, connected, events, schedule, calendarPending, calendarReady, waves };
 }
 
 export type CompassDayData = ReturnType<typeof useCompassDay>;
+
+export class CalendarConflict extends Error {}
 
 interface Write {
   url: string;
@@ -96,6 +101,7 @@ export function useDayWrite(testerId: string, target: keyof typeof refreshKeys, 
         },
         body: body && JSON.stringify(body),
       });
+      if (response.status === 409 && target === "plans") throw new CalendarConflict();
       if (!response.ok) throw new Error("Compass write failed (" + response.status + ")");
       if (onCreated) {
         const row = await response.json();

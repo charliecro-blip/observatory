@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { fromAstrowaves } from "@/lib/waveVisit";
 import { useDialog } from "@/hooks/useDialog";
 import { TOUR_STEPS, TOUR_VERSION, saveTourRecord, tourPending } from "@/lib/tour";
 import { logEvent } from "@/lib/analytics";
@@ -8,10 +9,12 @@ import { prefersReducedMotion } from "@/lib/reducedMotion";
 // The Today anchors are unconditional, so after mount both shells can start
 // immediately. Settings clears the verdict to replay on the next visit.
 export function useDayTour(testerId: string | null, visible: boolean) {
+  // Someone arriving with a time to review already has a next action.
+  const [returning] = useState(fromAstrowaves);
   const [tourArmed, setTourArmed] = useState(false);
   useEffect(() => {
-    setTourArmed(!!testerId && visible && tourPending(testerId));
-  }, [testerId, visible]);
+    setTourArmed(!returning && !!testerId && visible && tourPending(testerId));
+  }, [returning, testerId, visible]);
   function dismissTour() {
     setTourArmed(false);
     document.getElementById("day-top")?.scrollIntoView({ block: "start" });

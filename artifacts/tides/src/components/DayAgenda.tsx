@@ -5,6 +5,8 @@ import { useDayWrite, type CompassDayData } from "@/hooks/useCompassDay";
 import { comparisonAxis, overlaps, planHabitId, type Commitment } from "@/lib/compassDay";
 import { otherSuggestions, waveReason, type WaveGap, type WavePick } from "@/lib/dayWaves";
 import { planetColor } from "@/lib/planetColors";
+import AstrowavesLink, { VisitStatus } from "./AstrowavesLink";
+import { useVisitDraft, type WaveVisit } from "@/hooks/useWaveVisit";
 import { DayCheck, HabitLine, TaskLine } from "./DayLists";
 import type { ScheduleTarget } from "./DaySchedule";
 
@@ -18,6 +20,9 @@ function CalendarItem({ item, day, open }: { item: Commitment; day: CompassDayDa
   const habit = habitId && day.habits.data?.find(h => h.id === habitId);
   const event = item.kind === "google" ? item.event : null;
   const tasks = item.kind === "plan" ? item.tasks : [];
+  const activity = plan && day.waves.progress.find(p => p.want === day.waves.links[plan.id]);
+  const finished = tasks.length ? tasks.every(t => t.done === "true")
+    : habitId ? habit && habit.doneToday : !!plan?.completedAt;
   const active = !item.allDay && item.start <= day.now && item.end > day.now;
   const before = item.start < day.schedule.bounds.start;
   const after = item.end > day.schedule.bounds.end;
@@ -26,7 +31,7 @@ function CalendarItem({ item, day, open }: { item: Commitment; day: CompassDayDa
   const linksKnown = !!habitId || day.tasks.isSuccess;
   const editable = item.kind === "plan" && !before && !after && !item.plan.adHoc && linksKnown;
   return (
-    <li className="cd-entry" data-current={active} data-editable={editable}>
+    <li className="cd-entry" id={item.key} data-current={active} data-editable={editable}>
       <div className="cd-hour">
         {item.allDay ? "All day" :
           <><time dateTime={new Date(item.start).toISOString()}>{before ? "Yesterday" : fmt(new Date(item.start))}</time>
@@ -75,12 +80,28 @@ function CalendarItem({ item, day, open }: { item: Commitment; day: CompassDayDa
             </div>
           </div>
         )}
+        {finished && activity && !activity.skipped && (
+          <div className="cd-activity-entry">
+            {activity.logged ? <>
+              <small role="status">{activity.title} logged today</small>
+              {activity.canUndo && <button type="button" onClick={() => day.waves.record(activity.want, "undo")}
+                aria-label={"Undo log for " + activity.title + " after " + item.title}>Undo log</button>}
+            </> : activity.canLog && (
+              <button type="button" onClick={() => day.waves.record(activity.want, "other")}
+                aria-label={"Log " + activity.title + " in Astrowaves after " + item.title}>
+                Log {activity.title} in Astrowaves
+              </button>
+            )}
+            {day.waves.logError && <p role="alert">Check your Astrowaves log before trying again.</p>}
+          </div>
+        )}
       </div>
     </li>
   );
 }
 
-function WaveItem({ pick, open, scale, conflicts }: {
+function WaveItem({ pick, open, scale, conflicts, visit }: {
+  visit: WaveVisit;
   pick: WavePick;
   open: OpenSchedule;
   scale?: ReturnType<typeof comparisonAxis>;
@@ -118,6 +139,7 @@ function WaveItem({ pick, open, scale, conflicts }: {
           {pick.underway && <p>This wave ends at {fmt(new Date(wave.end))}.</p>}
           {reason && <p>{reason}{wave.natal && " · Timed to your chart"}</p>}
           {pick.step && <p>To start, {pick.step}.</p>}
+          <AstrowavesLink visit={visit} to={{ view: "wave", waveId: pick.key }}>See this time in Astrowaves</AstrowavesLink>
         </details>
       </div>
     </li>
@@ -156,24 +178,28 @@ function WaveGaps({ gaps }: { gaps: WaveGap[] }) {
 function WaveLog({ day, compare, onCompare }: {
   day: CompassDayData; compare: boolean; onCompare: (compare: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const { waves } = day;
+  const [open, setOpen] = useState(!!day.visit.arrival?.resume?.drafts.log);
+  useVisitDraft("log", open);
+  const { waves, visit } = day;
   const count = waves.choices?.picks.length ?? 0;
   return (
     <>
-      <div id="day-suggestions" className="cd-view">
-        <button type="button" aria-expanded={open} aria-controls="day-activity-log"
+      <div id="day-suggestions" className="cd-view" role="group" aria-label="Astrowaves">
+        <AstrowavesLink visit={visit} to={{ view: "today" }} label="Open Astrowaves">Astrowaves</AstrowavesLink>
+        <AstrowavesLink visit={visit} to={{ view: "week" }} label="Week in Astrowaves">Week</AstrowavesLink>
+        <button type="button" aria-label="Astrowaves log" aria-expanded={open} aria-controls="day-activity-log"
           onClick={() => setOpen(value => !value)}>
-          Astrowaves log <FiChevronRight aria-hidden />
+          Log <FiChevronRight aria-hidden />
         </button>
         {count > 0 && (
-          <button type="button" onClick={() => onCompare(!compare)}>
-            {compare ? <><FiList aria-hidden /> Show in calendar</> : <><FiBarChart2 aria-hidden /> Compare times</>}
+          <button type="button" aria-label={compare ? "Show in calendar" : "Compare times"} onClick={() => onCompare(!compare)}>
+            {compare ? <><FiList aria-hidden /> Calendar</> : <><FiBarChart2 aria-hidden /> Compare</>}
           </button>
         )}
       </div>
       <div id="day-activity-log" hidden={!open}>
         <p className="cd-note">Record what you did today in Astrowaves on this browser.</p>
+        <AstrowavesLink visit={visit} to={{ view: "almanac" }}>View my almanac</AstrowavesLink>
         {waves.logError && <p role="alert">Couldn’t update the log. Check the entry before trying again.</p>}
         <ul>
           {waves.progress.map(p => (
@@ -206,13 +232,12 @@ function WaveLog({ day, compare, onCompare }: {
 }
 
 function WaveSettings({ day }: { day: CompassDayData }) {
-  const { waves } = day;
-  const path = "/waves/index.html?from=compass";
+  const { waves, visit } = day;
   return (
     <section className="cd-wave-settings" id="day-waves" aria-labelledby="day-waves-title">
       <div className="cd-heading" data-tour="day-waves">
         <h3 id="day-waves-title">Astrowaves</h3>
-        {waves.state !== "setup" && <a href={path}>Open Astrowaves <FiChevronRight aria-hidden /></a>}
+        {waves.state !== "setup" && waves.state !== "ready" && <AstrowavesLink visit={visit} to={{ view: "today" }}>Open Astrowaves</AstrowavesLink>}
       </div>
       {waves.state === "off" ? (
         <>
@@ -222,8 +247,10 @@ function WaveSettings({ day }: { day: CompassDayData }) {
       ) : (
         <>
           {waves.state === "setup" && (
-            <p className="cd-note">Choose an activity and a place in the web app to see your times here.
-              {" "}<a href={path} onClick={() => waves.show(true)}>Set up Astrowaves <FiChevronRight aria-hidden /></a></p>
+            <>
+              <p className="cd-note">Pick something you want more time for and see when it fits around your plans.</p>
+              <AstrowavesLink visit={visit} to={{ view: "setup" }}>Set up Astrowaves</AstrowavesLink>
+            </>
           )}
           {waves.state === "invalid" && <p role="alert">Couldn’t read your Astrowaves settings in this browser.</p>}
           {waves.state === "ready" && (
@@ -239,7 +266,7 @@ function WaveSettings({ day }: { day: CompassDayData }) {
               </p>}
             </>
           )}
-          {waves.state !== "setup" && <button type="button" onClick={() => waves.show(false)}>Hide from my day</button>}
+          {waves.state === "ready" && <button type="button" onClick={() => waves.show(false)}>Hide from my day</button>}
         </>
       )}
       {waves.storageError && <p role="alert">This browser couldn’t save that choice.</p>}
@@ -290,7 +317,7 @@ export default function DayAgenda({ day, onCalendar, open, compare, onCompare }:
           </div>
           <ol aria-label="Compare today’s Astrowaves suggestions">
             {picks.map(pick => (
-              <WaveItem key={pick.key} pick={pick} open={open} scale={scale}
+              <WaveItem visit={day.visit} key={pick.key} pick={pick} open={open} scale={scale}
                 conflicts={picks.filter(other => other !== pick && overlaps(other, pick))} />
             ))}
           </ol>
@@ -307,13 +334,14 @@ export default function DayAgenda({ day, onCalendar, open, compare, onCompare }:
         </details>
       )}
       {ahead.length > 0 && <ol aria-label="On the calendar and suggested times">
-        {ahead.map(item => item.kind === "wave" ? <WaveItem key={item.key} pick={item} open={open} />
+        {ahead.map(item => item.kind === "wave" ? <WaveItem visit={day.visit} key={item.key} pick={item} open={open} />
           : <CalendarItem key={item.key} item={item} day={day} open={open} />)}
       </ol>}
       {day.calendarReady && !ahead.length && !picks.length && !waves.pending &&
         <p className="cd-empty"><FiCalendar aria-hidden />
           {schedule.allDay.length ? "No timed events left today." : earlier.length ? "No more events today." : "Nothing scheduled today."}</p>}
       <WaveSettings day={day} />
+      <VisitStatus visit={day.visit} />
     </section>
   );
 }

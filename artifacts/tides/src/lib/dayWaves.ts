@@ -184,15 +184,36 @@ export function waveReason(reason: string | undefined) {
 
 // A calendar save sends the confirmed event to Compass. Only this browser
 // remembers the connection between its id and a private Astrowaves activity.
-// Retain at most one day's associations and ignore malformed or older data.
-export function readWaveLinks(raw: string | null, date: string): Record<number, string> {
+// Keep a future booking on its own date. Read the original single-day
+// format too. A damaged index must never hide a suggestion.
+type Links = Record<number, string>;
+function linkDays(raw: string | null): Record<string, Links> {
+  const days: Record<string, Links> = {};
   try {
     const data = raw && JSON.parse(raw);
-    if (data?.date === date && data.links && typeof data.links === "object" &&
-        !Array.isArray(data.links) && Object.entries(data.links).every(([key, value]) =>
-          /^[1-9]\d*$/.test(key) && typeof value === "string")) return data.links;
+    const source = data?.date ? { [data.date]: data.links } : data?.days;
+    for (const [date, links] of Object.entries(source ?? {})) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date) && links && typeof links === "object" &&
+          !Array.isArray(links) && Object.entries(links).every(([key, value]) =>
+            /^[1-9]\d*$/.test(key) && typeof value === "string")) days[date] = links as Links;
+    }
   } catch { /* A damaged index must never hide a suggestion. */ }
-  return {};
+  return days;
+}
+
+export function readWaveLinks(raw: string | null, date: string): Links {
+  return linkDays(raw)[date] ?? {};
+}
+
+export function addWaveLink(raw: string | null, today: string, date: string, id: number, want: string) {
+  const days = linkDays(raw);
+  const horizon = addDaysLocal(today, 94);
+  for (const day of Object.keys(days)) {
+    delete days[day][id];
+    if (day < today || day > horizon || !Object.keys(days[day]).length) delete days[day];
+  }
+  days[date] = { ...days[date], [id]: want };
+  return JSON.stringify({ days });
 }
 
 // Mirror the WIND activities in Astrowaves plan.js. The whole session has

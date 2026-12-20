@@ -14,7 +14,7 @@ const water = Array.from({ length: 19 }, (_, i) =>
   "M0 180 C100 " + (173 - i * 1.1) + " 140 " + (105 + i * 6) +
   " 266 " + (143 + i * 2) + " S430 " + (83 + i * 7) + " 480 " + (105 + i * 4));
 
-function Moon({ lit, waxing }: { lit: number | null; waxing: boolean }) {
+export function Moon({ lit, waxing }: { lit: number | null; waxing: boolean }) {
   const id = useId();
   const width = Math.abs(1 - 2 * (lit ?? 0)) * 41;
   const disk = "M0 -41 A41 41 0 0 1 0 41 A" + width + " 41 0 0 " +

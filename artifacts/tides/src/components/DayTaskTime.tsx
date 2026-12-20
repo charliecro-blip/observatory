@@ -3,6 +3,8 @@ import { FiChevronRight } from "react-icons/fi";
 import { useTimeFormat } from "@/contexts/preferences-context";
 import { useTester } from "@/contexts/tester-context";
 import type { CompassDayData } from "@/hooks/useCompassDay";
+import type { ScheduleInput } from "@/lib/waveVisit";
+import AstrowavesLink, { VisitStatus } from "./AstrowavesLink";
 import { waveReason } from "@/lib/dayWaves";
 import { runWaveJob, taskSearch, type ActivityOption, type TaskTime } from "@/lib/dayWaveSearch";
 
@@ -13,19 +15,20 @@ const notes = {
   quiet: "No time stands out for this activity today.",
 };
 
-export default function DayTaskTime({ day, minutes, selected, choose }: {
+export default function DayTaskTime({ day, minutes, selected, choose, editor, initialWant }: {
+  editor: ScheduleInput; initialWant?: string;
   day: CompassDayData; minutes: number;
   selected?: { start: number; want: string };
   choose: (start: number, want: string) => void;
 }) {
   const { profile, lat, lon, locationKnown } = useTester();
   const fmt = useTimeFormat();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!initialWant);
   const [activities, setActivities] = useState<ActivityOption[] | null>();
-  const [want, setWant] = useState("");
+  const [want, setWant] = useState(initialWant ?? "");
   const [retry, setRetry] = useState(0);
   const [answer, setAnswer] = useState<{ request: object; result: TaskTime | null }>();
-  const canCheck = open && locationKnown && day.calendarReady;
+  const canCheck = open && day.calendarReady;
   useEffect(() => {
     if (!canCheck || activities) return;
     return runWaveJob<ActivityOption[]>({ mode: "activities" }, setActivities);
@@ -34,9 +37,9 @@ export default function DayTaskTime({ day, minutes, selected, choose }: {
   const busy = JSON.stringify(day.schedule.busy.map(({ start, end }) => ({ start, end })));
   const valid = minutes > 0 && Number.isInteger(minutes);
   const minute = Math.floor(day.now / 60_000);
-  const request = useMemo(() => canCheck && want && valid
+  const request = useMemo(() => canCheck && locationKnown && want && valid
     ? taskSearch(day.date, Date.now(), want, minutes, lat, lon, JSON.parse(busy), profile?.chronotype)
-    : null, [canCheck, day.date, minute, want, valid, minutes, lat, lon, busy, profile?.chronotype, retry]);
+    : null, [canCheck, locationKnown, day.date, minute, want, valid, minutes, lat, lon, busy, profile?.chronotype, retry]);
   useEffect(() => {
     if (!request || "note" in request) return;
     return runWaveJob<TaskTime>(request, result => setAnswer({ request, result }));
@@ -51,8 +54,7 @@ export default function DayTaskTime({ day, minutes, selected, choose }: {
         Check with Astrowaves <FiChevronRight aria-hidden />
       </button>
       <div id="day-check-wave" hidden={!open}>
-        {!locationKnown ? <p>Set your location in Compass Settings to check the sky here.</p>
-          : !day.calendarReady ? <p>Compass needs your calendar to check a time.</p>
+        {!day.calendarReady ? <p>Compass needs your calendar to check a time.</p>
           : activities && (
             <label>What kind of activity?
               <select value={want} onChange={e => setWant(e.target.value)}>
@@ -75,6 +77,19 @@ export default function DayTaskTime({ day, minutes, selected, choose }: {
               </>
             )}
         </div>}
+        {canCheck && !locationKnown && day.waves.state !== "ready" && <small>
+          Pick a city in Astrowaves, or save your location in Compass Settings to check times here.
+        </small>}
+        {canCheck && want && valid && minutes <= 1440 && (
+          <div className="cd-more-times">
+            <AstrowavesLink visit={day.visit} to={{ view: "find", want, minutes, oneOff: true }}
+              editor={{ ...editor, want, selected: selected?.want === want && selected.start === editor.instant }}>
+              {day.waves.state === "ready" ? "Compare times in Astrowaves" : "Open Astrowaves for more times"}
+            </AstrowavesLink>
+            <small>Your {editor.kind} stays in Compass while you compare times for this activity.</small>
+            <VisitStatus visit={day.visit} />
+          </div>
+        )}
       </div>
     </div>
   );

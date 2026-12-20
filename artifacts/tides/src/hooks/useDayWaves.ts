@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
-  WAVES_KEY, readWaveLinks, readWaveSource, updateWaveLog, waveChoices, waveProgress, waveRequest,
+  WAVES_KEY, addWaveLink, readWaveLinks, readWaveSource, updateWaveLog, waveChoices, waveProgress, waveRequest,
   type WaveGroup, type WaveLogAction,
 } from "@/lib/dayWaves";
 import { runWaveJob } from "@/lib/dayWaveSearch";
@@ -19,7 +19,8 @@ function subscribe(refresh: () => void) {
 function snapshot(key: string) {
   try {
     const stored = localStorage.getItem(WAVES_KEY);
-    if (stored && localStorage.getItem(key) !== "true") return "off";
+    if (stored && localStorage.getItem(key) !== "true")
+      return readWaveSource(stored).state === "setup" ? null : "off";
     return stored;
   } catch { return "unavailable"; }
 }
@@ -38,12 +39,11 @@ export function useDayWaves(testerId: string, date: string, now: number,
     try { return settings && localStorage.getItem(linkKey); } catch { return null; }
   });
   const links = useMemo(() => readWaveLinks(index, date), [index, date]);
+  const linksForDate = settings && index ? (key: string) => readWaveLinks(index, key) : undefined;
 
-  function remember(id: number, want: string) {
+  function remember(id: number, want: string, onDate = date) {
     try {
-      const stored = readWaveLinks(localStorage.getItem(linkKey), date);
-      stored[id] = want;
-      localStorage.setItem(linkKey, JSON.stringify({ date, links: stored }));
+      localStorage.setItem(linkKey, addWaveLink(localStorage.getItem(linkKey), date, onDate, id, want));
       window.dispatchEvent(new Event(changed));
     } catch { setStorageError(true); }
   }
@@ -104,7 +104,8 @@ export function useDayWaves(testerId: string, date: string, now: number,
   const progress = useMemo(() => settings ? waveProgress(settings, date, groups ?? []) : [], [settings, date, groups]);
   const choices = settings && groups ? waveChoices(date, now, settings, groups, plans, busy, links) : null;
   return {
-    state: source.state, show, storageError, choices, links, remember, progress, record, logError,
+    state: source.state, show, storageError, choices, links, linksForDate, remember, progress, record, logError,
+    hours: settings ? { wake: settings.wake ?? 7, sleep: settings.sleep ?? 22.5, zone: settings.loc.tz } : undefined,
     city: settings?.loc.city, retry: () => setRetry(n => n + 1),
     failed: groups === null, pending: !!request && groups === undefined,
   };

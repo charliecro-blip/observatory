@@ -211,21 +211,10 @@ export function saveCautionPlanets(planets: CautionPlanet[]): void {
   localStorage.setItem(KEY_CAUTION_PLANETS, JSON.stringify(planets));
 }
 
-/**
- * Create a profile for a new user. Reuses a tester ID already stashed in
- * localStorage if present — the onboarding name step generates a temp ID and
- * saves it here so it can POST natal-chart data before the profile officially
- * exists. Generating a fresh ID here instead would orphan that birth data
- * under the old ID, and the app would re-prompt for birth info right after
- * onboarding completes (the "asks for my info twice" bug).
- */
-export function createProfile(displayName: string): TesterProfile {
-  const profile: TesterProfile = {
-    testerId: localStorage.getItem(KEY_ID) || generateTesterId(),
-    displayName: displayName.trim(),
-  };
-  saveProfile(profile);
-  return profile;
+/** A draft is never a signed-in account. Only publish it once the server
+ * has returned its first session and recovery key. */
+export function freshProfile(displayName: string): TesterProfile {
+  return { testerId: generateTesterId(), displayName: displayName.trim() || "Observer" };
 }
 
 /** Clear the current profile from localStorage (does not delete server data). */

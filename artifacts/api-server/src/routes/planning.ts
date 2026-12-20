@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, goals, projects, milestones, planningWindows, tasks, habits } from "@workspace/db";
-import { eq, and, desc, gte, lte, lt } from "drizzle-orm";
+import { eq, and, desc, gte, lte, lt, gt, ne, sql } from "drizzle-orm";
 import { requireTesterId } from "../middlewares/testerId.js";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { computeDayArc } from "../lib/dayarc.js";
@@ -459,6 +459,24 @@ function matchesWindow(tag: string | undefined, updatedAt: Date) {
   return !tag || tag === "*" || tag === '"' + updatedAt.toISOString() + '"';
 }
 
+type CalendarTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Two tabs can review the same free gap before either event exists. Lock
+// the calendar first, then take the usual task/window locks in order.
+// Existing callers may still deliberately stack or move appointments.
+async function lockCalendar(tx: CalendarTx, testerId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('compass-calendar'), hashtext(${testerId}))`);
+}
+
+async function nowBusy(tx: CalendarTx, testerId: string, start: Date, end: Date, except?: number) {
+  const [row] = await tx.select({ id: planningWindows.id }).from(planningWindows).where(and(
+    eq(planningWindows.testerId, testerId), eq(planningWindows.adHoc, false),
+    except == null ? undefined : ne(planningWindows.id, except),
+    lt(planningWindows.startTime, end), gt(planningWindows.endTime, start),
+  )).limit(1);
+  return !!row;
+}
+
 router.post("/planning/windows", requireTesterId, async (req, res) => {
   const testerId = res.locals.testerId as string;
   const { title, windowType, startTime, endTime, projectId, goalId, notes, adHoc, taskId, habitId } = req.body ?? {};
@@ -476,6 +494,8 @@ router.post("/planning/windows", requireTesterId, async (req, res) => {
   // tabs can't both read a null link and create two independent events.
   // Keep the event and its link in one transaction, including for retries.
   const scheduling = Number.isInteger(taskId) && taskId > 0 && !adHoc;
+  const onlyIfFree = req.body.onlyIfFree === true && !adHoc;
+  const conflict = { status: 409, row: { error: "The calendar or linked item changed. Check the time again." } };
   const fields = {
     title: title.trim(),
     windowType: windowType ?? "deep_work",
@@ -484,11 +504,18 @@ router.post("/planning/windows", requireTesterId, async (req, res) => {
     notes: notes ?? null,
   };
   const result = await db.transaction(async tx => {
+    if (!adHoc) await lockCalendar(tx, testerId);
+    if (onlyIfFree && await nowBusy(tx, testerId, fields.startTime, fields.endTime)) return conflict;
     if (scheduling) {
-      const [owned] = await tx.select({ planningWindowId: tasks.planningWindowId }).from(tasks)
+      const [owned] = await tx.select({ planningWindowId: tasks.planningWindowId, done: tasks.done, title: tasks.title }).from(tasks)
         .where(and(eq(tasks.id, taskId), eq(tasks.testerId, testerId))).for("update");
       if (!owned) return null;
-      if (owned.planningWindowId) {
+      if (onlyIfFree && (owned.done === "true" || owned.title.trim() !== fields.title)) return conflict;
+      if (owned.planningWindowId && onlyIfFree) {
+        const [linked] = await tx.select({ id: planningWindows.id }).from(planningWindows)
+          .where(and(eq(planningWindows.id, owned.planningWindowId), eq(planningWindows.testerId, testerId)));
+        if (linked) return conflict;
+      } else if (owned.planningWindowId) {
         const [moved] = await tx.update(planningWindows).set({ ...fields, updatedAt: new Date() })
           .where(and(eq(planningWindows.id, owned.planningWindowId), eq(planningWindows.testerId, testerId)))
           .returning();
@@ -506,6 +533,7 @@ router.post("/planning/windows", requireTesterId, async (req, res) => {
       }).from(habits).where(and(eq(habits.id, habitId), eq(habits.testerId, testerId),
         eq(habits.status, "active"))).for("update");
       if (!habit) return null;
+      if (onlyIfFree && habit.name.trim() !== fields.title) return conflict;
       const sameTime = await tx.select().from(planningWindows).where(and(
         eq(planningWindows.testerId, testerId), eq(planningWindows.startTime, fields.startTime),
       ));
@@ -540,6 +568,7 @@ router.patch("/planning/windows/:id", requireTesterId, async (req, res) => {
   const owner = and(eq(planningWindows.id, id), eq(planningWindows.testerId, testerId));
   const { title, windowType, startTime, endTime, projectId, goalId, notes } = req.body ?? {};
   const result = await db.transaction(async tx => {
+    if (startTime !== undefined || endTime !== undefined) await lockCalendar(tx, testerId);
     const [existing] = await tx.select().from(planningWindows).where(owner).for("update");
     if (!existing) return { status: 404, body: { error: "Window not found" } };
     if (!matchesWindow(req.get("If-Match"), existing.updatedAt))
@@ -557,6 +586,9 @@ router.patch("/planning/windows/:id", requireTesterId, async (req, res) => {
     if (startTime === null || endTime === null || !validWindow(
       updates.startTime ?? existing.startTime, updates.endTime ?? existing.endTime, existing.adHoc,
     )) return { status: 400, body: { error: "Choose an end time after the start time." } };
+    if (req.body?.onlyIfFree === true && !existing.adHoc && (updates.startTime || updates.endTime) &&
+        await nowBusy(tx, testerId, updates.startTime ?? existing.startTime, updates.endTime ?? existing.endTime, id))
+      return { status: 409, body: { error: "Another event now overlaps this time." } };
     if (projectId !== undefined) updates.projectId = projectId;
     if (goalId !== undefined) updates.goalId = goalId;
     if (notes !== undefined) updates.notes = notes;

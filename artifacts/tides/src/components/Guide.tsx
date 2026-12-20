@@ -46,7 +46,9 @@ const SECTIONS: Section[] = [
       { term: "Calendar", text: "Use the plus sign to add an event to Compass or the pencil to change its time. If you’ve connected Google Calendar, you can open a Google event to edit it there." },
       { term: "Tasks", text: "Tap a task’s name to change the deadline, or use the clock to book a time without changing when it’s due. A scheduled task appears on the calendar." },
       { term: "Habits", text: "Use the clock to schedule a habit, then check it off here or on the calendar. Both update the same count." },
-      { term: "Astrowaves", text: "Use Compare times to see which activities overlap. The plus beside a suggestion lets you link a task or habit before saving. In Astrowaves log, record what you did or skip an activity for today." },
+      { term: "Astrowaves", text: "Choose Check with Astrowaves while scheduling an event, task or habit, or set up Astrowaves to see suggestions alongside your events. The plus beside a suggestion lets you link it to a task or habit." },
+      { term: "Week", text: "Open Week in Astrowaves and choose a time, then select Review in Compass. You can check the date, change the length or go back for other times before you save." },
+      { term: "Log", text: "Checking off a task or habit updates Compass. If you’d like to count it in your Astrowaves almanac too, choose Log. You can also skip an activity for today." },
     ],
   },
   {
@@ -105,7 +107,7 @@ const SECTIONS: Section[] = [
       { term: "Guiding Stars", text: "A few long-term aims. Each gets an element, which is how Compass knows which days suit moving it forward." },
       { term: "Tasks", text: "Anything with a due date. Switch on carrying forward and an undone task moves to today marked 'carried from Mon'; leave it off, as new accounts do, and the task keeps the date you gave it." },
       { term: "Habits", text: "Things you do repeatedly. Set a cadence — every day, most days, a number of times a week, or whenever it fits — and Compass stops nagging about the ones that never had a schedule." },
-      { term: "Solar anchors", text: "A daily can be anchored to sunrise or sunset instead of a clock time, so it moves with the season. Your two starter habits already are." },
+      { term: "Solar anchors", text: "A daily habit can follow sunrise or sunset as the seasons change. The optional starter habits use these times." },
     ],
   },
   {

@@ -26,7 +26,9 @@ import { PLANET_COLORS } from "@/lib/planetColors";
 import { parseWhen, formatDueChip } from "@/lib/parseWhen";
 import { localDateStr } from "@/lib/dates";
 import { localToday, addDaysLocal } from "@/lib/dates";
+import { clearArrival, readArrival, type WaveProposal } from "@/lib/waveVisit";
 import CompassHome from "@/pages/CompassHome";
+import WelcomeDay from "@/components/WelcomeDay";
 import FindTime from "@/pages/FindTime";
 import { useDialog } from "@/hooks/useDialog";
 
@@ -145,147 +147,6 @@ export interface AskElectionContext {
 }
 
 
-// ── Intro slides ─────────────────────────────────────────────────────────────
-
-// Three slides, one per job (beta pass 2026-08-01, reconciled with the GPT
-// audit): what fits now → what you're steering toward → when to do it. The
-// old six taught the cosmology before the product — four day-characters, tide
-// levels, and a nine-rung nested-rhythms gauge whose compact mode stripped its
-// own labels. One slide also still promised the RETIRED felt-rating loop
-// ("log how days actually felt — it learns"). Concepts now get taught by the
-// spotlight tour on the real dashboard, where they have labels and live data.
-const INTRO_SLIDES: {
-  glyph: string; glyphColor: string; overline?: string; title: string; body: string;
-  visual: "today" | "star" | "plan"; footer?: string;
-}[] = [
-  {
-    glyph: "◐",
-    glyphColor: ELEMENT_COLORS.water,
-    overline: "A weather report for time",
-    title: "Know what fits now.",
-    body: "Compass reads the sky around this moment and turns it into a plain suggestion — focus, move, connect, rest, or wait.",
-    visual: "today",
-  },
-  {
-    glyph: "✦",
-    glyphColor: ELEMENT_COLORS.air,
-    title: "Give your time a direction.",
-    body: "Name a few Guiding Stars — the longer things you're building. Compass connects today's choices to where you're actually going.",
-    visual: "star",
-  },
-  {
-    glyph: "▲",
-    glyphColor: ELEMENT_COLORS.earth,
-    title: "Plan with the current.",
-    body: "Paste a list, or pick something you want to begin. Compass finds the better windows — and tells you when the timing is against it.",
-    visual: "plan",
-    footer: "Personalized by your rhythm, your calendar, and — optionally — your birth chart.",
-  },
-];
-
-/** Miniature product compositions for the intro — each slide previews the
- *  real surface it describes, instead of an abstract diagram. */
-function IntroVisual({ kind }: { kind: "today" | "star" | "plan" }) {
-  const card: React.CSSProperties = {
-    background: "var(--color-card-2)", border: "1px solid var(--color-border)",
-    borderRadius: 10, padding: "10px 12px", textAlign: "left",
-  };
-  if (kind === "today") {
-    return (
-      <div style={card}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: ELEMENT_COLORS.earth }}>Building Tide</span>
-          <span style={{ fontSize: 11, color: "var(--text-3)", textTransform: "uppercase", letterSpacing: "0.5px" }}>high · rising</span>
-        </div>
-        <div style={{ fontSize: 11, color: "var(--text-2)", margin: "4px 0 8px" }}>Good for patient, constructive work.</div>
-        <div style={{ fontSize: 10.5, color: "var(--text-2)", borderTop: "1px solid var(--color-border)", paddingTop: 7 }}>
-          <span style={{ color: ELEMENT_COLORS.earth, fontWeight: 600 }}>Next move</span> · Draft the proposal — 9:30–11:00 suits it
-        </div>
-      </div>
-    );
-  }
-  if (kind === "star") {
-    return (
-      <div style={card}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: "var(--color-primary)" }}><span aria-hidden="true">✦</span> Finish the book</div>
-        <div style={{ fontSize: 10.5, color: "var(--text-2)", marginTop: 4 }}>Next step · Outline chapter four</div>
-        <div style={{ fontSize: 10.5, color: "var(--text-3)", marginTop: 2 }}>A good stretch for it: Tue 10:30–12:00</div>
-      </div>
-    );
-  }
-  return (
-    <div style={{ ...card, display: "flex", flexDirection: "column", gap: 5 }}>
-      {[
-        ["Write the proposal", "Wednesday morning", "var(--text-2)"],
-        ["The hard conversation", "Thursday evening", "var(--text-2)"],
-        ["Launch the project", "Avoid this week", "#a03030"],
-      ].map(([what, when, color]) => (
-        <div key={what} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 10.5 }}>
-          <span style={{ color: "var(--text-2)" }}>{what}</span>
-          <span style={{ color, fontWeight: when === "Avoid this week" ? 700 : 400, flexShrink: 0 }}>→ {when}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function IntroSlides({ onDone }: { onDone: () => void }) {
-  const [slide, setSlide] = useState(0);
-  const s = INTRO_SLIDES[slide];
-  const isLast = slide === INTRO_SLIDES.length - 1;
-
-  return (
-    <div style={{ height:"100vh", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", background: "var(--color-background)", padding:"0 20px" }}>
-      <div style={{ background: "var(--color-card)", border:"1px solid var(--color-border)", borderRadius:18, padding:"36px 32px 28px", maxWidth:380, width:"100%", display:"flex", flexDirection:"column", gap:0 }}>
-        {/* Glyph */}
-        <div style={{ fontSize:36, color:s.glyphColor, marginBottom:12, textAlign:"center", letterSpacing:4 }}>{s.glyph}</div>
-
-        {/* Overline — the metaphor survives as a whisper, not a slide of its own */}
-        {s.overline && <div style={{ fontSize:10, color:"var(--text-3)", textTransform:"uppercase", letterSpacing:"1px", textAlign:"center", marginBottom:6 }}>{s.overline}</div>}
-
-        {/* Title */}
-        <div style={{ fontSize:20, fontWeight:700, color: "var(--color-primary)", marginBottom:10, textAlign:"center", lineHeight:1.3, letterSpacing:"-0.3px" }}>{s.title}</div>
-
-        {/* Body */}
-        <div style={{ fontSize:13, color:"var(--text-2)", lineHeight:1.7, textAlign:"center", marginBottom:16 }}>{s.body}</div>
-
-        {/* The miniature product surface this slide describes */}
-        <div style={{ marginBottom: s.footer ? 14 : 26 }}><IntroVisual kind={s.visual} /></div>
-
-        {s.footer && <div style={{ fontSize:10.5, color:"var(--text-3)", textAlign:"center", lineHeight:1.6, marginBottom:20 }}>{s.footer}</div>}
-
-        {/* Navigation */}
-        <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-          {/* Dots */}
-          <div style={{ display:"flex", gap:5, flex:1 }}>
-            {INTRO_SLIDES.map((_, i) => (
-              <div key={i} style={{ width: i === slide ? 16 : 6, height:6, borderRadius:3, background: i === slide ? "#1a2a3a" : "var(--color-border)", transition:"width 0.2s" }} />
-            ))}
-          </div>
-          <button onClick={() => isLast ? onDone() : setSlide(s => s + 1)}
-            style={{ padding:"9px 22px", borderRadius:10, border:"none", background:"#1a2a3a", color:"#ffffff", fontSize:13, fontWeight:600, cursor:"pointer" }}>
-            {isLast ? "See my day" : "Next →"}
-          </button>
-        </div>
-
-        {/* Skip is available from slide one — a low-attention/skeptic user
-            (persona study) shouldn't have to tap through the slides first. */}
-        {!isLast && (
-          <button onClick={() => { logEvent("onboard_intro_skipped"); onDone(); }} style={{ marginTop:10, fontSize:11, color:"var(--text-3)", background:"none", border:"none", cursor:"pointer", textAlign:"center", width:"100%" }}>
-            Skip intro <span aria-hidden="true">→</span>
-          </button>
-        )}
-
-        {/* Returning users shouldn't have to sit through a pitch for a product
-            they already use — one tap lands on the restore button. */}
-        <button onClick={() => { logEvent("onboard_skip_to_restore"); onDone(); }} style={{ marginTop: isLast ? 10 : 4, fontSize:10.5, color:"var(--text-3)", background:"none", border:"none", cursor:"pointer", textAlign:"center", width:"100%", textDecoration:"underline", textUnderlineOffset:2 }}>
-          Been here before? Restore your account
-        </button>
-      </div>
-    </div>
-  );
-}
-
 // ── Onboarding ────────────────────────────────────────────────────────────────
 
 /**
@@ -310,9 +171,13 @@ function IntroSlides({ onDone }: { onDone: () => void }) {
  */
 type OnboardStep = "name" | "meet" | "hold" | "birth" | "chronotype" | "done";
 
-function OnboardingModal({ onComplete, existingTesterId, startAt }: {
+function OnboardingModal({ onComplete, existingTesterId, startAt, proposal, restoringAccount, onSample, openWaves }: {
+  openWaves?: boolean;
+  onSample?: () => void;
+  restoringAccount?: boolean;
+  proposal?: WaveProposal;
   /** `holding` is the three-things capture; empty when skipped. */
-  onComplete: (name: string, holding?: string[]) => void;
+  onComplete: (name: string, holding?: string[], starters?: boolean) => void | Promise<void>;
   existingTesterId?: string | null;
   /** Where to enter. Absent = the first run. `birth` and `chronotype` are
    *  the contextual asks, opened by the shell at the moment each becomes
@@ -331,6 +196,12 @@ function OnboardingModal({ onComplete, existingTesterId, startAt }: {
   const { updateDisplay } = usePreferences();
   const [step, setStep] = useState<OnboardStep>(startAt ?? "name");
   const [name, setName] = useState("");
+  const question = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!question.current) return;
+    question.current.focus({ preventScroll: true });
+    question.current.closest("main")?.scrollIntoView({ block: "start" });
+  }, [step]);
   // How much astrology to show — the intake question (owner 2026-07-22).
   // Default "medium" is the friendlier middle for the glaze-over majority.
   const [astroDetail, setAstroDetailState] = useState<"minimal" | "medium" | "full">("medium");
@@ -346,13 +217,17 @@ function OnboardingModal({ onComplete, existingTesterId, startAt }: {
   // does not exist until the run finishes, and a half-created account holding
   // one task is a worse state than none.
   const [holding, setHolding] = useState<string[]>(["", "", ""]);
-  const [showRestore, setShowRestore] = useState(false);
+  const [starters, setStarters] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState(false);
+  const submitting = useRef(false);
+  const [showRestore, setShowRestore] = useState(!!restoringAccount);
   const [restoreCode, setRestoreCode] = useState("");
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
 
   async function handleRestore() {
-    if (!restoreCode.trim()) return;
+    if (restoring || creating || !restoreCode.trim()) return;
     setRestoring(true);
     setRestoreError(null);
     const result = await restoreFromCode(restoreCode.trim());
@@ -361,8 +236,8 @@ function OnboardingModal({ onComplete, existingTesterId, startAt }: {
     // On success the tester context flips isReady/showModal itself — the app
     // proceeds straight past onboarding with everything back.
   }
-  // For new users, we create a testerId on name submit. For existing users, use their real one.
-  const [createdTesterId, setCreatedTesterId] = useState<string | null>(existingTesterId ?? null);
+  // Chart entry is only offered after signup, from an existing account.
+  const createdTesterId = existingTesterId;
 
   // Birth form state
   const [birthDate, setBirthDate] = useState("");
@@ -454,13 +329,10 @@ function OnboardingModal({ onComplete, existingTesterId, startAt }: {
 
   function handleNameSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const n = name.trim() || "Observer";
-    // Generate a temporary testerId to POST natal chart against
-    const tid = `obs_${crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)}`;
-    setCreatedTesterId(tid);
-    // Store in localStorage so TesterProvider picks it up
-    localStorage.setItem("obs_tester_id", tid);
-    localStorage.setItem("obs_display_name", n);
+    // A visitor from Astrowaves has already chosen what to do.
+    // Leave setup questions for later and keep any proposed event a draft.
+    if (creating || restoring || ((proposal || openWaves) && !name.trim())) return;
+    if (proposal || openWaves) { void finishFirstRun(); return; }
     setStep("meet");
   }
 
@@ -544,19 +416,30 @@ function OnboardingModal({ onComplete, existingTesterId, startAt }: {
     onComplete(name.trim() || "Observer");
   }
 
-  function finishFirstRun() {
+  async function finishFirstRun() {
+    if (submitting.current) return;
+    submitting.current = true;
+    setCreating(true);
+    setCreateError(false);
     const lines = holding.map(l => l.trim()).filter(Boolean);
     logEvent("onboard_hold", { count: lines.length });
-    // BOTH DEFERRALS ARE RECORDED, not silently assumed. Without the birth
-    // flag the shell re-arms its chart prompt on the very next load, which is
-    // how removing a question from the first run turns into asking it one
-    // screen later — the loop the old skip handler existed to prevent.
+    // Keep the deferred chart question out of the first day.
     try {
       localStorage.setItem("obs_birth_skipped", "1");
       localStorage.setItem("obs_saw_intro", "1");
     } catch { /* private browsing — the prompt reappearing is survivable */ }
-    onComplete(name.trim() || "Observer", lines);
+    try {
+      await onComplete(name.trim() || "Observer", lines, starters);
+    } catch {
+      submitting.current = false;
+      setCreateError(true);
+      setCreating(false);
+    }
   }
+
+  const retryAccount = createError && <p role="alert" className="cd-signup-error">
+    Compass couldn’t open your account. Check your connection and try again.
+  </p>;
 
   function handleSkip() {
     // "Show me today →" skips the CHART, not the rhythm. It used to exit
@@ -576,65 +459,85 @@ function OnboardingModal({ onComplete, existingTesterId, startAt }: {
 
   const cardStyle: React.CSSProperties = {
     background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 16,
-    padding: "36px 36px 32px", maxWidth: 380, width: "100%",
+    padding: "clamp(18px, 6vw, 32px)", maxWidth: 410, width: "100%",
   };
 
   if (step === "name") return (
-    <div style={{ height:"100vh", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", background: "var(--color-background)", padding:"0 16px" }}>
+    <div style={{ minHeight:"100dvh", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", background: "var(--color-background)", padding:"16px" }}>
       <div style={cardStyle}>
-        <div style={{ textAlign:"center", marginBottom:28 }}>
+        <div style={{ textAlign:"center", marginBottom:proposal ? 12 : 20 }}>
           <div style={{ fontSize:36, fontWeight:400, fontFamily:"var(--font-display)", letterSpacing:"0.01em", color: "var(--color-primary)", marginBottom:6 }}>Compass</div>
-          <div style={{ fontSize:13, color:"var(--color-muted)", lineHeight:1.6 }}>Move with time — sky-timed planning that reads the day before you plan it.</div>
+          {proposal ? (
+            <div className="cd-arrival">
+              <h1>{proposal.title}</h1>
+              <time dateTime={new Date(proposal.start).toISOString()}>{new Date(proposal.start).toLocaleString("en-US", {
+                weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+              })} · {proposal.minutes} min</time>
+              <p>Sign in or create an account to check this time against your Compass calendar before you save it.</p>
+              {!creating && !restoring && <a href="/waves/index.html?from=review">Back to Astrowaves</a>}
+            </div>
+          ) : openWaves ? (
+            <div className="cd-arrival">
+              <h1>Astrowaves on Today</h1>
+              <p>After you sign in, you can choose whether to show suggestions from this browser alongside your tasks, habits and calendar.</p>
+              {!creating && !restoring && <a href="/waves/index.html" onClick={clearArrival}>Back to Astrowaves</a>}
+            </div>
+          ) : <div style={{ fontSize:14, color:"var(--text-2)", lineHeight:1.6 }}>{showRestore ? "Restore your calendar, tasks and habits with your account key." : "Plan your day around your calendar, tasks and habits."}</div>}
         </div>
-        <form onSubmit={handleNameSubmit}>
-          <div style={{ fontSize:11, color:"var(--text-3)", marginBottom:6, fontWeight:500, textTransform:"uppercase", letterSpacing:"0.5px" }}>Your name</div>
-          <input
+        {!showRestore && <form onSubmit={handleNameSubmit}>
+          <label htmlFor="account-name" style={{ display:"block", fontSize:14, color:"var(--text-2)", marginBottom:6, fontWeight:500 }}>Your name</label>
+          <input id="account-name" disabled={creating} required={!!proposal || openWaves}
             value={name} onChange={e => setName(e.target.value)}
-            placeholder="What should we call you?" autoFocus
-            style={{ width:"100%", padding:"10px 13px", borderRadius:9, border:"1px solid var(--color-border)", fontSize:14, marginBottom:16, background: "var(--color-card-2)", boxSizing:"border-box" }}
+            placeholder="What should we call you?" autoFocus={!proposal && !openWaves}
+            style={{ width:"100%", padding:"10px 13px", borderRadius:9, border:"1px solid var(--color-border)", fontSize:16, marginBottom:16, background: "var(--color-card-2)", boxSizing:"border-box" }}
           />
-          <button type="submit" style={{ width:"100%", padding:"11px 0", borderRadius:10, background:"#1a2a3a", color:"#ffffff", fontSize:13, fontWeight:600, border:"none", cursor:"pointer", letterSpacing:"0.1px" }}>
-            Continue <span aria-hidden="true">→</span>
+          {retryAccount}
+          <button type="submit" disabled={creating || ((!!proposal || openWaves) && !name.trim())} className="cd-signup-submit">
+            {creating ? "Opening Compass…" : proposal ? "Create account and review" : openWaves ? "Create account and open Today" : <>Continue <span aria-hidden="true">→</span></>}
           </button>
-        </form>
+        </form>}
 
         {/* Returning user — restore from account key */}
         {!showRestore ? (
-          <button onClick={() => setShowRestore(true)} style={{ width:"100%", marginTop:12, fontSize:11, color:"var(--color-muted)", background:"none", border:"none", cursor:"pointer", textDecoration:"underline" }}>
-            Been here before? Restore with your account key
+          <button disabled={creating} onClick={() => { setShowRestore(true); setCreateError(false); }} style={{ width:"100%", minHeight:44, marginTop:12, fontSize:14, color:"var(--text-2)", background:"none", border:"none", cursor:"pointer", textDecoration:"underline" }}>
+            Restore with my account key
           </button>
         ) : (
           <div style={{ marginTop:14, paddingTop:14, borderTop:"1px solid var(--color-border)" }}>
-            <div style={{ fontSize:10.5, color:"var(--text-3)", marginBottom:6, fontWeight:500, textTransform:"uppercase", letterSpacing:"0.5px" }}>Your account key</div>
-            <div style={{ display:"flex", gap:8 }}>
+            <label htmlFor="account-key" style={{ display:"block", fontSize:14, color:"var(--text-2)", marginBottom:6, fontWeight:500 }}>Your account key</label>
+            <div className="cd-account-key">
               <input
-                value={restoreCode} onChange={e => { setRestoreCode(e.target.value); setRestoreError(null); }}
+                id="account-key" disabled={restoring} value={restoreCode} onChange={e => { setRestoreCode(e.target.value); setRestoreError(null); }}
                 onKeyDown={e => e.key === "Enter" && handleRestore()}
                 placeholder="TIDE-XXXX-XXXX" autoFocus
-                style={{ flex:1, padding:"9px 12px", borderRadius:8, border:"1px solid var(--color-border)", fontSize:13, background:"var(--color-card-2)", letterSpacing:"1px", textTransform:"uppercase" }}
+                style={{ flex:1, minWidth:0, padding:"9px 12px", borderRadius:8, border:"1px solid var(--color-border)", fontSize:16, background:"var(--color-card-2)", letterSpacing:"1px", textTransform:"uppercase" }}
               />
               <button onClick={handleRestore} disabled={restoring || !restoreCode.trim()}
-                style={{ padding:"9px 16px", borderRadius:8, border:"none", fontSize:12, fontWeight:600, cursor:"pointer",
+                style={{ minHeight:44, padding:"9px 16px", borderRadius:8, border:"none", fontSize:14, fontWeight:600, cursor:"pointer",
                   background: restoreCode.trim() ? "#1a2a3a" : "var(--color-border)", color: restoreCode.trim() ? "#ffffff" : "var(--text-3)" }}>
                 {restoring ? "…" : "Restore"}
               </button>
             </div>
-            {restoreError && <div style={{ fontSize:10.5, color:"#a04030", marginTop:6 }}>{restoreError}</div>}
-            <div style={{ fontSize: 11, color:"var(--text-3)", marginTop:6, lineHeight:1.5 }}>
+            {restoreError && <div role="alert" style={{ fontSize:14, color:"var(--text-2)", marginTop:6 }}>{restoreError}</div>}
+            <div style={{ fontSize: 14, color:"var(--text-2)", marginTop:6, lineHeight:1.5 }}>
               Your key is in Settings <span aria-hidden="true">→</span> Account on the device you signed up with.
             </div>
+            <button type="button" className="cd-try-waves" disabled={restoring}
+              onClick={() => setShowRestore(false)}>Create a new account instead</button>
           </div>
         )}
 
-        <div style={{ fontSize:11, color:"var(--text-3)", textAlign:"center", marginTop:16, lineHeight:1.6 }}>
-          No password needed — you'll get an account key to bring your data to any device.
+        {!proposal && onSample && <button type="button" className="cd-try-waves" disabled={restoring} onClick={onSample}>Back to the sample day</button>}
+        {!proposal && !openWaves && !onSample && !showRestore && <a className="cd-try-waves" href="/waves/index.html?from=sample" onClick={clearArrival}>Try Astrowaves without an account</a>}
+        <div style={{ fontSize:14, color:"var(--text-2)", textAlign:"center", marginTop:10, lineHeight:1.5 }}>
+          {!showRestore && "You’ll get an account key to sign in on other devices."}
           {/* The privacy policy has to be reachable from the page a stranger
               lands on, not only from Settings. Google's sensitive-scope review
               asks for exactly this, and Compass asks for a calendar scope; but
               it is also simply where a person deciding whether to hand over
               their birth time and their calendar would look for it. */}
           <div style={{ marginTop: 8 }}>
-            <a href="/privacy" style={{ color: "var(--color-primary)", textDecoration: "underline" }}>Privacy</a>
+            <a href="/privacy" aria-label="Compass privacy policy" style={{ color: "var(--color-primary)", textDecoration: "underline" }}>Privacy</a>
           </div>
         </div>
       </div>
@@ -647,61 +550,52 @@ function OnboardingModal({ onComplete, existingTesterId, startAt }: {
   // the only one of the old intake questions that changes what the first Home
   // actually says — which is why it is the one that stayed.
   if (step === "meet") return (
-    <div style={{ height:"100vh", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", background:"var(--color-background)", padding:"0 16px", overflowY:"auto" }}>
+    <main className="cd-first-run">
       <div style={cardStyle}>
-        <div style={{ fontSize:18, fontWeight:700, color:"var(--color-primary)", marginBottom:6 }}>How should Compass meet you?</div>
-        <div style={{ fontSize:12, color:"var(--color-muted)", lineHeight:1.65, marginBottom:18 }}>
-          A free afternoon opens up. What should come first? You can change this whenever it stops fitting.
-        </div>
-        <div style={{ display:"grid", gap:7, marginBottom:20 }}>
+        <h1 ref={question} tabIndex={-1}>How do you plan a free afternoon?</h1>
+        <p>You can change your answer in Settings.</p>
+        <div className="cd-rhythm">
           {RHYTHMS.map(o => (
-            <button key={o.key} type="button" onClick={() => chooseRhythm(o.key)}
-              style={{
-                padding:"11px 12px", borderRadius:9, textAlign:"left", cursor:"pointer",
-                border: rhythm === o.key ? "1.5px solid var(--color-meridian, #3b3f8f)" : "1px solid var(--color-border)",
-                background: rhythm === o.key ? "color-mix(in srgb, var(--color-meridian, #3b3f8f) 8%, transparent)" : "var(--color-card-2)",
-              }}>
-              <div style={{ fontSize:12.5, fontWeight:600, color: rhythm === o.key ? "var(--color-meridian, #3b3f8f)" : "var(--color-foreground)" }}>{o.label}</div>
-              <div style={{ fontSize:10.5, color:"var(--text-3)", marginTop:2, lineHeight:1.45 }}>{o.blurb}</div>
+            <button key={o.key} type="button" onClick={() => chooseRhythm(o.key)} aria-pressed={rhythm === o.key}>
+              <strong>{o.label}</strong>
+              <span>{o.blurb}</span>
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setStep("hold")}
-          style={{ width:"100%", padding:"11px 0", borderRadius:10, background:"#1a2a3a", color:"#ffffff", fontSize:13, fontWeight:600, border:"none", cursor:"pointer" }}>
-          Continue →
+        <button type="button" onClick={() => setStep("hold")} className="cd-signup-submit">
+          Continue <span aria-hidden="true">→</span>
         </button>
+        <button type="button" className="cd-try-waves" onClick={() => setStep("name")}>Back</button>
       </div>
-    </div>
+    </main>
   );
 
-  // ── 3 · THE VALUE THRESHOLD ──────────────────────────────────────────────
-  // Compass has nothing to say to an empty account. Every screen before this
-  // one describes a product; this is the one that makes the next screen about
-  // the person. Three lines, none of them required — the skip is real, and
-  // someone who takes it lands on a Home that says so rather than pretending.
   if (step === "hold") return (
-    <div style={{ height:"100vh", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", background:"var(--color-background)", padding:"0 16px", overflowY:"auto" }}>
+    <main className="cd-first-run">
       <div style={cardStyle}>
-        <div style={{ fontSize:18, fontWeight:700, color:"var(--color-primary)", marginBottom:6 }}>What are you holding?</div>
-        <div style={{ fontSize:12, color:"var(--color-muted)", lineHeight:1.65, marginBottom:18 }}>
-          Three things on your mind — a deadline, an errand, something you keep meaning to start. Say when, and the date is read from your words.
-        </div>
-        <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:20 }}>
-          {[0,1,2].map(i => (
-            <input key={i} value={holding[i] ?? ""} autoFocus={i === 0}
-              onChange={e => setHolding(h => { const n = [...h]; n[i] = e.target.value; return n; })}
-              onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); finishFirstRun(); } }}
-              placeholder={["Draft the quarterly report Friday", "Call the dentist", "Start the reading list"][i]}
-              style={{ width:"100%", padding:"10px 12px", borderRadius:8, border:"1px solid var(--color-border)", fontSize:13, background:"var(--color-card-2)", boxSizing:"border-box" }}
-            />
-          ))}
-        </div>
-        <button type="button" onClick={finishFirstRun}
-          style={{ width:"100%", padding:"11px 0", borderRadius:10, background:"#1a2a3a", color:"#ffffff", fontSize:13, fontWeight:600, border:"none", cursor:"pointer" }}>
-          {holding.some(l => l.trim()) ? "Enter Compass →" : "Skip for now →"}
-        </button>
+        <h1 ref={question} tabIndex={-1}>What’s on your list?</h1>
+        <p>Write up to three tasks, or leave the list empty. If you include a day like Friday, Compass uses it as the due date.</p>
+        <form onSubmit={event => { event.preventDefault(); void finishFirstRun(); }}>
+          <fieldset disabled={creating}>
+            <legend className="sr-only">First tasks and habits</legend>
+            {[0, 1, 2].map(i => (
+              <input key={i} value={holding[i] ?? ""} aria-label={"Task " + (i + 1)}
+                onChange={e => { const text = e.target.value; setHolding(h => { const n = [...h]; n[i] = text; return n; }); }}
+                placeholder={["Write a draft Friday", "Call the dentist", "Pick up the prints"][i]} />
+            ))}
+            <label>
+              <input type="checkbox" checked={starters} onChange={e => setStarters(e.target.checked)} />
+              Add two daily habits, “Rise and shine” at sunrise and “Wind down” at sunset.
+            </label>
+          </fieldset>
+          {retryAccount}
+          <button type="submit" className="cd-signup-submit" disabled={creating}>
+            {creating ? "Opening Compass…" : holding.some(l => l.trim()) || starters ? "Set up my day" : "Start with an empty day"}
+          </button>
+          <button type="button" className="cd-try-waves" disabled={creating} onClick={() => setStep("meet")}>Back</button>
+        </form>
       </div>
-    </div>
+    </main>
   );
 
   if (step === "birth") return (
@@ -987,6 +881,7 @@ function Shell() {
 function WorkspaceShell({ initialView = "day", initialStarId = null }: { initialView?: View; initialStarId?: number | null }) {
   const { profile, isReady, showModal, createAndApply, lat, lon, locationKnown, sessionBlocked, openModal } = useTester();
   const testerId = profile?.testerId ?? null;
+  const [waveEntry] = useState(() => readArrival(testerId ?? ""));
   // The email footer's "change what's sent" link is /?settings=email.
   const [view, setView] = useState<View>(() => new URLSearchParams(location.search).has("settings") ? "settings" : initialView);
   // The Log lives inside Calendar now (owner 2026-07-29): time's home, both
@@ -1079,11 +974,11 @@ function WorkspaceShell({ initialView = "day", initialStarId = null }: { initial
     // "Skip for now" is remembered — without the flag this re-armed on every
     // load for anyone without a chart, re-onboarding them each visit. Birth
     // data stays one tap away in Settings.
-    if (!chartLoading && existingChart === null && isReady && !showModal
+    if (!waveEntry && !chartLoading && existingChart === null && isReady && !showModal
         && !localStorage.getItem("obs_birth_skipped")) {
       setShowBirthPrompt(true);
     }
-  }, [chartLoading, existingChart, isReady, showModal]);
+  }, [chartLoading, existingChart, isReady, showModal, waveEntry]);
 
   // Fires on Plan, once, for anyone whose waking hours are still assumed.
   const [showChronotypePrompt, setShowChronotypePrompt] = useState(false);
@@ -1094,6 +989,7 @@ function WorkspaceShell({ initialView = "day", initialStarId = null }: { initial
     setShowChronotypePrompt(true);
   }, [view, showModal, showBirthPrompt, profile?.chronotype]);
 
+  const [restoringAccount, setRestoringAccount] = useState(false);
   const [sawIntro, setSawIntro] = useState(() => !!localStorage.getItem("obs_saw_intro"));
   // Hooks must run on every render — keep these above the onboarding early-returns,
   // or the hook count changes when a user crosses from onboarding into the app.
@@ -1101,27 +997,29 @@ function WorkspaceShell({ initialView = "day", initialStarId = null }: { initial
   const isMobile = useIsMobile();
 
   if (showModal || !isReady) {
-    if (!sawIntro) {
-      return <IntroSlides onDone={() => { localStorage.setItem("obs_saw_intro","1"); setSawIntro(true); }} />;
+    const incoming = readArrival(testerId ?? "");
+    if (!sawIntro && !sessionBlocked && !incoming?.proposal && !incoming?.openWaves) {
+      return <WelcomeDay begin={restore => {
+        if (restore) logEvent("onboard_skip_to_restore");
+        setRestoringAccount(restore);
+        setSawIntro(true);
+      }} />;
     }
-    return <OnboardingModal onComplete={(name, holding) => {
-      const p = createAndApply(name);
-      // The three lines become real tasks immediately, so the first Home is
-      // about this person rather than a demo. Same header-only auth the
-      // starter-habit seed uses, and the same rule: a failed save must never
-      // strand someone outside the app they just signed up for.
-      //
-      // THROUGH parseWhen, because the screen promises "the date is read from
-      // your words" and a raw POST does not read anything. Verified the hard
-      // way: the first version of this shipped "Finish the grant application
-      // Friday" as a title with Friday still in it, on the one screen whose
-      // whole job is to make the next screen feel like it knows you.
-      // UNDATED STAYS UNDATED HERE, which is deliberately unlike Home's capture.
-      // That one defaults a dateless line to today, because a line typed into
-      // today's page is about today. These three are the answer to "what are
-      // you holding" — a question about the whole load, not about this
-      // afternoon — so dating them all today would put three invented
-      // deadlines on the first screen someone ever sees.
+    return <OnboardingModal proposal={incoming?.proposal} openWaves={incoming?.openWaves} restoringAccount={restoringAccount || sessionBlocked}
+      onSample={!profile && !incoming?.openWaves ? () => { setSawIntro(false); setRestoringAccount(false); } : undefined}
+      onComplete={async (name, holding, starters) => {
+      const p = await createAndApply(name);
+      // The first read can beat these writes. Refresh the relevant list on
+      // success, and leave a visible copy of any unconfirmed item on Today.
+      function followFirstSave(list: "habits" | "tasks", text: string, request: Promise<Response>) {
+        const key = ["unconfirmed-first-items", p.testerId];
+        void request.then(response => {
+          if (!response.ok) throw new Error("first-save");
+        }).catch(() => {
+          queryClient.setQueryData<string[]>(key, previous => [...(previous ?? []), text]);
+        }).finally(() => { void queryClient.invalidateQueries({ queryKey: [list, p.testerId] }); });
+      }
+      // Only assign a deadline when someone actually mentioned one.
       const todayStr = localDateStr();
       for (const raw of holding ?? []) {
         let title = raw, dueDate: string | undefined;
@@ -1130,18 +1028,17 @@ function WorkspaceShell({ initialView = "day", initialStarId = null }: { initial
           if (parsed.title.trim()) title = parsed.title;
           if (parsed.dueDate) dueDate = parsed.dueDate;
         } catch { /* a date guess must never block the add */ }
-        fetch("/api/tasks", {
+        followFirstSave("tasks", raw, fetch("/api/tasks", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-tester-id": p.testerId },
           body: JSON.stringify(dueDate ? { title, dueDate } : { title }),
-        }).catch(() => {});
+        }));
       }
       logEvent("onboard_complete", { held: (holding ?? []).length });
-      // Seed the two starter dailies so the first screen isn't empty. Server-
-      // side and idempotent (only into an account with zero habits), and
-      // fire-and-forget — a failed seed must never block someone from getting
-      // into the app they just signed up for.
-      fetch("/api/habits/seed-starters", { method: "POST", headers: { "x-tester-id": p.testerId } }).catch(() => {});
+      // Only add examples that somebody explicitly chose.
+      if (starters) followFirstSave("habits", "Daily habits · Rise and shine, Wind down", fetch("/api/habits/seed-starters", {
+        method: "POST", headers: { "x-tester-id": p.testerId },
+      }));
     }} />;
   }
 

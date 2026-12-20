@@ -59,7 +59,9 @@ Keep the four anchors and the final button.
       { term: "Calendar", text: "Use the plus sign to add an event to Compass or the pencil to change its time. If you’ve connected Google Calendar, you can open a Google event to edit it there." },
       { term: "Tasks", text: "Tap a task’s name to change the deadline, or use the clock to book a time without changing when it’s due. A scheduled task appears on the calendar." },
       { term: "Habits", text: "Use the clock to schedule a habit, then check it off here or on the calendar. Both update the same count." },
-      { term: "Astrowaves", text: "Use Compare times to see which activities overlap. The plus beside a suggestion lets you link a task or habit before saving. In Astrowaves log, record what you did or skip an activity for today." },
+      { term: "Astrowaves", text: "Choose Check with Astrowaves while scheduling an event, task or habit, or set up Astrowaves to see suggestions alongside your events. The plus beside a suggestion lets you link it to a task or habit." },
+      { term: "Week", text: "Open Week in Astrowaves and choose a time, then select Review in Compass. You can check the date, change the length or go back for other times before you save." },
+      { term: "Log", text: "Checking off a task or habit updates Compass. If you’d like to count it in your Astrowaves almanac too, choose Log. You can also skip an activity for today." },
     ],
   },
   // Overview lead
@@ -82,7 +84,7 @@ Keep the four anchors and the final button.
 When several activities share a reason, name the count and let the reader open the list.
 For `passed`, use “The suggested times have passed.” For `late`, use “There isn’t enough time left today.”
 
-### Task and habit times · src/components/DayTaskTime.tsx
+### Task, habit and event times · src/components/DayTaskTime.tsx
 
 ```ts
 {
@@ -91,6 +93,122 @@ For `passed`, use “The suggested times have passed.” For `late`, use “Ther
   busy: "Your calendar has no opening that long today.",
   quiet: "No time stands out for this activity today.",
 }
+```
+
+### Sample day and sign-in · src/components/WelcomeDay.tsx and src/App.tsx
+
+Keep the example separate from the person’s real account. The two starter
+habits are optional. A visitor from Astrowaves already chose an activity.
+
+```text
+See your tasks and habits alongside today’s events.
+A sample day
+Austin · Dec 28
+Finish the exhibition text
+Print studio visit
+Walk to the river
+Astrowaves suggests 7:21am for writing.
+Try this time
+The writing task now fits before the studio visit.
+Undo
+Set up my day
+Restore my account
+Try Astrowaves without an account
+Back to the sample day
+Add two daily habits, “Rise and shine” at sunrise and “Wind down” at sunset.
+Start with an empty day
+Sign in or create an account to check this time against your Compass calendar before you save it.
+Astrowaves on Today
+After you sign in, you can choose whether to show suggestions from this browser alongside your tasks, habits and calendar.
+Create account and review
+Create account and open Today
+Restore with my account key
+Back to Astrowaves
+Compass couldn’t open your account. Check your connection and try again.
+```
+
+### From Today to Astrowaves · src/components/DayAgenda.tsx, DayTaskTime.tsx and AstrowavesLink.tsx
+
+Substitute the item type, activity and clock time where indicated. The
+activity category can travel to Astrowaves. The task title stays in Compass.
+
+```text
+Why this time?
+See this time in Astrowaves
+Check with Astrowaves
+What kind of activity?
+Choose an activity
+Pick a city in Astrowaves, or save your location in Compass Settings to check times here.
+Compare times in Astrowaves
+Open Astrowaves for more times
+Your {item type} stays in Compass while you compare times for this activity.
+Checking the week’s calendar…
+This browser couldn’t keep your place.
+Open Astrowaves in a new tab
+Show on my day
+Record what you did today in Astrowaves on this browser.
+View my almanac
+Log {activity} in Astrowaves
+Undo log
+```
+
+### Choosing a time · astrowaves/web/app.html
+
+Keep the calendar file and the Compass review distinct. A person can get
+the file without signing in. They can review one time at a time in Compass.
+
+```text
+Which activity comes closest?
+Astrowaves will keep your wording.
+Where will you be?
+Astrowaves will use this city for a single search without adding an activity to your list.
+Astrowaves uses the sky over this location to suggest times. You can add a birth chart later under You.
+Show my times on Compass Today
+Stay in Astrowaves
+Just this once
+This search won’t change your saved activities.
+Next suggestion
+Back to Compass
+Busy times from Compass through {date}
+Return to Compass to check availability before saving.
+In Compass
+View in Compass
+Calendar options
+Review in Compass
+Download calendar file
+Open the file in your calendar app to add the event with a reminder.
+In Compass you can check this time against your calendar and link a task or habit before saving.
+In Compass you can show these times alongside your tasks, habits and calendar.
+Open Compass
+Plan my week
+Choose one time to review in Compass or download a calendar file for all the times you select.
+We’ve checked a set of times that don’t overlap.
+Choose at least one time.
+Uncheck the time for {activity} because it has passed.
+Choose one of the overlapping times for “{activity}” and “{other activity}”.
+No additional times fit your week and activity goals.
+Find another time
+Clear all
+Restore picks
+Logged in Compass · {count}
+```
+
+### Review · src/components/DaySchedule.tsx and src/pages/CompassHome.tsx
+
+```text
+From Astrowaves
+Other times in Astrowaves
+Link a task or habit (optional)
+Show my Astrowaves times on Today in this browser
+Add to Compass calendar
+The task will still be due {today or on a date}, before this appointment.
+This overlaps {event}.
+Use {time} instead
+The original item is no longer available to schedule. You can choose another below.
+Your calendar changed before Compass could save this time. Check the updated schedule.
+That Astrowaves visit has ended. Choose a time again to review it here.
+That appointment changed while you were away. Check your calendar for the latest time.
+Coming up in Compass
 ```
 
 ---

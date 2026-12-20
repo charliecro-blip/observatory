@@ -7,7 +7,6 @@ import {
   saveChronotype,
   saveCautionPlanets,
   saveRecoveryCode,
-  createProfile,
   clearProfile,
   DEFAULT_TESTER_ID,
   DEFAULT_TESTER_NAME,
@@ -16,6 +15,8 @@ import {
   type CautionPlanet,
 } from "@/lib/tester-profile";
 import { loadSessionToken, saveSessionToken, clearSessionToken, SESSION_INVALID_EVENT, type SessionInvalidDetail } from "@/lib/session";
+
+import { registerAccount, requestSync } from "@/lib/accountSync";
 
 interface TesterContextValue {
   profile: TesterProfile | null;
@@ -43,7 +44,7 @@ interface TesterContextValue {
   openModal: () => void;
   closeModal: () => void;
   applyProfile: (profile: TesterProfile) => void;
-  createAndApply: (displayName: string) => TesterProfile;
+  createAndApply: (displayName: string) => Promise<TesterProfile>;
   updateLocation: (lat: number, lon: number, label: string) => void;
   updateChronotype: (chronotype: Chronotype) => void;
   updateCautionPlanets: (planets: CautionPlanet[]) => void;
@@ -56,20 +57,7 @@ interface TesterContextValue {
 // app, it just means the key isn't minted yet; the next change retries.
 async function syncAccount(p: TesterProfile, onCode: (code: string) => void) {
   try {
-    const r = await fetch("/api/account/sync", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-tester-id": p.testerId },
-      body: JSON.stringify({
-        displayName: p.displayName,
-        chronotype: p.chronotype ?? null,
-        cautionPlanets: p.cautionPlanets ?? null,
-        lat: p.lat ?? null,
-        lon: p.lon ?? null,
-        locationLabel: p.locationLabel ?? null,
-      }),
-    });
-    if (!r.ok) return;
-    const data = await r.json();
+    const data = await requestSync(p);
     if (storedTesterId() !== p.testerId) return;
     if (data?.recoveryCode) onCode(data.recoveryCode);
     // A CREATED account (201) is claimed from birth — its session arrives
@@ -336,14 +324,14 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
     void syncAccount(p, absorbCode);
   }, [absorbCode]);
 
-  const createAndApply = useCallback((displayName: string): TesterProfile => {
-    const p = createProfile(displayName.trim() || "Observer");
+  const createAndApply = useCallback(async (displayName: string): Promise<TesterProfile> => {
+    const p = await registerAccount(displayName);
     setProfile(p);
+    setSessionBlocked(false);
     setIsReady(true);
     setShowModal(false);
-    void syncAccount(p, absorbCode);
     return p;
-  }, [absorbCode]);
+  }, []);
 
   // Restore an identity from its account key — the other half of the account
   // system. Replaces the local profile wholesale; all server-side data (natal
