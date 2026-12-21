@@ -78,6 +78,14 @@ export type Commitment = Interval & {
   | { kind: "plan"; plan: DayPlan; tasks: DayTask[] }
 );
 
+// A meeting can move after a reservation was confirmed. Flag only the
+// portion that is still ahead, using the same busy intervals as the editor.
+export function upcomingConflict(item: Commitment, busy: Commitment[], now: number) {
+  if (item.kind !== "plan" || !item.busy || item.end <= now) return;
+  return busy.find(other => other.busy && item.key !== other.key &&
+    other.end > now && overlaps(item, other));
+}
+
 export function dayBounds(date: string): Interval {
   const range = localDayRange(date);
   return { start: Date.parse(range.from), end: Date.parse(range.to) };

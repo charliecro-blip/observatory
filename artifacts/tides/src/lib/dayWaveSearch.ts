@@ -1,8 +1,9 @@
 import { dayBounds, firstGap, type Interval } from "./compassDay";
-import { wakingFit, windDownHours } from "./dayWaves";
+import { wakingFit, windDownHours, type savedActivity } from "./dayWaves";
 import type { Chronotype } from "./tester-profile";
 
 export type ActivityOption = { want: string; name: string };
+export type SavedActivity = NonNullable<ReturnType<typeof savedActivity>>;
 export type TaskTime =
   | { pick: { start: Date; end: Date; why: string[]; warn: string[] } }
   | { note: "too-short" | "busy" | "asleep" | "quiet" };
@@ -61,6 +62,20 @@ export function taskSearch(date: string, now: number, want: string, minutes: num
     mode: "find" as const, now: new Date(now), from: new Date(start), to: new Date(end),
     lat, lon, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, wake, sleep,
     minutes, want, busy: blocked,
+  };
+}
+
+export function rescheduleSearch(date: string, now: number, minutes: number, busy: Interval[],
+  activity: SavedActivity) {
+  const { want, flavor, lat, lon, tz, wake, sleep } = activity;
+  const start = now + 5 * 60_000;
+  const { end } = dayBounds(date);
+  if (start + minutes * 60_000 > end) return { note: "too-short" } as const;
+  if (firstGap(start, end, minutes, busy) == null) return { note: "busy" } as const;
+  return {
+    mode: "find" as const, now: new Date(now), from: new Date(start), to: new Date(end),
+    want, flavor, lat, lon, tz, wake, sleep, minutes,
+    busy: busy.map(({ start, end }) => ({ start, end })),
   };
 }
 

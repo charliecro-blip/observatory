@@ -991,12 +991,15 @@ function pn(p) { return p === 'Sun' || p === 'Moon' ? 'the ' + p : p; }
 function moonLine() {
   try {
     var now = new Date(), end = atHour(now, 24);
-    var tl = Sky.lunarTimeline(new Date(+now - 3 * 3600e3), end, 30), pos = Sky.positions(now), sign = Sky.signOf(pos.Moon);
-    var el = (((pos.Moon - pos.Sun) % 360) + 360) % 360, ph = el < 12 ? 'new' : el < 85 ? 'waxing crescent' : el < 95 ? 'first quarter' : el < 168 ? 'waxing gibbous' : el < 192 ? 'full' : el < 265 ? 'waning gibbous' : el < 275 ? 'last quarter' : el < 348 ? 'waning crescent' : 'new';
+    var tl = Sky.lunarTimeline(new Date(+now - 3 * 3600e3), end, 30);
+    // A browser returning after an update may still have the old core.
+    var moon = Sky.moon ? Sky.moon(now) : Sky.scan(S.loc.lat, S.loc.lon, tz(), now).moon;
+    var sign = moon.sign, ph = moon.name.replace(/ Moon$/, '').toLowerCase();
     var v = tl.voids.filter(function (x) { return now >= x.start && now < x.end; })[0];
     var nx = tl.perfections.filter(function (p) { return p.t > now; }).sort(function (a, b) { return a.t - b.t; })[0];
-    var asp = nx ? ({ conjunction: 'meets', opposition: 'opposes', trine: 'trines', sextile: 'sextiles', square: 'squares' })[nx.aspect] + ' ' + pn(nx.planet) + ' at ' + tm(nx.t) : 'makes no more aspects today';
-    return '<div class="small">' + g('Moon') + ' Moon in ' + gs(sign) + esc(sign) + ', ' + ph + (v ? ', void until ' + tm(v.end) : '') + '. She ' + asp + '.</div>';
+    var asp = nx ? ({ conjunction: 'meets', opposition: 'opposes', trine: 'is 120° from', sextile: 'is 60° from', square: 'is 90° from' })[nx.aspect] + ' ' + pn(nx.planet) + ' at ' + tm(nx.t) : 'makes no more exact aspects today';
+    return '<div class="small">' + g('Moon') + ' The Moon is in ' + gs(sign) + esc(sign) + ' (' + ph +
+      (v ? ', void until ' + tm(v.end) : '') + ') and ' + asp + '.</div>';
   } catch (e) { return ''; }
 }
 var RARE = null;

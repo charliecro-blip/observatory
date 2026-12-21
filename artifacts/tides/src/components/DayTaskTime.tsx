@@ -3,10 +3,11 @@ import { FiChevronRight } from "react-icons/fi";
 import { useTimeFormat } from "@/contexts/preferences-context";
 import { useTester } from "@/contexts/tester-context";
 import type { CompassDayData } from "@/hooks/useCompassDay";
+import type { Interval } from "@/lib/compassDay";
 import type { ScheduleInput } from "@/lib/waveVisit";
 import AstrowavesLink, { VisitStatus } from "./AstrowavesLink";
 import { waveReason } from "@/lib/dayWaves";
-import { runWaveJob, taskSearch, type ActivityOption, type TaskTime } from "@/lib/dayWaveSearch";
+import { rescheduleSearch, runWaveJob, taskSearch, type ActivityOption, type SavedActivity, type TaskTime } from "@/lib/dayWaveSearch";
 
 const notes = {
   "too-short": "There isn’t enough time left today.",
@@ -15,8 +16,9 @@ const notes = {
   quiet: "No time stands out for this activity today.",
 };
 
-export default function DayTaskTime({ day, minutes, selected, choose, editor, initialWant }: {
-  editor: ScheduleInput; initialWant?: string;
+export default function DayTaskTime({ day, minutes, selected, choose, editor, initialWant, blocked, activity }: {
+  editor?: ScheduleInput; initialWant?: string;
+  blocked: Interval[]; activity?: SavedActivity;
   day: CompassDayData; minutes: number;
   selected?: { start: number; want: string };
   choose: (start: number, want: string) => void;
@@ -25,21 +27,25 @@ export default function DayTaskTime({ day, minutes, selected, choose, editor, in
   const fmt = useTimeFormat();
   const [open, setOpen] = useState(!!initialWant);
   const [activities, setActivities] = useState<ActivityOption[] | null>();
-  const [want, setWant] = useState(initialWant ?? "");
+  const [chosen, setWant] = useState(initialWant ?? "");
+  const want = activity?.want ?? chosen;
   const [retry, setRetry] = useState(0);
   const [answer, setAnswer] = useState<{ request: object; result: TaskTime | null }>();
   const canCheck = open && day.calendarReady;
   useEffect(() => {
-    if (!canCheck || activities) return;
+    if (!canCheck || activities || activity) return;
     return runWaveJob<ActivityOption[]>({ mode: "activities" }, setActivities);
-  }, [canCheck, activities, retry]);
+  }, [canCheck, activities, activity, retry]);
 
-  const busy = JSON.stringify(day.schedule.busy.map(({ start, end }) => ({ start, end })));
+  const busy = JSON.stringify(blocked.map(({ start, end }) => ({ start, end })));
   const valid = minutes > 0 && Number.isInteger(minutes);
   const minute = Math.floor(day.now / 60_000);
-  const request = useMemo(() => canCheck && locationKnown && want && valid
-    ? taskSearch(day.date, Date.now(), want, minutes, lat, lon, JSON.parse(busy), profile?.chronotype)
-    : null, [canCheck, locationKnown, day.date, minute, want, valid, minutes, lat, lon, busy, profile?.chronotype, retry]);
+  const request = useMemo(() => {
+    if (!canCheck || !want || !valid) return null;
+    if (activity) return rescheduleSearch(day.date, Date.now(), minutes, JSON.parse(busy), activity);
+    if (locationKnown) return taskSearch(day.date, Date.now(), want, minutes, lat, lon, JSON.parse(busy), profile?.chronotype);
+    return null;
+  }, [canCheck, activity, locationKnown, day.date, minute, want, valid, minutes, lat, lon, busy, profile?.chronotype, retry]);
   useEffect(() => {
     if (!request || "note" in request) return;
     return runWaveJob<TaskTime>(request, result => setAnswer({ request, result }));
@@ -47,6 +53,7 @@ export default function DayTaskTime({ day, minutes, selected, choose, editor, in
   const result: TaskTime | null | undefined = request?.note ? { note: request.note } : request && request === answer?.request ? answer.result : undefined;
   const pick = result && "pick" in result ? result.pick : null;
   const matches = pick && selected?.start === +pick.start && selected.want === want;
+  const city = activity ? activity.city : profile?.locationLabel;
 
   return (
     <div className="cd-suggest">
@@ -55,7 +62,7 @@ export default function DayTaskTime({ day, minutes, selected, choose, editor, in
       </button>
       <div id="day-check-wave" hidden={!open}>
         {!day.calendarReady ? <p>Compass needs your calendar to check a time.</p>
-          : activities && (
+          : !activity && activities && (
             <label>What kind of activity?
               <select value={want} onChange={e => setWant(e.target.value)}>
                 <option value="">Choose an activity</option>
@@ -64,23 +71,23 @@ export default function DayTaskTime({ day, minutes, selected, choose, editor, in
             </label>
           )}
         {canCheck && <div role="status">
-          {activities === null || result === null ? (
+          {(!activity && activities === null) || result === null ? (
             <p>Couldn’t check Astrowaves. <button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button></p>
-          ) : !activities || (request && !result) ? <p>Checking times…</p>
+          ) : (!activity && !activities) || (request && !result) ? <p>Checking times…</p>
             : result && "note" in result ? <p>{notes[result.note]}</p>
             : pick && (
               <>
-                <p>{fmt(pick.start)} to {fmt(pick.end)}{profile?.locationLabel && " · " + profile.locationLabel}</p>
+                <p>{fmt(pick.start)} to {fmt(pick.end)}{city && " · " + city}</p>
                 <small>{waveReason(pick.why[0])}</small>
                 {matches ? <small>Selected as your start time</small> :
                   <button type="button" onClick={() => choose(+pick.start, want)}>Use {fmt(pick.start)}</button>}
               </>
             )}
         </div>}
-        {canCheck && !locationKnown && day.waves.state !== "ready" && <small>
+        {canCheck && !locationKnown && !activity && (!editor || day.waves.state !== "ready") && <small>
           Pick a city in Astrowaves, or save your location in Compass Settings to check times here.
         </small>}
-        {canCheck && want && valid && minutes <= 1440 && (
+        {editor && canCheck && want && valid && minutes <= 1440 && (
           <div className="cd-more-times">
             <AstrowavesLink visit={day.visit} to={{ view: "find", want, minutes, oneOff: true }}
               editor={{ ...editor, want, selected: selected?.want === want && selected.start === editor.instant }}>

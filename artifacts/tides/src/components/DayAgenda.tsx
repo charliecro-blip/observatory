@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FiArrowUpRight, FiBarChart2, FiCalendar, FiChevronRight, FiEdit2, FiList, FiPlus } from "react-icons/fi";
 import { useTimeFormat } from "@/contexts/preferences-context";
 import { useDayWrite, type CompassDayData } from "@/hooks/useCompassDay";
-import { comparisonAxis, overlaps, planHabitId, type Commitment } from "@/lib/compassDay";
+import { comparisonAxis, overlaps, planHabitId, upcomingConflict, type Commitment } from "@/lib/compassDay";
 import { otherSuggestions, waveReason, type WaveGap, type WavePick } from "@/lib/dayWaves";
 import { planetColor } from "@/lib/planetColors";
 import AstrowavesLink, { VisitStatus } from "./AstrowavesLink";
@@ -30,6 +30,7 @@ function CalendarItem({ item, day, open }: { item: Commitment; day: CompassDayDa
   // Until then, show the time without offering to complete the wrong record.
   const linksKnown = !!habitId || day.tasks.isSuccess;
   const editable = item.kind === "plan" && !before && !after && !item.plan.adHoc && linksKnown;
+  const conflict = day.calendarReady && !finished && upcomingConflict(item, day.schedule.busy, day.now);
   return (
     <li className="cd-entry" id={item.key} data-current={active} data-editable={editable}>
       <div className="cd-hour">
@@ -78,6 +79,13 @@ function CalendarItem({ item, day, open }: { item: Commitment; day: CompassDayDa
               </small>
               {mark.isError && <p role="alert">Couldn’t update this event.</p>}
             </div>
+          </div>
+        )}
+        {conflict && (
+          <div className="cd-overlap">
+            <span role="status">Overlaps {conflict.title}</span>
+            {editable && <button type="button" onClick={() => open({ kind: "edit", item })}
+              aria-label={"Change time for " + item.title}>Change time</button>}
           </div>
         )}
         {finished && activity && !activity.skipped && (

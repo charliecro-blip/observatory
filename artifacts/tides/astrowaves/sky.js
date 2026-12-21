@@ -88,8 +88,11 @@ var Sky = (function () {
   }
 
   function moon(date) {
-    var phase = A.MoonPhase(date);
-    var lon = A.EclipticGeoMoon(date).lon;
+    // Match the apparent longitudes and one-second clock used by
+    // Compass moonPhase. The phase name covers an eighth of a cycle.
+    var instant = new Date(Math.round(+date / 1000) * 1000);
+    var lon = A.Ecliptic(A.GeoVector('Moon', instant, true)).elon;
+    var phase = norm(lon - eclon('Sun', instant));
     var names = ['New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full Moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'];
     var name = names[Math.floor(((phase + 22.5) % 360) / 45)];
     var illum = A.Illumination('Moon', date).phase_fraction;
@@ -250,6 +253,6 @@ var Sky = (function () {
   }
   function mercuryRx(date) { return norm(eclon('Mercury', new Date(+date + 864e5)) - eclon('Mercury', date) + 180) - 180 < 0; }
 
-  return { chartAngles: chartAngles, lunarTimeline: lunarTimeline, mercuryRx: mercuryRx, positions: positions, signOf: signOf, moonAspects: moonAspects, skyAspects: skyAspects, voidMoon: voidMoon, CLASSICAL: CLASSICAL, scan: scan, zodiacal: zodiacal, eclon: eclon, dms: dms, CHALDEAN: CHALDEAN, offsetMin: offsetMin, localYMD: localYMD, localAt: localAt, SIGNS: SIGNS };
+  return { moon: moon, chartAngles: chartAngles, lunarTimeline: lunarTimeline, mercuryRx: mercuryRx, positions: positions, signOf: signOf, moonAspects: moonAspects, skyAspects: skyAspects, voidMoon: voidMoon, CLASSICAL: CLASSICAL, scan: scan, zodiacal: zodiacal, eclon: eclon, dms: dms, CHALDEAN: CHALDEAN, offsetMin: offsetMin, localYMD: localYMD, localAt: localAt, SIGNS: SIGNS };
 })();
 if (typeof module !== 'undefined') module.exports = Sky;

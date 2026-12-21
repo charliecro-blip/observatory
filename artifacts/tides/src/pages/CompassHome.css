@@ -240,6 +240,11 @@
 .cd-view button[aria-expanded="true"] svg { transform: rotate(90deg); }
 .cd-activity-entry { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; }
 .cd-activity-entry button { font-size: 14px; text-align: left; }
+.cd-overlap {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px;
+  color: var(--cd-alert); font-size: 14px; margin-bottom: 6px;
+}
+.compass-day .cd-overlap button { text-decoration: underline; text-underline-offset: 3px; }
 #day-activity-log { padding: 5px 0 12px; }
 #day-activity-log ul { list-style: none; margin: 0; padding: 0; }
 .cd-log-row {

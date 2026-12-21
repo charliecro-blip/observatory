@@ -85,8 +85,9 @@ export default function DaySchedule({ day, target, close, saved }: {
     : moving ? Math.round((Date.parse(moving.endTime) - Date.parse(moving.startTime)) / 60_000)
     : wave?.minutes ?? task?.estMinutes ?? 30)));
   const busy = schedule.busy.filter(item => item.key !== edit?.key);
+  const activity = edit && today ? day.waves.activities.get(edit.plan.id) : undefined;
   const minutes = Number(duration);
-  const want = review?.want ?? wave?.want ?? suggestion?.want;
+  const want = review?.want ?? wave?.want ?? suggestion?.want ?? activity?.want;
   const rest = linked || review || wave || suggestion ? taskHours(date, profile?.chronotype, want).rest : [];
   // A time field can't distinguish the two 1:30s on a fall-back day.
   // Keep the actual instant behind every proposed time, including gaps.
@@ -217,11 +218,15 @@ export default function DaySchedule({ day, target, close, saved }: {
             <label>Minutes<input required type="number" min="1" max="1500" value={duration} onChange={e => { setDuration(e.target.value); setSuggestion(undefined); }} /></label>
           </div>
           {(target.kind === "task" || target.kind === "habit" || target.kind === "event") &&
-            <DayTaskTime day={day} minutes={minutes} selected={suggestion}
+            <DayTaskTime day={day} minutes={minutes} blocked={busy} selected={suggestion}
               choose={changeTime} initialWant={resume?.want}
               editor={target.kind === "event" ? { kind: "event", name, time, instant, minutes } :
                 { kind: target.kind, id: target.kind === "task" ? target.task.id : target.habit.id,
                   windowId: task?.planningWindowId ?? null, time, instant, minutes }} />}
+          {edit && today && !stale && !remove && (
+            <DayTaskTime day={day} minutes={minutes} blocked={busy} activity={activity}
+              selected={suggestion} choose={changeTime} />
+          )}
           {(wave || review) && (linkTasks.length > 0 || linkHabits.length > 0 || linked) && (
             <label>Link a task or habit (optional)
               <select value={task ? "task:" + task.id : habit ? "habit:" + habit.id : ""} onChange={e => {

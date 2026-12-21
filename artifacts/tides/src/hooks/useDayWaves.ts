@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
-  WAVES_KEY, addWaveLink, readWaveLinks, readWaveSource, updateWaveLog, waveChoices, waveProgress, waveRequest,
+  WAVES_KEY, addWaveLink, readWaveLinks, readWaveSource, savedActivity, updateWaveLog, waveChoices, waveProgress, waveRequest,
   type WaveGroup, type WaveLogAction,
 } from "@/lib/dayWaves";
 import { runWaveJob } from "@/lib/dayWaveSearch";
@@ -39,6 +39,11 @@ export function useDayWaves(testerId: string, date: string, now: number,
     try { return settings && localStorage.getItem(linkKey); } catch { return null; }
   });
   const links = useMemo(() => readWaveLinks(index, date), [index, date]);
+  const activities = useMemo(() => {
+    const index = new Map<number, ReturnType<typeof savedActivity>>();
+    if (settings) for (const [id, want] of Object.entries(links)) index.set(Number(id), savedActivity(settings, want));
+    return index;
+  }, [links, settings]);
   const linksForDate = settings && index ? (key: string) => readWaveLinks(index, key) : undefined;
 
   function remember(id: number, want: string, onDate = date) {
@@ -104,7 +109,7 @@ export function useDayWaves(testerId: string, date: string, now: number,
   const progress = useMemo(() => settings ? waveProgress(settings, date, groups ?? []) : [], [settings, date, groups]);
   const choices = settings && groups ? waveChoices(date, now, settings, groups, plans, busy, links) : null;
   return {
-    state: source.state, show, storageError, choices, links, linksForDate, remember, progress, record, logError,
+    state: source.state, show, storageError, choices, links, linksForDate, activities, remember, progress, record, logError,
     hours: settings ? { wake: settings.wake ?? 7, sleep: settings.sleep ?? 22.5, zone: settings.loc.tz } : undefined,
     city: settings?.loc.city, retry: () => setRetry(n => n + 1),
     failed: groups === null, pending: !!request && groups === undefined,

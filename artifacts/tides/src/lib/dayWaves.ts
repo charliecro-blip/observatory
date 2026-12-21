@@ -78,6 +78,20 @@ export function readWaveSource(value: string | null): WaveSource {
 
 const activeGoals = (s: Settings) => s.goals.slice(0, s.plus !== false && !s.freeView ? 12 : 2);
 
+// A replacement time for an existing Astrowaves appointment uses the
+// activity, location and waking hours that the person currently has there.
+// No appointment title, birth chart or log needs to reach Find a time.
+export function savedActivity(s: Settings, want: string) {
+  const goal = activeGoals(s).find(g => g.want === want);
+  if (!goal) return;
+  const { lat, lon, city, tz } = s.loc;
+  return {
+    want, flavor: goal.flavor, lat, lon, city,
+    tz: tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    wake: s.wake ?? 7, sleep: s.sleep ?? 22.5,
+  };
+}
+
 export type WaveLogAction = "other" | "skip" | "undo";
 
 // Count the activity itself. Like Astrowaves, weeks start on Monday and

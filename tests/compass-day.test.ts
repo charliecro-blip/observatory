@@ -4,13 +4,13 @@ import path from "node:path";
 import vm from "node:vm";
 import {
   comparisonAxis, dayBounds, daySchedule, firstGap, makeSlot, nextHabitTimes, overlaps, planHabitId,
-  type DayPlan, type DayTask,
+  upcomingConflict, type DayPlan, type DayTask,
 } from "../artifacts/tides/src/lib/compassDay";
 import {
-  readWaveLinks, readWaveSource, updateWaveLog, waveChoices, waveProgress, waveRequest, wakingFit,
+  readWaveLinks, readWaveSource, savedActivity, updateWaveLog, waveChoices, waveProgress, waveRequest, wakingFit,
   type WaveGroup, type WaveWindow,
 } from "../artifacts/tides/src/lib/dayWaves";
-import { taskHours, taskSearch, type ActivityOption, type TaskTime } from "../artifacts/tides/src/lib/dayWaveSearch";
+import { rescheduleSearch, taskHours, taskSearch, type ActivityOption, type TaskTime } from "../artifacts/tides/src/lib/dayWaveSearch";
 import type { GCalEvent } from "../artifacts/tides/src/hooks/useTides";
 
 const date = "2026-12-28";
@@ -28,6 +28,33 @@ const event: GCalEvent = {
 const period = (a: string, b: string) => ({ start: ms(a), end: ms(b) });
 
 describe("Today in Compass", () => {
+  it("flags a moved meeting until the actual overlap ends, then clears it without changing a booking", () => {
+    const moved = { ...event, start: date + "T09:20", end: date + "T09:40" };
+    const day = daySchedule(date, [], [block], [moved]);
+    const [item, meeting] = day.timed;
+    expect(upcomingConflict(item, day.busy, ms("08:00"))).toBe(meeting);
+    expect(upcomingConflict(item, day.busy, ms("09:39"))).toBe(meeting);
+    expect(upcomingConflict(item, day.busy, ms("09:40"))).toBeUndefined();
+    expect(upcomingConflict(meeting, day.busy, ms("08:00"))).toBeUndefined();
+    expect(upcomingConflict(item, [item], ms("08:00"))).toBeUndefined();
+    expect(day.blocks.get(block.id)).toEqual(block);
+  });
+
+  it("ignores free entries and touching boundaries but finds other bookings and busy all-day events", () => {
+    const others = [
+      { ...event, id: "free", start: date + "T09:00", end: date + "T09:30", busy: false },
+      { ...event, id: "before", start: date + "T08:00", end: block.startTime },
+      { ...event, id: "after", start: block.endTime, end: date + "T10:30" },
+    ];
+    const day = daySchedule(date, [], [block], others);
+    const item = day.timed.find(c => c.kind === "plan")!;
+    expect(upcomingConflict(item, day.timed, ms("07:00"))).toBeUndefined();
+    const trip = daySchedule(date, [], [block], [{ ...event, allDay: true, start: date, end: "2026-12-29" }]);
+    expect(upcomingConflict(item, trip.busy, ms("08:00"))?.key).toBe("google-1");
+    const twin = daySchedule(date, [], [block, { ...block, id: 53 }], []);
+    expect(upcomingConflict(item, twin.busy, ms("08:00"))?.key).toBe("plan-53");
+  });
+
   it("keeps the day empty until a person gives it something", () => {
     const day = daySchedule(date, [], [], []);
     expect([day.due, day.finished, day.timed, day.allDay, day.busy].flat()).toEqual([]);
@@ -388,6 +415,31 @@ describe("Astrowaves on Today", () => {
 });
 
 describe("Looking for a time from a task", () => {
+  it("uses only the saved activity's timing preferences for a replacement in today's remaining hours", () => {
+    const config = settings({ loc: { ...base.loc, tz: "Asia/Kolkata", city: "My city" },
+      goals: [{ want: "create", label: "Private title", flavor: "finish" }], birth: { utc: "1990-01-01T12:00:00Z" } });
+    const activity = savedActivity(config, "create")!;
+    expect(savedActivity(config, "write")).toBeUndefined();
+    const meeting = { ...period("11:00", "12:00"), title: "Private meeting" };
+    const next = rescheduleSearch(date, ms("09:00"), 90, [meeting], activity);
+    expect(next).toMatchObject({ mode: "find", want: "create", minutes: 90, wake: 7, sleep: 22.5,
+      flavor: "finish", tz: "Asia/Kolkata", from: new Date(ms("09:05")), to: new Date(dayBounds(date).end),
+      busy: [period("11:00", "12:00")] });
+    expect(JSON.stringify(next)).not.toMatch(/Private|My city|1990/);
+    expect(rescheduleSearch(date, ms("23:00"), 90, [], activity)).toEqual({ note: "too-short" });
+    expect(rescheduleSearch(date, ms("09:00"), 90, [dayBounds(date)], activity)).toEqual({ note: "busy" });
+  });
+
+  it("finds a new 90 minute writing time around the studio visit using the browser worker", () => {
+    const run = startWorker();
+    const start = new Date("2026-12-28T11:30Z");
+    const meeting = { start: Date.parse("2026-12-28T13:30Z"), end: Date.parse("2026-12-28T14:30Z") };
+    const answer = run<TaskTime>({ ...base.loc, mode: "find", want: "write", wake: 7, sleep: 22.5,
+      tz: "America/Chicago", now: start, from: start, to: new Date("2026-12-29T06:00Z"), minutes: 90,
+      busy: [meeting] });
+    expect(answer).toMatchObject({ pick: { start: new Date("2026-12-28T18:15Z"), end: new Date("2026-12-28T19:45Z") } });
+  });
+
   it("treats bedtime after midnight as part of the previous evening", () => {
     const nightOwl = { wakeTime: "09:00", sleepTime: "01:00" };
     expect(taskHours(date, nightOwl, "write").rest).toEqual([period("01:00", "09:00")]);

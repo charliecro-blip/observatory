@@ -58,6 +58,49 @@ function returnsAt(t = monday, native = false, zone = "America/Chicago") {
   for (const w of pg.windows) w.goal = pg;
   return { web, events, pg, yesterday, today, tomorrow, after };
 }
+describe("The Moon on both Today screens", () => {
+  it("uses one name for the Austin evening as well as the morning", () => {
+    for (const [stamp, phase] of [
+      ["2026-12-28T11:30Z", "waning gibbous"],
+      ["2026-12-29T00:30Z", "last quarter"],
+    ]) {
+      const { web } = returnsAt(stamp);
+      Object.assign(web, { g: () => "", gs: () => "", atHour: (d: Date, h: number) => Sky.localAt(d, "America/Chicago", h) });
+      vm.runInContext(take("function pn(", "var RARE ="), web);
+      expect(web.moonLine()).toContain("The Moon is in Virgo (" + phase);
+      web.S.loc = { lat: 30.27, lon: -97.74 };
+      web.Sky = { ...Sky, moon: undefined };
+      expect(web.moonLine()).toContain("The Moon is in Virgo (" + phase);
+    }
+  });
+
+  it("keeps the browser and Compass in agreement across all eight transitions", async () => {
+    const { julianDay, moonPhase } = await import("../artifacts/api-server/src/lib/astro.js");
+    const start = Date.parse("2026-12-01T00:00Z");
+    const compass = (time: number) => moonPhase(julianDay(new Date(time))).name.toLowerCase();
+    function check(time: number) {
+      expect(Sky.moon(new Date(time)).name.toLowerCase()).toBe(compass(time));
+    }
+    const entered = new Set<string>();
+    const step = 3 * 3600_000;
+    for (let t = start; t < start + 35 * 86400_000; t += step) {
+      check(t);
+      const initial = compass(t);
+      if (initial === compass(t + step)) continue;
+      let left = t, right = t + step;
+      while (right - left > 1000) {
+        const mid = 1000 * Math.floor((left + right) / 2000);
+        if (compass(mid) === initial) left = mid;
+        else right = mid;
+      }
+      check(left);
+      check(right);
+      entered.add(compass(right));
+    }
+    expect(entered.size).toBe(8);
+  });
+});
+
 describe("A proposed week in the activity’s time zone", () => {
   it("keeps a once-a-month activity, then uses the next month after a December log", () => {
     const { web, pg, yesterday, tomorrow, after } = returnsAt();

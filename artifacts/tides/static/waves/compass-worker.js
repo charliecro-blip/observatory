@@ -11,7 +11,7 @@ self.onmessage = function ({ data }) {
   }
   if (data.mode === "find") {
     if (!Object.hasOwn(P.GOALS, data.want)) throw new Error("Unknown Astrowaves activity");
-    const result = P.findTime(data);
+    const result = P.findTime({ ...data, act: P.actFor(data.want, data.flavor) });
     const pick = result.picks.find(p => p.tier !== "open" && !p.warn.includes("close to bedtime"));
     self.postMessage(pick ? { pick } : { note: result.note || "quiet" });
     return;

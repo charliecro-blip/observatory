@@ -244,6 +244,25 @@ Sent to Scriptable to schedule a reminder
 Sent to Scriptable to add to your calendar
 ```
 
+### Moon phase on Today · astrowaves/sky.js and astrowaves/web/app.html
+
+The phase in the Moon line comes from the same eight divisions as
+Compass. Keep the phase label separate from an exact time on the Almanac.
+
+```text
+The Moon is in {sign} ({phase}) and meets {planet} at {time}.
+The Moon is in {sign} ({phase}, void until {time}) and makes no more exact aspects today.
+{opposes, is 120° from, is 60° from, is 90° from}
+new
+waxing crescent
+first quarter
+waxing gibbous
+full
+waning gibbous
+last quarter
+waning crescent
+```
+
 ### Returning to the same activity · astrowaves/web/app.html
 
 ```text
@@ -301,6 +320,9 @@ Show my Astrowaves times on Today in this browser
 Add to Compass calendar
 The task will still be due {today or on a date}, before this appointment.
 This overlaps {event}.
+Overlaps {event}
+Change time
+Change time for {event}
 Use {time} instead
 The original item is no longer available to schedule. You can choose another below.
 Your calendar changed before Compass could save this time. Check the updated schedule.

@@ -42,6 +42,12 @@ A task has one appointment. Habits can recur, and their checkboxes in the calend
 and the list both update the same habit log. Removing an appointment preserves
 the task, its deadline and the habit log.
 
+If another meeting moves into a booked time, Today marks the overlap while
+it still affects the day. Choose Change time to see the next gap or check
+with Astrowaves. The search leaves out the event being edited. For a linked
+activity it uses the saved location, activity preference and waking hours.
+Save changes updates that event in place and keeps the links intact.
+
 Only this browser remembers which saved event belongs to which Astrowaves activity.
 The index is per Compass account and date. On a visit from Today it lets Week
 show an existing booking and return to that event. Hiding suggestions leaves
