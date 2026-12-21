@@ -106,7 +106,7 @@ python3 web/build.py                     # writes ../static/waves/index.html fro
 4. **Tiers.** Every good wave is shown. The strongest few, one a day at most, up to how often the person wants the thing, are marked **strong**, and only where the calendar is open. The rest are **supportive**. A wave the calendar already holds stays in the list with the event's name (`clash`) and never gets an unasked-for reminder. A day with no wave is **open for practice**.
 5. **Multi-day waves.** `tides()` scores whole days from day-level conditions: the Moon's sign, the day's ruler, aspects between the activity's planets, the Moon's aspects that day, and how much of the waking day the Moon is void. Aspects between two slow planets count lightly, because they last for weeks. `spans()` joins runs of good days, judged against that activity's own range, into one wave such as "Saturday to Sunday".
 6. **The sky right now.** `moment()` scores every activity for one moment, names the moment by its strongest angular planet (falling back to the hour's ruler), and says what comes next.
-7. **Your chart (Plus).** When the degree of a natal planet the activity needs crosses an angle where the person is, that becomes a wave too.
+7. **Your chart (optional).** When the degree of a natal planet the activity needs crosses an angle where the person is, that becomes a wave too.
 
 ### The planet and the angle together (a draft for Charlie to correct)
 
@@ -203,18 +203,18 @@ A lunar conjunction colors several hours plainly. When the Moon meets one of an 
 
 "When this afternoon should I work out, for 45 minutes?" `findTime()` takes an activity, a length and a stretch of the day (the next three hours, this morning, afternoon or evening, tomorrow, or any time this week). It tries start times every 5 minutes (every 15 minutes for searches longer than half a day) and scores each with the same scorer as the sky right now (`scoreAt()`). The start counts most, and the rest of the session adds 0.35 × its average. Starts that run into the calendar or fall outside waking hours are skipped and counted. Up to three picks come back, at least 40 minutes apart, each marked strong, supportive or open. When nothing stands out it says so and names the best of a quiet stretch. "Find a time for something" sits on Today and on Now.
 
-## Free and Plus
+## Free and Plus in the beta preview
 
 Free covers everything a person needs to use Astrowaves well: Today, the week, the sky right now, the astrology behind every wave, reminders, calendar, widgets, their own words for the planets and their full almanac. Free holds two intentions at a time.
 
-Plus ($5.99 a month or $39.99 a year, prices to test) adds:
+The free preview also includes chart timing. With no birth time, the app explains the noon estimate and leaves the field blank. The web app, the local Compass worker and iPhone reminders all use the chart when supplied. The preview does not set a launch price or start a trial.
 
-- **Your chart.** Waves from the moments your own planets cross the angles where you are, plus "Moon over your natal Venus" days.
+The Plus preview adds the following features.
+
 - **Plan my week.** A proposed week that meets how often you want each thing, on strong waves that miss your calendar. Approve it and everything goes on the calendar at once. Fully automatic rescheduling is left out on purpose, since iOS can't run it reliably.
 - **The longer view.** Thirty and ninety days ahead, with runs of good days for placing bigger things.
 - **Patterns in your almanac.** These appear after eight caught waves, labeled as an early read until twenty.
-- **Room for more.** Any number of intentions. One-off searches (a first date, a hard conversation) are next, using acts already in `rules.json`.
-- **Letters from the sky.** A seasonal note from Charlie. Planned.
+- **Room for more.** Up to twelve activities in the planner.
 
 During the beta, Plus is open to everyone. "Preview the free version" under You shows the limits.
 
@@ -222,7 +222,7 @@ During the beta, Plus is open to everyone. "Preview the free version" under You 
 
 - **Reporting.** View `/waves/stats.html` as admin. The summary uses voluntary reports. Different browsers and the phone are separate installs. A “log” comes from a check-in or a manual entry in Now or Almanac. Taps that fail, skips, and manual logs that an older build left unclassified do not count as completed activities. Compass task completions and local Compass logs send no Astrowaves stats.
 - **First two weeks.** The first non-setup report starts the clock. The selected period determines which installs just finished 336 hours of reporting. We look for an activity in each half and count each install once, even if it sent many logs. “Same category” means a catalog match, so two different writing projects can match. The separate pending count includes all younger installs. This measures reporting, not whether a particular tester acted, updated the app, used a reminder, or needed help.
-- `compass.day/waves/beta.html` is the guide for testers: the two ways in, the two-week ask, and what stays on the device.
+- `compass.day/waves/beta.html` offers web and TestFlight entry, with the older Scriptable setup under its own heading. A fixed example such as `#try-write` prefills the activity for a new visitor. With an existing setup it opens a one-time search. The fragment is discarded and never saves or replaces an activity. The sample times use the planner for Austin on Dec 28, 2026 at 5:30 am CST, 7 am to 10:30 pm waking hours, default activities, no chart or calendar.
 - The web app installs to the Home Screen (`manifest.json`, icons from `web/icon.svg`; regenerate the PNGs with `node web/mkicons.js` from a folder that has Playwright).
 - **Tell Charlie** (under You, and "This doesn't fit" on any wave) posts to Compass's existing `/api/feedback` with kind, note, screen, viewport, build and the wave's id. Read them with `GET /api/feedback` as admin, filtering on `surface` starting `astrowaves`.
 - **Today is one of the good ones** appears when an intention's day ranks in the top 2% of the next four months and today is the crest of its stretch. It's computed once a day on the device and cached (Compass's `RareMomentBanner` rule).

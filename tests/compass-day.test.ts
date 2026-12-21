@@ -292,16 +292,17 @@ describe("Astrowaves on Today", () => {
       expect(readWaveSource(JSON.stringify({ ...base, ...invalid })).state).toBe("invalid");
   });
 
-  it("sends only time bounds for calendar entries and respects free view and chart preferences", () => {
+  it("keeps optional chart timing in the local worker and limits activities in free preview", () => {
     const birth = { utc: "1992-06-30T14:00:00.000Z" };
     const goals = [...base.goals, { want: "move" }, { want: "create" }];
     const busy = [{ ...period("09:30", "10:00"), title: "Private appointment", location: "Home" }];
     const request = waveRequest(settings({ goals, birth, freeView: true }), busy, new Date());
     expect(request.goals).toHaveLength(2);
-    expect(request.birth).toBeUndefined();
+    expect(request.birth).toBe(birth.utc);
     expect(request.busy).toEqual([period("09:30", "10:00")]);
     expect(JSON.stringify(request)).not.toMatch(/appointment|Home|A letter/);
-    expect(waveRequest(settings({ goals, birth, plus: false }), [], new Date()).birth).toBeUndefined();
+    expect(waveRequest(settings({ goals, birth, plus: false }), [], new Date()).birth).toBe(birth.utc);
+    expect(waveRequest(settings({ goals, birth: null, freeView: true }), [], new Date()).birth).toBeUndefined();
     expect(waveRequest(settings({ goals, birth }), [], new Date()).birth).toBe(birth.utc);
   });
 

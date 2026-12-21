@@ -116,12 +116,13 @@ export function updateWaveLog(s: Settings, date: string, now: Date, want: string
 }
 
 export function waveRequest(s: Settings, busy: Interval[], now: Date) {
-  const plus = s.plus !== false && !s.freeView;
   return {
     now, lat: s.loc.lat, lon: s.loc.lon,
     tz: s.loc.tz || Intl.DateTimeFormat().resolvedOptions().timeZone,
     wake: s.wake ?? 7, sleep: s.sleep ?? 22.5,
-    birth: plus ? s.birth?.utc : undefined,
+    // This is a same-device worker message. Personal timing stays available
+    // in the free preview, just as it does in the Astrowaves web app.
+    birth: s.birth?.utc,
     goals: activeGoals(s).map(({ want, flavor, precision }) => ({ want, flavor, precision })),
     busy: busy.map(({ start, end }) => ({ start, end })),
   };

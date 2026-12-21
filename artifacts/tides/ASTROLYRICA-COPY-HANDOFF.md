@@ -193,6 +193,29 @@ Restore picks
 Logged in Compass · {count}
 ```
 
+### Beta invitation and chart · static/waves/beta.html and astrowaves/web/app.html
+
+```text
+What do you keep putting off?
+Astrowaves uses the sky over your city to suggest a time for the walk, the phone call or the next page.
+Try it in your browser
+iPhone via TestFlight
+You can start without an account or a birth chart.
+A Monday in Austin
+Choose an example
+Find a time to write
+Find a time for the gym
+Find a time to make art
+Try one activity for two weeks
+Where did the timing help or get in the way?
+Add my birth chart (optional)
+Astrowaves can use your birth chart to suggest times. Your details stay on this device, and you can add them later under You.
+If you leave the time blank, Astrowaves estimates your chart using noon in the birth time zone.
+Use my chart
+“Timed to your chart” marks suggestions that use your birth chart.
+The beta is free. In the free preview you can still use your chart, see the week ahead, set reminders and keep your full activity record.
+```
+
 ### Voluntary reporting · astrowaves/web/app.html and static/waves/stats.html
 
 ```text

@@ -618,7 +618,7 @@ function paint() {
 
 // ---------- the plan ----------
 var PLAN = null, PLAN_AT = 0;
-function natal() { return plusOn() && S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null; }
+function natal() { return S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null; }
 function plan() {
   if (!S.loc || !S.goals.length) return null;
   if (PLAN && Date.now() - PLAN_AT < 10 * 60000) return PLAN;
@@ -782,7 +782,7 @@ function onboarding() {
     '<div class="lede">Check the stars like you check the weather.</div>' +
     '<p class="muted">Pick something you want to do more often and Astrowaves will use the sky over your city to suggest a time.</p>' +
     '<div style="flex:1"></div><button class="btn wide" data-act="ob-next">Begin</button>' +
-    '<p class="small muted">' + (COMPASS_WEB ? 'You can use Astrowaves here without a Compass account.' : 'Everything you tell it stays on this device.') + '</p></div>';
+    '<p class="small muted">' + (COMPASS_WEB ? 'You can use Astrowaves here without a Compass account.' : 'Your activities and birth details stay on this device.') + '</p></div>';
   if (OB.step === 1) {
     var guess = OB.text ? P.match(OB.text).slice(0, 3) : [], many = OB.keepOne ? '' : splitCard(OB.text, 'ob-split');
     if (OB.pick && guess.indexOf(OB.pick) < 0) guess.unshift(OB.pick);
@@ -807,7 +807,7 @@ function onboarding() {
   // On the iPhone, say which calendars it reads before iOS asks, since iOS names only "Calendar". Google and
   // Outlook calendars count once their account is added to the phone; the app never signs in to them itself.
   if (OB.step === 5) return '<div class="onb">' + obBack() + planetArc(true) + obSteps(3) + '<div class="eyebrow">Optional</div><h1>When were you born?</h1>' +
-    '<p class="muted">With your birthday, Astrowaves times your waves to your own chart as well as to today\u2019s sky. A birth time and city make it sharper, and you can add or change this later under You.</p>' +
+    '<p class="muted">Astrowaves can use your birth chart to suggest times. Your details stay on this device, and you can add them later under You.</p>' +
     chartBlock() + '<div style="flex:1"></div><button class="btn soft wide" data-act="ob-nobirth">Skip for now</button></div>';
   if (OB.step === 4) return '<div class="onb">' + obBack() + '<div class="eyebrow">One last thing</div><h1>Should Astrowaves check your calendar?</h1>' +
     '<p class="muted">You choose which calendars it reads, from Google, Outlook, iCloud or any other account on this iPhone. It leaves out times when you already have something on, and nothing leaves your phone.</p>' +
@@ -818,6 +818,7 @@ function onboarding() {
   return '<div class="onb">' + obBack() + planetArc(true) + obSteps(3) + '<div class="eyebrow">Step 3 of 3</div><h1>Your first suggestion</h1>' +
     S.goals.map(function (gl) { var t = sayBack(gl); return t ? '<p class="small" style="margin:0">' + t + ' <button class="chip" data-act="editgoal" data-i="' + S.goals.indexOf(gl) + '">Change</button></p>' : ''; }).join('') +
     (w ? heroCard(w, true) : '<div class="card">No time stands out around your plans and waking hours this week.</div>') +
+    (COMPASS_WEB && !VISIT && !S.birth ? '<button class="chip" data-act="ob-chart">Add my birth chart (optional)</button>' : '') +
     '<div class="card"><strong>Your waking hours</strong>' + dayHours() + '</div>' +
     '<div style="flex:1"></div>' + (VISIT && VISIT.destination.view === 'setup'
       ? '<button class="btn wide" data-act="ob-done" data-v="compass">Show my times on Compass Today</button>' +
@@ -838,6 +839,7 @@ function heroCard(w, first) {
   var sub = span ? 'A run of ' + w.days + ' days' : day ? dayName(w.start) + ', best around ' + tm(w.at || w.start) : (first || dayName(w.start) === 'Today' ? '' : dayName(w.start) + ' · ') + range(w.start, w.end);
   return '<div class="hero">' + top + '<div class="big">' + time + '<span class="glyph">' + (GL[pl] && S.glyphs ? '<span class="g">' + GL[pl] + V + '</span>' : '') + '</span></div>' +
     '<div class="word">' + esc(wordS) + '</div><div class="small" style="opacity:.9">' + esc(sub) + (w.reason ? ' · ' + esc(w.reason) : '') + '</div>' +
+    (w.natal ? '<div class="small">Timed to your chart</div>' : '') +
     (w.clash ? '<div class="small" style="opacity:.85">Overlaps ' + esc(w.clash.title) + '</div>' : alsoOn(w) ? '<div class="small" style="opacity:.85">' + esc(alsoOn(w).title) + ' is on your calendar then, marked free</div>' : '') +
     '<div class="acts">' + primaryTimingAction(w) + '<button class="btn ghost" data-act="wave" data-id="' + w.id + '">Why then?</button></div></div>';
 }
@@ -1297,8 +1299,8 @@ function you() {
   if (COMPASS_WEB && !FROM_COMPASS) h += '<div class="card"><strong>Compass</strong><p class="small muted" style="margin:4px 0">In Compass you can show these times alongside your tasks, habits and calendar.</p><button class="btn soft" data-act="compass-day">Open Compass</button></div>';
   h += '<div><div class="between"><div class="eyebrow">What you are making room for</div>' + (plusOn() ? '' : '<span class="small muted">' + S.goals.length + ' of 2 on Free</span>') + '</div><div class="list" style="margin-top:4px">' + S.goals.map(function (gl, i) {
     return '<button class="item" style="grid-template-columns:36px minmax(0,1fr) auto" data-act="editgoal" data-i="' + i + '"><span class="g gdot" style="--gc:' + goalColor(gl.want) + '">' + topGlyph(gl.want) + V + '</span><span style="min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">' + esc(oftenWord(gl).replace(/^./, function (c) { return c.toUpperCase(); })) + ' \u00B7 ' + (showOf(gl) === 'all' ? 'every good wave' : 'only the best') + ' \u00B7 read as ' + esc(P.GOALS[gl.want].name.toLowerCase()) + (feelOf(gl) ? ', ' + esc(feelOf(gl).toLowerCase()) : '') + '</span></span><span class="muted">Edit</span></button>';
-  }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">Free keeps two at a time. Plus has room for as many as you like.</p>') + '</div>';
-  h += '<div class="card"><strong>Your chart</strong><p class="small muted" style="margin:4px 0 0">' + (S.birth && S.birth.utc ? 'Your waves are timed to your chart as well as to today\u2019s sky.' : 'Add your birthday and Astrowaves times your waves to your own chart, not just to today\u2019s sky.') + '</p>' + (plusOn() ? chartBlock() : '') + '</div>';
+  }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">In this preview, you can get suggestions for two activities at a time.</p>') + '</div>';
+  h += '<div class="card"><strong>Your chart</strong><p class="small muted" style="margin:4px 0 0">' + (S.birth && S.birth.utc ? '“Timed to your chart” marks suggestions that use your birth chart.' : 'If you add your birthday, Astrowaves can use your birth chart when it looks for times.') + '</p>' + chartBlock() + '</div>';
   h += '<div class="card"><strong>Your day</strong>' + dayHours() + '</div>';
   if (HOST && HOST.native) h += '<div class="card"><strong>Calendar</strong><p class="small muted" style="margin:6px 0 0">' + calLine() + '</p>' + (S.calSkip || !CAL ? '<button class="btn soft wide" data-act="cal-on" style="margin-top:8px">Check my calendar</button>' : CAL.state === 'off' ? '<button class="btn soft wide" data-act="cal-settings" style="margin-top:8px">Open Settings</button>' : (CAL.calendars || []).length ? '<button class="btn soft wide" data-act="cal-pick" style="margin-top:8px">Choose calendars</button>' : '') + '</div>';
   h += '<div class="card"><div class="field"><label for="you-city">Place</label><select id="you-city"><option value="">' + esc(S.loc ? S.loc.city || 'Current location' : 'Choose') + '</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div></div>';
@@ -1309,7 +1311,7 @@ function you() {
   if (COMPASS_WEB) h += '<a class="compass-entry" href="./privacy.html" target="_blank" rel="noopener noreferrer">Astrowaves privacy</a>';
   h += plusCard();
   h += '<div class="card"><strong>Tell Charlie</strong><p class="small muted" style="margin:4px 0 8px">Something confusing, wrong, broken, or something you liked. It goes straight to him.</p><button class="btn soft" data-act="fb" data-kind="">Write a note</button></div>';
-  if (!HOST && !isArtifact()) h += '<div class="card small"><strong>Widgets and notifications on iPhone</strong><p class="muted" style="margin:4px 0 0">Astrowaves can also run in the free Scriptable app, which adds Home Screen and Lock Screen widgets and real notifications. <a href="beta.html" style="color:var(--accent)">How to set it up</a></p></div>';
+  if (!HOST && !isArtifact()) h += '<div class="card small"><strong>Astrowaves on iPhone</strong><p class="muted" style="margin:4px 0 0">The TestFlight app can send notifications and check calendars on your iPhone. Your browser and phone keep separate logs. <a href="beta.html" style="color:var(--accent)">See the beta guide</a></p></div>';
   h += '<div class="row small muted" style="justify-content:space-between"><label class="row"><input type="checkbox" id="freeview"' + (S.freeView ? ' checked' : '') + '> Preview the free version</label><button class="chip" data-act="reset">Start over</button></div>';
   return h;
 }
@@ -1317,23 +1319,22 @@ function topGlyph(want) { var mine = S.goals.filter(function (x) { return x.want
 function plusCard() {
   return '<details class="more" style="background:var(--surface2)"><summary>Astrowaves Plus' + (S.plus ? ' <span class="small muted" style="font-weight:400">open to you during the beta</span>' : '') + '</summary>' +
     '<div class="list small" style="margin-top:6px">' + [
-      ['♀', 'Your chart', 'The moments your own planets rise, culminate and set where you are, folded into your waves.'],
       ['≈', 'Plan my week', COMPASS_WEB ? 'Choose suggested times for a calendar file you can import.' : 'Choose which suggested times to add to your calendar.'],
       ['☉', 'The longer view', 'Thirty and ninety days ahead, with runs of good days for placing the bigger things.'],
       ['☽', 'Patterns in your almanac', 'Which kinds of waves you catch, when, and how that changes.'],
-      ['✦', 'Room for more', 'Keep more than two activities on your list.'],
-      ['♄', 'Letters from the sky', 'Soon, a short seasonal note from Charlie Cross on the weeks ahead.']
+      ['✦', 'Room for more', 'Keep more than two activities on your list.']
     ].map(function (x) { return '<div class="item" style="grid-template-columns:26px minmax(0,1fr)"><span class="g" style="color:var(--accent);font-size:17px;text-align:center">' + x[0] + V + '</span><span><strong>' + x[1] + '</strong><br><span class="muted">' + x[2] + '</span></span></div>'; }).join('') + '</div>' +
-    '<div class="row" style="margin-top:8px"><div class="card" style="flex:1;text-align:center"><div class="num" style="font-size:24px">$5.99</div><div class="small muted">a month</div></div><div class="card" style="flex:1;text-align:center"><div class="num" style="font-size:24px">$39.99</div><div class="small muted">a year</div></div></div>' +
-    '<p class="small muted" style="margin:8px 0 0">Free keeps everything else: today and the week, the sky right now, the astrology behind every wave, reminders, calendar, widgets, your words and your full almanac.</p></details>';
+    '<p class="small muted" style="margin:8px 0 0">The beta is free. In the free preview you can still use your chart, see the week ahead, set reminders and keep your full activity record.</p></details>';
 }
 function plusPitch(msg) { return '<div class="card"><span class="plusmark">PLUS</span><p>' + esc(msg) + '</p><button class="btn" data-tab="you">See Plus</button></div>'; }
 function chartBlock() {
   var b = S.birth || {};
-  var h = '<div class="row" style="margin-top:8px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:130px"><label for="b-date">Birth date</label><input type="date" id="b-date" value="' + esc(b.date || '') + '"></div><div class="field" style="flex:1;min-width:110px"><label for="b-time">Birth time</label><input type="time" id="b-time" value="' + esc(b.time || '') + '"></div></div>' +
+  var h = '<div class="row" style="margin-top:8px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:130px"><label for="b-date">Birth date</label><input type="date" id="b-date" value="' + esc(b.date || '') + '"></div><div class="field" style="flex:1;min-width:110px"><label for="b-time">Birth time</label><input type="time" id="b-time" aria-describedby="b-help" value="' + esc(b.time || '') + '"></div></div>' +
     '<div class="field" style="margin-top:8px"><label for="b-city">Where you were born</label><select id="b-city"><option value="">A city not listed here</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '"' + (b.city === c[0] ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('') + '</select></div>' +
     '<div class="field" style="margin-top:8px"><label for="b-tz">If your city isn\u2019t listed, the time zone where you were born</label><select id="b-tz">' + TZS.map(function (z) { return '<option' + ((b.tz || tz()) === z ? ' selected' : '') + '>' + z + '</option>'; }).join('') + '</select></div>' +
-    '<button class="btn ' + (S.onboarded ? 'soft' : 'wide') + '" data-act="birth" style="margin-top:10px">' + (S.onboarded ? 'Save my chart' : 'Continue') + '</button>';
+    '<p class="small muted" id="b-help">If you leave the time blank, Astrowaves estimates your chart using noon in the birth time zone.</p>' +
+    '<p class="small" role="alert" id="b-error"></p>' +
+    '<button class="btn ' + (S.onboarded ? 'soft' : 'wide') + '" data-act="birth" style="margin-top:10px">' + (S.onboarded ? 'Save my chart' : 'Use my chart') + '</button>';
   if (b.utc) {
     var N = P.natalPositions(b.utc), list = natalToday(N);
     h += '<div class="list" style="margin-top:10px">' + Object.keys(GL).map(function (pl) { return '<div class="item" style="grid-template-columns:26px 92px minmax(0,1fr)"><span class="g" style="color:var(--accent);text-align:center">' + GL[pl] + V + '</span><span class="small">' + esc(Sky.dms(N[pl])) + '</span><span class="small muted">' + esc(list[pl] || '') + '</span></div>'; }).join('') + '</div>';
@@ -1812,7 +1813,7 @@ document.addEventListener('click', function (ev) {
       var refill = function () { var lg = S.goals.pop(); OB.text = lg.label; OB.times = lg.times; OB.per = lg.per; OB.show = showOf(lg); OB.pick = lg.want; OB.flavor = lg.flavor; };
       if (OB.step === 1) { if (S.goals.length && !OB.text) refill(); else OB.step = 0; }
       else if (OB.step === 2) { OB.step = 1; if (S.goals.length) refill(); }
-      else if (OB.step === 5) OB.step = 2;
+      else if (OB.step === 5) OB.step = COMPASS_WEB ? 3 : 2;
       else if (OB.step === 3) OB.step = COMPASS_WEB ? 2 : 5;
       else OB.step = Math.max(0, OB.step - 1);
       save(); render(); break; }
@@ -1824,7 +1825,7 @@ document.addEventListener('click', function (ev) {
       if (alreadyTracking(el, want, -1)) return;
       S.goals.push({ want: want, flavor: OB.flavor || ((P.FLAVORS[want] || [])[0] || [])[0] || null, label: OB.text.trim().replace(/^./, function (c) { return c.toUpperCase(); }), times: OB.times, per: OB.per, show: OB.show });
       OB.text = ''; OB.pick = null; OB.flavor = null; OB.keepOne = false; save();
-      OB.step = COMPASS_WEB || S.goals.length >= 2 ? (S.loc ? 3 : 2) : 1; render(); break; }
+      OB.step = S.loc ? 3 : 2; render(); break; }
     case 'ob-split': splitGoals(OB.text, OB.times, OB.per).forEach(function (g) { g.show = OB.show; if (!S.goals.some(function (x) { return x.want === g.want; })) S.goals.push(g); });
       OB.text = ''; OB.pick = null; OB.flavor = null; OB.keepOne = false; save(); OB.step = S.loc ? 3 : 2; render(); break;
     case 'ob-keepone': OB.keepOne = true; render(); break;
@@ -1839,6 +1840,7 @@ document.addEventListener('click', function (ev) {
     case 'quick-city': S.loc = null; SUN = null; render(); break;
     case 'ob-geo': navigator.geolocation.getCurrentPosition(function (pos) { useCity({ lat: +pos.coords.latitude.toFixed(3), lon: +pos.coords.longitude.toFixed(3), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, city: 'Where you are' }); }, function () { toast('Location was not shared. Pick a city instead.'); }); break;
     case 'ob-city': { var ci = document.getElementById('ob-city').value; if (ci === '') { toast('Pick a city first'); return; } var c = CITIES[+ci]; useCity({ lat: c[1], lon: c[2], tz: c[3], city: c[0] }); break; }
+    case 'ob-chart': OB.step = 5; render(); break;
     case 'ob-nobirth': OB.step = 3; stat('setup', { step: 'nobirth' }); render(); break;
     case 'ob-done': if (HOST && HOST.native && !S.calAsked) { OB.step = 4; render(); break; }
       finishSetup(); scrollTo(0, 0);
@@ -1914,10 +1916,14 @@ document.addEventListener('click', function (ev) {
     case 'remind-all': { var rw = reminderWaves(); if (!rw.length) toast(S.ping === 'saved' ? 'Ask for a reminder on a wave first' : 'No waves to remind you of this week'); else addToCalendar(rw, null, null); break; }
     case 'look': S.look = v; save(); render(); break;
     case 'birth': {
-      var bd = document.getElementById('b-date').value, bt = document.getElementById('b-time').value || '12:00', bz = document.getElementById('b-tz').value, bci = document.getElementById('b-city').value, bc = bci === '' ? null : CITIES[+bci];
+      var dateInput = document.getElementById('b-date'), bd = dateInput.value, bt = document.getElementById('b-time').value, bz = document.getElementById('b-tz').value, bci = document.getElementById('b-city').value, bc = bci === '' ? null : CITIES[+bci];
       if (bc) bz = bc[3];
-      if (!bd) { toast('Add your birth date'); return; }
-      var p2 = bd.split('-').map(Number), q = bt.split(':').map(Number), guess = Date.UTC(p2[0], p2[1] - 1, p2[2], q[0], q[1]);
+      if (!bd || bd > parts(new Date(), { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/^(\d+)\/(\d+)\/(\d+)$/, '$3-$1-$2')) {
+        dateInput.setAttribute('aria-invalid', 'true'); dateInput.setAttribute('aria-describedby', 'b-error');
+        document.getElementById('b-error').textContent = bd ? 'Choose today or an earlier birth date.' : 'Enter your birth date to use your chart.';
+        dateInput.focus(); return;
+      }
+      var p2 = bd.split('-').map(Number), q = (bt || '12:00').split(':').map(Number), guess = Date.UTC(p2[0], p2[1] - 1, p2[2], q[0], q[1]);
       var utc = guess - Sky.offsetMin(new Date(guess), bz) * 60000; utc = guess - Sky.offsetMin(new Date(utc), bz) * 60000;
       S.birth = { date: bd, time: bt, tz: bz, city: bc ? bc[0] : null, lat: bc ? bc[1] : null, lon: bc ? bc[2] : null, utc: new Date(utc).toISOString() }; if (!S.onboarded) OB.step = 3; save(); render(); toast('Your chart is in'); break; }
     case 'fb': FB_DRAFT = ''; fbSheet(el.getAttribute('data-kind'), id); break;
@@ -2003,8 +2009,26 @@ if (VISIT && S.onboarded) {
   }
 } else if (quickSearch()) OB.step = 2;
 else if ((VISIT || FROM_SAMPLE) && !S.onboarded && !S.goals.length) OB.step = 1;
+// Beta examples are fixed catalog choices, never free text. Don't replace a
+// saved activity, a setup in progress or a journey from Compass.
+function betaStart(hash) {
+  if (!COMPASS_WEB || location.search || !/^#try-(own|write|move|create)$/.test(hash)) return null;
+  var choice = STARTERS.find(function (row) { return row[1] === hash.slice(5); });
+  history.replaceState(history.state, '', location.pathname);
+  if (S.onboarded) return choice || null;
+  if (!S.goals.length) {
+    OB.step = 1;
+    if (choice) { OB.text = choice[0]; OB.pick = choice[1]; }
+  }
+  return null;
+}
+var betaExample = betaStart(location.hash);
 render();
 openFromCompass();
+if (betaExample) {
+  FIND.want = betaExample[1]; FIND.text = betaExample[0]; FIND.oneOff = true;
+  FIND.confirmed = true; FIND.when = 'week'; findSheet();
+}
 if (COMPASS_WEB && new URLSearchParams(location.search).get('from') === 'review') {
   var backToChoice = takeGuestChoice();
   if (backToChoice && S.onboarded) {

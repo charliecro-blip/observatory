@@ -33,7 +33,7 @@
   // wave), saved sends only what was asked for, all sends one before every wave. Asked-for waves always come.
   function plan(S) {
     var P = window.StarswellPlan; if (!P || !S || !S.loc || !S.goals || !S.goals.length) return [];
-    var tz = S.loc.tz, natal = S.plus && !S.freeView && S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null;
+    var tz = S.loc.tz, natal = S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null;
     var p = P.plan({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz, wake: S.wake, sleep: S.sleep, max: S.plus && !S.freeView ? 12 : 2, natal: natal, busy: read(BUSY, []),
       goals: S.goals.map(function (g) { return { want: g.want, act: P.actFor(g.want, g.flavor), times: g.times, per: g.per, precision: g.precision }; }) });
     var saved = S.saved || [], mode = S.ping || 'gentle', out = [], words = S.words || {};
