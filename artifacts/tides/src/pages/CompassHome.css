@@ -267,7 +267,7 @@
 .cd-key span { display: inline-flex; align-items: center; gap: 6px; }
 .cd-key span::before { content: ""; width: 14px; height: 8px; background: var(--cd-accent); border-radius: 5px; }
 .cd-key span + span::before { background: var(--cd-stroke); border-radius: 0; }
-.cd-axis { justify-content: space-between; margin-left: 102px; }
+.cd-axis { justify-content: space-between; margin-left: 106px; }
 .cd-axis :nth-child(2) { position: absolute; left: 50%; transform: translateX(-50%); }
 .cd-axis, .cd-band { position: relative; }
 .cd-band { height: 12px; margin: 6px 0; background: var(--cd-soft); }
@@ -301,7 +301,7 @@
 .cd-entry {
   position: relative;
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
+  grid-template-columns: 84px minmax(0, 1fr);
   align-items: start;
 }
 .cd-hour { padding: 17px 8px 14px 0; font-size: 14px; font-weight: 500; }
@@ -478,8 +478,7 @@
   .cd-quick button:first-child { margin: 0; }
   .cd-quick button svg { display: none; }
   .cd-paper .cd-quick button, .cd-paper .cd-jumps a { font-size: 13px; }
-  .cd-entry { grid-template-columns: 73px minmax(0, 1fr); }
-  .cd-axis { margin-left: 90px; }
+  .cd-axis { margin-left: 101px; }
   .cd-entry .cd-entry-body { padding-left: 17px; }
   .cd-section h2 { font-size: 25px; }
   .cd-hour { font-size: 14px; padding-right: 4px; }

@@ -285,12 +285,16 @@ function dayStatus(gl, key) {
   var entries = S.done.filter(function (d) { return d.want === gl.want && ymd(activityStamp(d)) === key; });
   var count = entries.filter(function (d) { return d.how !== 'skip'; }).length;
   var repeat = showOf(gl) === 'all' && gl.per === 'day' && count > 0 && count < gl.times && count === entries.length;
-  var booking = compassBookings(gl.want).find(function (b) {
+  var bookings = compassBookings(gl.want).filter(function (b) {
     return ymd(b.start) === key && (!repeat || b.end > Date.now());
   });
-  if (booking) return { booked: booking };
-  if (entries.length && !repeat) return { label: count ? 'Logged today' : 'Skipped today' };
-  return null;
+  var booking = bookings.find(function (b) { return b.end > Date.now(); }) || bookings[bookings.length - 1];
+  var status = booking ? { booked: booking } : null;
+  if (entries.length && !repeat) {
+    status = status || {};
+    status.label = count ? 'Logged today' : 'Skipped today';
+  }
+  return status;
 }
 function bookedButton(b, short) {
   var text = short ? parts(b.start, { weekday: 'short' }) + ' <span>' + tm(b.start) + '</span> <span>In Compass</span>' : 'View in Compass';
@@ -691,8 +695,12 @@ function pickCard(k) {
   var h = '<div class="pick" style="--pc:' + (w ? pc(w.planet) : c) + '"><div class="between"><span class="eyebrow">' + esc(goalName(gl)) + '</span><span class="small muted num">' + esc(tally) + '</span></div>';
   if (k.status) {
     var b = k.status.booked;
-    if (b) return h + '<div class="pt"><span class="num">' + range(b.start, b.end) +
-      '</span></div><div class="acts">' + bookedButton(b, false) + '</div></div>';
+    if (b) {
+      var recorded = b.end <= Date.now() && k.status.label;
+      return h + '<div class="pt"><span class="num">' + range(b.start, b.end) + '</span></div>' +
+        (recorded ? '<div class="small muted">' + recorded + '</div>' : '') +
+        '<div class="acts">' + bookedButton(b, false) + (recorded ? nextActivity(k.pg) : '') + '</div></div>';
+    }
     var next = nextActivity(k.pg);
     return h + '<div class="small muted">' + k.status.label + '</div>' + (next ? '<div class="acts">' + next + '</div>' : '') + '</div>';
   }
@@ -776,6 +784,13 @@ function useCity(place) {
   save(); OB.step = COMPASS_WEB || (HOST && HOST.native) ? 3 : 5; render();
 }
 function finishSetup() {
+  if (S.onboarded) return;
+  // The first card can lead straight to Compass or an .ics file without
+  // visiting Today. Keep only the suggestion the person actually saw.
+  var w = OB.firstSuggestion;
+  if (COMPASS_WEB && OB.step === 3 && w && !w.oneOff &&
+      S.goals.some(function (gl) { return gl.want === w.goal.want; })) remember(w);
+  OB.firstSuggestion = null;
   S.onboarded = true; S.onboardedAt = Date.now();
   stat('setup', { step: 'done' }); S.newsSeen = NEWS[0].id; save();
 }
@@ -787,6 +802,7 @@ function unmatchedActivity() {
     }).join('') + '</select><small class="muted">Astrowaves will keep your wording.</small></div>';
 }
 function onboarding() {
+  OB.firstSuggestion = null;
   var quick = quickSearch();
   if (quick && S.loc) {
     return '<div class="onb">' + planetArc(true) + '<h1>' + esc(P.GOALS[quick.want].name) + '</h1>' +
@@ -837,6 +853,7 @@ function onboarding() {
     '<div style="flex:1"></div><button class="btn wide" data-act="ob-cal" data-v="yes">Check my calendar</button><button class="btn soft wide" data-act="ob-cal" data-v="no">Not now</button></div>';
   // Step 3: the first wave, with the day hours right there.
   var w = picks().map(function (k) { return k.w; }).filter(Boolean).sort(function (a, b) { return new Date(a.at || a.start) - new Date(b.at || b.start); })[0];
+  OB.firstSuggestion = w;
   return '<div class="onb">' + obBack() + planetArc(true) + obSteps(3) + '<div class="eyebrow">Step 3 of 3</div><h1>Your first suggestion</h1>' +
     S.goals.map(function (gl) { var t = sayBack(gl); return t ? '<p class="small" style="margin:0">' + t + ' <button class="chip" data-act="editgoal" data-i="' + S.goals.indexOf(gl) + '">Change</button></p>' : ''; }).join('') +
     (w ? heroCard(w, true) : '<div class="card">No time stands out around your plans and waking hours this week.</div>') +
@@ -960,7 +977,7 @@ function today() {
   var spanNow = null; p.goals.forEach(function (pg) { pg.spans.forEach(function (s) { if (+new Date(s.start) <= now + 864e5 && +new Date(s.end) > now && !spanNow) spanNow = s; }); });
   var st = sunTimes();
   // Calm technology: at most one card that teaches or asks per visit, in this order; the rest wait their turn.
-  var checkIn = reflectCard(), coachTop = checkIn ? '' : newsCard();
+  var question = reflectCard(), checkIn = question.html, coachTop = checkIn ? '' : newsCard();
   var coachTour = checkIn || coachTop ? '' : tourCard(), coachBelow = checkIn || coachTop || coachTour ? '' : tuneCard() || hintCard() || statsAsk();
   var h = '<h1>' + wd(new Date()) + '</h1>' + coachTop +
     // Your things, right where the waves are: tap one to change it, or add another.
@@ -971,7 +988,7 @@ function today() {
   h += checkIn;
   var ks = picks().sort(function (a, b) { return !a.w ? 1 : !b.w ? -1 : new Date(a.w.at || a.w.start) - new Date(b.w.at || b.w.start); });
   h += coachTour;
-  h += ks.map(pickCard).join('');
+  h += ks.filter(function (k) { return !showsBooking(question, k); }).map(pickCard).join('');
   h += coachBelow;
   h += moonLine();
   h += skyArc(todayW);
@@ -1074,24 +1091,63 @@ function seenWave(id) {
   var mine = S.goals.filter(function (g) { return g.want === x.want; })[0]; if (!mine) return null;
   return { id: x.id, at: new Date(x.at), start: new Date(x.start), end: new Date(x.end), planet: x.planet, kind: 'seen', goal: { want: x.want, mine: mine } };
 }
+// A linked booking can move in Compass or be saved without the person
+// seeing a pick here. Ask about the activity only, once the full block
+// has elapsed. Never manufacture a wave or persist the calendar entry.
+function recentBooking(gl) {
+  var status = dayStatus(gl, ymd(new Date()));
+  var b = status && status.booked;
+  if (!b || status.label || !Number.isFinite(b.end) || b.end > Date.now()) return null;
+  return b;
+}
+function activityQuestion(gl, booking, when, heading, buttons) {
+  var tally = booking ? '<span class="small muted num">' + esc(goalTally(gl)) + '</span>' : '';
+  var html = '<div class="card"><div class="between"><span class="eyebrow">' + esc(goalName(gl)) + '</span>' + tally +
+    '</div><div class="small muted">' + when + '</div><h2 style="margin:4px 0 10px">' + heading +
+    '</h2><div class="row" style="flex-wrap:wrap;gap:8px">' + buttons +
+    (booking ? bookedButton(booking, false) : '') + '</div></div>';
+  return { html: html, booking: booking };
+}
+function showsBooking(question, pick) {
+  var shown = question.booking, b = pick.status && pick.status.booked;
+  return !!(shown && b && b.want === shown.want && b.start === shown.start && b.end === shown.end);
+}
+function bookingQuestion() {
+  if (COMPASS_WEB) for (var i = 0; i < S.goals.length; i++) {
+    var gl = S.goals[i], b = recentBooking(gl);
+    if (!b) continue;
+    var attrs = ' data-act="log-booking" data-v="' + esc(gl.want) + '" data-start="' + b.start + '" data-end="' + b.end + '"';
+    return activityQuestion(gl, b, 'In Compass · ' + range(b.start, b.end), 'Did you get to it today?',
+      '<button class="btn"' + attrs + ' data-how="manual">I did it</button>' +
+      '<button class="btn soft"' + attrs + ' data-how="skip">I skipped it</button>');
+  }
+  return { html: '' };
+}
 function reflectCard() {
   if (S.askAnyway) {
     var aw = S.done.filter(function (d) { return d.wave === S.askAnyway; })[0];
-    if (aw && Date.now() - new Date(aw.at) < 36 * 3600e3) return '<div class="card"><div class="eyebrow">' + esc(aw.label || 'Your wave') + '</div><h2 style="margin:4px 0 10px">Would it have happened without Astrowaves?</h2>' +
-      '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn soft" data-act="anyway" data-v="yes">Yes, anyway</button><button class="btn soft" data-act="anyway" data-v="no">Probably not</button><button class="btn soft" data-act="anyway" data-v="unsure">Not sure</button><button class="chip" data-act="dismiss-anyway">Leave unanswered</button></div></div>';
+    if (aw && Date.now() - new Date(aw.at) < 36 * 3600e3) return { html: '<div class="card"><div class="eyebrow">' + esc(aw.label || 'Your wave') + '</div><h2 style="margin:4px 0 10px">Would it have happened without Astrowaves?</h2>' +
+      '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn soft" data-act="anyway" data-v="yes">Yes, anyway</button><button class="btn soft" data-act="anyway" data-v="no">Probably not</button><button class="btn soft" data-act="anyway" data-v="unsure">Not sure</button><button class="chip" data-act="dismiss-anyway">Leave unanswered</button></div></div>' };
     S.askAnyway = null;
   }
   var past = (S.seen || []).map(function (x) { return seenWave(x.id); }).filter(function (w) { return w && +w.end < Date.now() && +w.end > Date.now() - 20 * 3600e3; }).filter(function (w) {
-    // A recent visit can tell us the person chose a different time.
-    // The booking already has its own row. It is not evidence of a catch.
+    // A calendar entry on its own cannot tell us anyone followed a
+    // suggestion. Wait for the end of the session even if the peak passed.
     var bookings = compassBookings(w.goal.want).filter(function (b) { return ymd(b.start) === ymd(w.at); });
-    if (bookings.length && !bookings.some(function (b) { return Math.abs(b.start - w.at) < 60000; })) return false;
+    w.booking = bookings.find(function (b) {
+      return b.end <= Date.now() && Math.floor(b.start / 60000) === Math.floor(w.at / 60000);
+    });
+    if (bookings.length && !w.booking) return false;
     return !S.done.some(function (d) { return d.wave === w.id || (d.want === w.goal.want && ymd(activityStamp(d)) === ymd(w.at || w.start)); });
   }).sort(function (a, b) { return a.end - b.end; });
-  var w = past[past.length - 1]; if (!w) return '';
+  var w = past[past.length - 1]; if (!w) return bookingQuestion();
   var when = ymd(w.at) === ymd(new Date()) ? 'Today' : parts(w.at, { weekday: 'short', month: 'short', day: 'numeric' });
-  return '<div class="card"><div class="eyebrow">' + esc(goalName(w.goal.mine)) + '</div><div class="small muted">Suggested time · ' + when + ' at ' + tm(w.at) + '</div><h2 style="margin:4px 0 10px">How did it go?</h2>' +
-    '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn" data-act="log" data-how="caught" data-id="' + w.id + '">I used this time</button><button class="btn soft" data-act="log" data-how="other" data-id="' + w.id + '">I did it at another time</button><button class="btn soft" data-act="log" data-how="skip" data-id="' + w.id + '">I skipped it</button></div></div>';
+  var stamp = w.booking ? range(w.booking.start, w.booking.end) : tm(w.at);
+  var attr = ' data-act="log" data-id="' + esc(w.id) + '"';
+  return activityQuestion(w.goal.mine, w.booking, 'Suggested time · ' + when + ' at ' + stamp, 'How did it go?',
+    '<button class="btn"' + attr + ' data-how="caught">I used this time</button>' +
+    '<button class="btn soft"' + attr + ' data-how="other">I did it at another time</button>' +
+    '<button class="btn soft"' + attr + ' data-how="skip">I skipped it</button>');
 }
 
 // ---------- Now: what is this moment good for ----------
@@ -1942,15 +1998,22 @@ function logDone(want, how, w) {
   if (w && S.done.some(function (entry) { return entry.wave === w.id; })) return false;
   var at = w ? new Date(w.offered || w.at || w.start).toISOString() : null;
   var caught = w && how === 'caught';
-  var entry = { want: want, label: gl.label, at: caught ? at : new Date().toISOString(), how: w ? how : 'other',
+  var entry = { want: want, label: gl.label, at: caught ? at : new Date().toISOString(), how: w || how === 'skip' ? how : 'other',
     wave: w ? w.id : null, planet: caught ? w.planet : null, word: caught ? word(w.planet, gl) : null };
-  if (!w) entry.via = 'manual';
-  else if (!caught) entry.forWaveAt = at;
+  if (!w && how !== 'skip') entry.via = 'manual';
+  if (w && !caught) entry.forWaveAt = at;
   S.done.push(entry);
   save();
   // Only an explicit check-in can say someone followed a pick.
-  stat('log', { want: want, how: w ? how : 'manual' });
+  stat('log', { want: want, how: w || how === 'skip' ? how : 'manual' });
   return true;
+}
+function logBooking(want, start, end, how) {
+  if (!COMPASS_WEB || (how !== 'manual' && how !== 'skip')) return false;
+  var gl = S.goals.find(function (x) { return x.want === want; });
+  var b = gl && recentBooking(gl);
+  if (!b || b.start !== start || b.end !== end) return false;
+  return logDone(want, how, null);
 }
 document.addEventListener('click', function (ev) {
   var el = ev.target.closest('[data-act],[data-tab]'); if (!el) return;
@@ -1971,6 +2034,13 @@ document.addEventListener('click', function (ev) {
   switch (a) {
     case 'close': closeSheet(); break;
     case 'compass-day': goToCompass(null); break;
+    case 'log-booking': {
+      var answer = el.getAttribute('data-how');
+      if (logBooking(v, +el.getAttribute('data-start'), +el.getAttribute('data-end'), answer))
+        toast(answer === 'skip' ? 'Skipped for today' : 'Recorded in your almanac');
+      else { refreshVisit(); toast('Check your latest plan in Compass.'); }
+      render(); break;
+    }
     case 'compass-booked': {
       var booked = compassBookings(v).find(function (b) { return b.start === +el.getAttribute('data-start'); });
       if (booked) goToCompass(null, null, null, false, booked);

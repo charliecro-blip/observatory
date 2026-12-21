@@ -22,6 +22,7 @@ const read = [
   take("function showOf(", "function readOften("),
   take("function bestOf(", "function pickIds("),
   take("function nextActivity(", "function pickCard("),
+  take("function finishSetup(", "function unmatchedActivity("),
   take("function periodStart(", "function noActivities("),
   take("function remember(", "// ---------- Now:"),
   take("function weekDays(", "function skyEv("),
@@ -173,11 +174,11 @@ describe("Going back to the same activity", () => {
     it("dates yesterday's " + how + " reply without using up today's suggestion", () => {
       const { web, events, pg, yesterday, today } = returnsAt();
       web.remember(yesterday);
-      expect(web.reflectCard()).toContain("Sun, Dec 27");
+      expect(web.reflectCard().html).toContain("Sun, Dec 27");
       const seen = web.seenWave(yesterday.id);
       expect(web.logDone("write", how, seen)).toBe(true);
       expect(web.logDone("write", how, seen)).toBe(false);
-      expect(web.reflectCard()).toBe("");
+      expect(web.reflectCard().html).toBe("");
       expect(web.doneIn(pg.mine)).toBe(0);
       expect(web.pickFor(pg).w.id).toBe(today.id);
       expect(web.logLine(pg.mine, how, seen)).toContain("Dec 27");
@@ -188,15 +189,88 @@ describe("Going back to the same activity", () => {
       }
     });
   }
+  it("can check in on the time offered during setup even when the first stop is Compass", () => {
+    const { web, today, pg, events } = returnsAt("2026-12-29T00:30Z");
+    const offered = today.at + 60_000;
+    Object.assign(web, { OB: { step: 3, firstSuggestion: { ...today, offered } }, NEWS: [{ id: 1 }] });
+    web.finishSetup();
+    web.finishSetup();
+    expect(events).toHaveLength(1);
+    expect(web.OB.firstSuggestion).toBeNull();
+    expect(web.S.seen).toEqual([expect.objectContaining({ id: today.id, at: offered })]);
+    expect(web.S.done).toHaveLength(0);
+    web.compassBookings = () => [{ start: offered, end: offered + 90 * 60000, want: "write" }];
+    const question = web.reflectCard();
+    expect(question.html).toContain("I used this time");
+    expect(question.html).not.toContain("Did you get to it today?");
+    expect(web.showsBooking(question, web.pickFor(pg))).toBe(true);
+  });
+  it("leaves a blank, one-off or abandoned setup without a check-in", () => {
+    for (const state of ["blank", "one-off", "back", "removed"]) {
+      const { web, today } = returnsAt("2026-12-29T00:30Z");
+      if (state === "removed") web.S.goals = [];
+      const firstSuggestion = state === "blank" ? undefined : { ...today, oneOff: state === "one-off" };
+      Object.assign(web, { OB: { step: state === "back" ? 2 : 3, firstSuggestion }, NEWS: [{ id: 1 }] });
+      web.finishSetup();
+      expect(web.S.seen).toBeUndefined();
+      expect(web.reflectCard().html).toBe("");
+    }
+  });
   it("does not ask about a superseded pick while the current Compass visit shows another booking", () => {
     const { web, today } = returnsAt("2026-12-28T19:00:00Z");
     web.remember(today);
-    expect(web.reflectCard()).toContain("Suggested time");
+    expect(web.reflectCard().html).toContain("Suggested time");
     web.compassBookings = () => [{ start: today.at + 4 * 3600_000 }];
-    expect(web.reflectCard()).toBe("");
+    expect(web.reflectCard().html).toBe("");
     expect(web.S.done).toEqual([]);
-    web.compassBookings = () => [{ start: today.at }];
-    expect(web.reflectCard()).toContain("I used this time");
+    web.compassBookings = () => [{ start: today.at, end: today.end }];
+    expect(web.reflectCard().html).toContain("I used this time");
+  });
+  it("waits until the confirmed session ends before asking about a seen suggestion", () => {
+    const { web, today } = returnsAt("2026-12-28T13:59Z");
+    web.remember(today);
+    web.compassBookings = () => [{ start: today.at, end: Date.parse("2026-12-28T14:51Z") }];
+    expect(web.reflectCard().html).toBe("");
+  });
+  it.each(["manual", "skip"])("asks about a changed booking once without claiming a caught wave, %s", how => {
+    const { web, pg, today, events } = returnsAt("2026-12-29T00:30Z");
+    web.remember(today);
+    const start = Date.parse("2026-12-28T18:15Z"), end = Date.parse("2026-12-28T19:45Z");
+    const booked = { start, end, want: "write" };
+    web.compassBookings = () => [booked];
+    const card = web.reflectCard().html;
+    expect(card).toContain("In Compass · 12:15 to 1:45 pm");
+    expect(card).toContain("Did you get to it today?");
+    expect(card).toContain("Already booked");
+    expect(web.showsBooking(web.reflectCard(), web.pickFor(pg))).toBe(true);
+    expect(web.showsBooking(web.reflectCard(), { status: { booked: { ...booked, want: "create" } } })).toBe(false);
+    expect(web.showsBooking(web.reflectCard(), { status: { booked: { ...booked, start: start + 60_000 } } })).toBe(false);
+    expect(card).not.toMatch(/7:21|Suggested time|I used this time/);
+    expect(web.logBooking("write", start, end, "caught")).toBe(false);
+    expect(web.logBooking("write", start + 60000, end, how)).toBe(false);
+    expect(web.logBooking("write", start, end, how)).toBe(true);
+    expect(web.logBooking("write", start, end, how)).toBe(false);
+    expect(web.S.askAnyway).toBeUndefined();
+    expect(web.S.done).toHaveLength(1);
+    expect(web.S.done[0]).toMatchObject({ how: how === "skip" ? "skip" : "other", wave: null, planet: null, word: null });
+    expect(web.S.done[0].via).toBe(how === "skip" ? undefined : "manual");
+    expect(events).toEqual([{ event: "log", data: { want: "write", how } }]);
+    expect(web.reflectCard().html).toBe("");
+    expect(web.pickFor(pg).status).toEqual({ booked, label: how === "skip" ? "Skipped today" : "Logged today" });
+    expect(web.doneIn(pg.mine)).toBe(how === "skip" ? 0 : 1);
+    expect(web.nextActivity(pg)).toContain("See Tuesday");
+  });
+  it("drops a stale booking response and never carries it to a different activity or day", () => {
+    const { web } = returnsAt("2026-12-29T00:30Z");
+    const start = Date.parse("2026-12-28T18:15Z"), end = Date.parse("2026-12-28T19:45Z");
+    web.compassBookings = () => [{ start, end }];
+    expect(web.reflectCard().html).toContain("I did it");
+    expect(web.logBooking("create", start, end, "manual")).toBe(false);
+    web.compassBookings = () => [];
+    expect(web.logBooking("write", start, end, "manual")).toBe(false);
+    web.compassBookings = () => [{ start: start - 86400000, end: end - 86400000 }];
+    expect(web.reflectCard().html).toBe("");
+    expect(web.S.done).toEqual([]);
   });
   it("keeps a manual entry separate even at a high-scoring time", () => {
     const { web, events, pg } = returnsAt();
@@ -227,7 +301,7 @@ describe("Going back to the same activity", () => {
     const { web, yesterday } = returnsAt();
     web.logDone("write", "caught", yesterday);
     web.S.askAnyway = yesterday.id;
-    const card = web.reflectCard();
+    const card = web.reflectCard().html;
     expect(card).toContain("My letter");
     expect(card).toContain("Leave unanswered");
     expect(card).not.toContain("today");

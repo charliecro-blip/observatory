@@ -59,6 +59,12 @@ chart, or claim that a specific wave was caught. Undo applies to the latest
 Compass entry for that activity today. A newer entry from the web app stays
 untouched. Recording a task or habit never writes an Astrowaves entry by itself.
 
+An active visit from Today can show a check-in after a linked appointment
+has ended. A matching suggestion the person saw in Astrowaves can be
+marked as used. If the time moved or there was no matching suggestion,
+the person can log the activity separately or skip it. This question
+stores no appointment time, and the separate log gets no wave credit.
+
 ## Moving between the two web apps
 
 See [Using Compass and Astrowaves together](COMPASS.md) for the daily paths.

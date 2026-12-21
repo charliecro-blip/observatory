@@ -10,6 +10,15 @@ Start with the decision someone needs to make. A person who has twenty minutes b
 
 **At the end of the day.** Check off the task or habit once, wherever you see it. If you want the activity in the Astrowaves almanac too, choose Log. Undoing the log leaves the task complete. Open **Log → View my almanac** to read the record. If there’s nothing you want to schedule or log, leave the day as it is.
 
+If a new meeting overlaps an appointment, choose **Change time** on Today.
+Try the first gap or choose **Check with Astrowaves** again. **Save changes**
+moves the original event, so its task or habit stays attached.
+
+When you visit Astrowaves from Today after a session, you may see a question
+about the time you booked. If you moved it away from the suggestion,
+**I did it** records the activity separately in your almanac. You can
+skip the activity or leave the question unanswered.
+
 ## Starting in Astrowaves
 
 | What you want | Where to start | What happens next |

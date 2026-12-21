@@ -267,6 +267,10 @@ waning crescent
 
 ```text
 Suggested time · {day} at {time}
+In Compass · {time range}
+Did you get to it today?
+I did it
+Check your latest plan in Compass.
 I used this time
 I did it at another time
 I skipped it
