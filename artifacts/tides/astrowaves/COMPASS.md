@@ -20,6 +20,10 @@ Start with the decision someone needs to make. A person who has twenty minutes b
 | See regular suggestions on Today | In Astrowaves, go to **You → Open Compass**. | Choose whether to show this browser’s activities on Today. Saving an individual time can also offer this choice. |
 | Pick a day for a longer session | Open **Week** from Compass, then choose the time beside the activity. | Review one time in Compass. **Plan my week** also offers a calendar file for multiple selections and flags overlaps. A time marked **In Compass** takes you to the existing event. |
 
+## Choosing the week
+
+Choose a saved activity in Week to plan just that activity, or leave Everything selected. **Plan my week** proposes times for the next seven days. The list starts with at most one time per activity each day. An activity with no set goal stays unchecked until you choose it. If two sessions overlap, you can decide which to keep. A monthly goal stays in view even when it calls for only one session.
+
 ## What to expect on return
 
 - **Back to Compass** returns to the place you left. A same-day visit in the same tab can restore an unfinished task, habit, search or appointment. The visit expires after two hours.

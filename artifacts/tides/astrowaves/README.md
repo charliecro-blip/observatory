@@ -1,9 +1,10 @@
 # Astrowaves source
 
-Astrowaves finds good times in the local sky for the things a person wants more of, and lets them know before those times come. One engine runs in two places:
+Astrowaves suggests times for a person's activities from the sky over their city. The web app and iPhone beta use the same engine.
 
-- **The web app** at `compass.day/waves` (`static/waves/index.html` plus `static/waves/core.js`).
-- **The iPhone app** in Scriptable (`static/today/starswell.js`, fetched by the loader in `static/today/SETUP.md`). When it can reach `compass.day/waves`, the phone shows the same web interface inside Scriptable. The phone supplies location, calendar events and saved state, and it creates calendar events and reminders itself. Offline, it falls back to its older built-in screens.
+- **Web** at `compass.day/waves` uses `static/waves/index.html` and `static/waves/core.js`.
+- **iPhone** uses Capacitor. The TestFlight app packages the web interface, the engine and the local fonts with `native/build-www.py`. The bridge in `native/host.js` handles the device calendar and notifications.
+- **Legacy Scriptable** still uses `static/today/starswell.js` and the loader in `static/today/SETUP.md`. Its fallback screens and calendar links work differently.
 
 The device calculates the timing.
 
@@ -215,9 +216,9 @@ The free preview also includes chart timing. With no birth time, the app explain
 
 The Plus preview adds the following features.
 
-- **Plan my week.** A proposed week that meets how often you want each thing, on strong waves that miss your calendar. Approve it and everything goes on the calendar at once. Fully automatic rescheduling is left out on purpose, since iOS can't run it reliably.
+- **Plan my week.** The next seven local dates respect the selected activity filter. For each activity the proposal shows at most one suggestion per day. The planner counts completed activities and known upcoming Compass reservations against the goal for each calendar period. Weeks start on Monday. The list caps weekly and monthly picks at the chosen frequency, including visible reservations. An activity without a goal has one optional suggestion, initially unchecked. Both builds check for overlapping times before adding anything. A web calendar file needs to be imported. On iPhone, check the count of events added before retrying.
 - **The longer view.** Thirty and ninety days ahead, with runs of good days for placing bigger things.
-- **Patterns in your almanac.** These appear after eight caught waves, labeled as an early read until twenty.
+- **Patterns in your almanac.** The app needs ten caught waves with a planet recorded and at least four of a kind before describing a pattern.
 - **Room for more.** Up to twelve activities in the planner.
 
 During the beta, Plus is open to everyone. "Preview the free version" under You shows the limits.

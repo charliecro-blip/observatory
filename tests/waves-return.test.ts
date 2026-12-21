@@ -15,12 +15,17 @@ function take(from: string, to: string) {
 const read = [
   take("function parts(", "function hhmm("),
   take("function activityStamp(", "function bookedButton("),
+  take("function compassStart(", "// Freeze the offered"),
+  take("function weekOverlap(", "// End Compass web visit"),
+  take("var OFTEN =", "function oftenSelect("),
+  take("function oftenWord(", "// ---------- state"),
   take("function showOf(", "function readOften("),
   take("function bestOf(", "function pickIds("),
   take("function nextActivity(", "function pickCard("),
   take("function periodStart(", "function noActivities("),
   take("function remember(", "// ---------- Now:"),
   take("function weekDays(", "function skyEv("),
+  take("function weekProposal(", "function shareSheet("),
   take("function logDone(", "document.addEventListener('click'"),
 ].join("\n");
 
@@ -53,6 +58,73 @@ function returnsAt(t = monday, native = false, zone = "America/Chicago") {
   for (const w of pg.windows) w.goal = pg;
   return { web, events, pg, yesterday, today, tomorrow, after };
 }
+describe("A proposed week in the activity’s time zone", () => {
+  it("keeps a once-a-month activity, then uses the next month after a December log", () => {
+    const { web, pg, yesterday, tomorrow, after } = returnsAt();
+    Object.assign(pg.mine, { per: "month", times: 1 });
+    const january = Date.parse("2027-01-01T14:00:00Z");
+    const first = { ...after, id: "write:jan", at: january, start: january, end: january + 600000, score: 12 };
+    tomorrow.score = 8;
+    pg.windows.push(first);
+    expect(web.goalTally(pg.mine)).toBe("Once a month");
+    expect(web.weekProposal(pg).picks).toEqual([tomorrow]);
+    web.logDone("write", "other", yesterday);
+    expect(web.goalTally(pg.mine)).toBe("1 of 1 this month");
+    expect(web.weekProposal(pg).picks).toEqual([first]);
+    web.compassBookings = () => [{ start: first.at, end: first.end }];
+    expect(web.weekProposal(pg)).toEqual({ picks: [], covered: true });
+  });
+  it("honors Monday after a completed week without exceeding the selected weekly frequency", () => {
+    const { web, pg, yesterday, today } = returnsAt("2026-12-27T20:00:00Z");
+    pg.mine.times = 1;
+    web.logDone("write", "caught", yesterday);
+    expect(web.weekProposal(pg).picks).toEqual([today]);
+    web.compassBookings = () => [{ start: today.at, end: today.end }];
+    expect(web.weekProposal(pg).picks).toEqual([]);
+    pg.mine.times = 2;
+    expect(web.weekProposal(pg).picks).toHaveLength(1);
+  });
+  it("shows the chosen cadence before a first log and never holds a skipped day against a goal", () => {
+    const { web, pg, today, tomorrow, after } = returnsAt();
+    Object.assign(pg.mine, { per: "day", times: 1 });
+    expect(web.goalTally(pg.mine)).toBe("Every day");
+    web.logDone("write", "skip", today);
+    expect(web.weekProposal(pg).picks).toEqual([tomorrow, after]);
+    pg.mine.per = "week";
+    expect(web.weekProposal(pg).picks).toEqual([tomorrow]);
+    expect(web.goalTally(pg.mine)).toBe("Once a week");
+  });
+  it("leaves a choice with no frequency unchecked, even with the highest score", () => {
+    const { web, pg, today } = returnsAt();
+    pg.mine.per = "any";
+    expect(web.weekProposal(pg).picks).toEqual([today]);
+    expect(web.initialWeekSelection([today])).toEqual([]);
+    expect(web.goalTally(pg.mine)).toBe("");
+    expect(web.S.saved).toBeUndefined();
+  });
+  it("respects activity filters and gives a reason when the selected activity has no time left", () => {
+    const { web, pg } = returnsAt();
+    let html = "";
+    for (const w of pg.windows) w.clash = true;
+    web.plan = () => ({ goals: [pg, { want: "move" }] });
+    web.sheet = (text: string) => { html = text; };
+    web.findPlace = () => "";
+    web.WEEK_GOAL = "write";
+    web.planWeekSheet();
+    expect(html).toContain("My letter · No other time fits");
+    expect(html).not.toContain("planweek-add");
+  });
+  it.each([true, false])("checks full durations and overlapping choices before adding a week, native=%s", native => {
+    const { web, today } = returnsAt(monday, native);
+    const a = { ...today, goal: { mine: { per: "week" }, dur: 45 } };
+    const b = { ...a, id: "move:b", at: a.at + 44 * 60000, score: 10 };
+    const sameTime = [a, b];
+    expect(web.initialWeekSelection(sameTime)).toEqual([b]);
+    expect(web.checkWeek(sameTime)).toMatch(/overlapping/);
+    b.at += 60000;
+    expect(web.checkWeek(sameTime)).toBe("");
+  });
+});
 describe("Going back to the same activity", () => {
   for (const how of ["caught", "other", "skip"]) {
     it("dates yesterday's " + how + " reply without using up today's suggestion", () => {

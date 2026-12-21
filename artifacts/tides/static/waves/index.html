@@ -419,6 +419,7 @@ function initialWeekSelection(picks) {
   picks.slice().sort(function (a, b) {
     return b.score - a.score || compassStart(a) - compassStart(b);
   }).forEach(function (w) {
+    if (w.goal.mine.per === 'any') return;
     if (!chosen.some(function (other) { return weekOverlap(w, other); })) chosen.push(w);
   });
   return chosen;
@@ -699,8 +700,8 @@ function nextActivity(pg) {
   return '';
 }
 function pickCard(k) {
-  var gl = k.pg.mine, w = k.w, n = doneIn(gl), c = goalColor(gl.want);
-  var tally = gl.per === 'any' ? (n ? n + ' this week' : '') : n + ' of ' + gl.times + ' this ' + gl.per;
+  var gl = k.pg.mine, w = k.w, c = goalColor(gl.want);
+  var tally = goalTally(gl);
   var span = k.pg.spans.filter(function (s) { return +new Date(s.start) <= Date.now() + 864e5 && +new Date(s.end) > Date.now(); })[0];
   var h = '<div class="pick" style="--pc:' + (w ? pc(w.planet) : c) + '"><div class="between"><span class="eyebrow">' + esc(goalName(gl)) + '</span><span class="small muted num">' + esc(tally) + '</span></div>';
   if (k.status) {
@@ -934,15 +935,20 @@ function skyArc(waves) {
   return svg + key;
 }
 
-function progressLine() {
-  var p = plan(); if (!p) return '';
-  return '<div class="small muted">' + p.goals.map(function (pg) { var n = doneIn(pg.mine); return esc(goalName(pg.mine)) + ' <strong class="num" style="color:var(--ink)">' + n + '</strong>' + (pg.mine.per === 'any' ? ' this week' : ' of ' + pg.mine.times + ' this ' + pg.mine.per); }).join(' · ') + '</div>';
-}
-function periodStart(per) {
-  var today = new Date(), back = 0;
+function periodStart(per, date) {
+  var today = date || new Date(), back = 0;
   if (per === 'week') back = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(parts(today, { weekday: 'short' }));
   if (per === 'month') back = +parts(today, { day: 'numeric' }) - 1;
   return +atHour(today, -24 * back);
+}
+function goalPeriod(gl) {
+  return gl.per === 'month' ? 'this month' : gl.per === 'day' ? 'today' : 'this week';
+}
+function goalTally(gl) {
+  var n = doneIn(gl);
+  if (gl.per === 'any' || !gl.per) return n ? n + ' this week' : '';
+  if (!n) return oftenWord(gl).replace(/^./, function (c) { return c.toUpperCase(); });
+  return n + ' of ' + gl.times + ' ' + goalPeriod(gl);
 }
 function logLine(gl, how, w) {
   var mine = S.goals.filter(function (x) { return x.want === gl.want; })[0] || gl;
@@ -950,8 +956,7 @@ function logLine(gl, how, w) {
   var when = day && ymd(day) !== ymd(new Date()) ? parts(day, { month: 'short', day: 'numeric' }) : '';
   if (how === 'skip') return 'Skipped for ' + (when || 'today');
   if (when) return goalName(mine) + ' · Logged for ' + when;
-  var period = mine.per === 'month' ? 'this month' : mine.per === 'day' ? 'today' : 'this week';
-  return goalName(mine) + ' · ' + doneIn(mine) + ' ' + period;
+  return goalName(mine) + ' · ' + doneIn(mine) + ' ' + goalPeriod(mine);
 }
 function doneIn(gl) {
   var start = periodStart(gl.per === 'any' || !gl.per ? 'week' : gl.per);
@@ -1645,18 +1650,54 @@ function goalSheet(i, keep) {
 function logSheet() {
   sheet('<h2>What did you just do?</h2><div class="list">' + S.goals.map(function (gl, i) { return '<button class="item" data-act="lognow" data-i="' + i + '"><span class="g" style="color:var(--accent)">' + topGlyph(gl.want) + V + '</span><span></span><span>' + esc(goalName(gl)) + '</span><span></span></button>'; }).join('') + '</div>');
 }
-function planWeekSheet() {
-  var p = plan(), picks = [];
-  p.goals.forEach(function (pg) {
-    var need = Math.max(0, Math.round(pg.mine.per === 'day' ? pg.mine.times * 7 : pg.mine.per === 'month' ? pg.mine.times / 4 : pg.mine.per === 'any' ? 1 : pg.mine.times) - doneIn(pg.mine)), days = {};
-    need = Math.max(0, need - compassBookings(pg.want).filter(function (b) { return b.end > Date.now(); }).length);
-    weekBest(pg).sort(function (a, b) { return b.score - a.score; }).slice(0, need).forEach(function (w) { picks.push(w); });
+// The picker shows the next seven local dates, which can cross a Monday
+// or month boundary. Count what was logged or booked in each actual goal
+// period. Never scale a monthly goal to a fraction of a week.
+function weekProposal(pg) {
+  var gl = pg.mine, per = gl.per || 'week', times = gl.times || 1;
+  var days = weekDays(), visible = days.map(ymd), left = {}, used = 0;
+  var options = weekBest(pg), picks = [];
+  var earliest = periodStart(per, days[0]);
+  function key(at) { return periodStart(per, new Date(at)); }
+  days.forEach(function (d) { left[key(d)] = times; });
+  S.done.forEach(function (d) {
+    if (d.want !== pg.want || d.how === 'skip') return;
+    var at = activityStamp(d);
+    if (+new Date(at) < earliest) return;
+    var id = key(at);
+    if (left[id] > 0) left[id]--;
   });
-  picks.sort(function (a, b) { return COMPASS_WEB ? compassStart(a) - compassStart(b) : new Date(a.start) - new Date(b.start); });
+  compassBookings(pg.want).forEach(function (b) {
+    if (b.end <= Date.now() || visible.indexOf(ymd(b.start)) < 0) return;
+    used++;
+    var id = key(b.start);
+    if (left[id] > 0) left[id]--;
+  });
+  // One optional example for an activity without a quota. For daily
+  // activities Week offers one best time a day, even for a larger goal.
+  if (per === 'any') return { picks: !used && options.length ? [bestOf(options)] : [], covered: !!used };
+  var limit = per === 'day' ? days.length : Math.max(0, times - used);
+  options.sort(function (a, b) {
+    return key(compassStart(a)) - key(compassStart(b)) ||
+      b.score - a.score || compassStart(a) - compassStart(b);
+  }).forEach(function (w) {
+    var id = key(compassStart(w));
+    if (left[id] > 0 && picks.length < limit) { left[id]--; picks.push(w); }
+  });
+  return { picks: picks, covered: limit === 0 || Object.keys(left).every(function (id) { return left[id] <= 0; }) };
+}
+function planWeekSheet() {
+  var p = plan(), picks = [], gaps = [];
+  if (!p) return;
+  p.goals.forEach(function (pg) {
+    if (WEEK_GOAL !== 'all' && WEEK_GOAL !== pg.want) return;
+    var selected = weekProposal(pg);
+    if (selected.picks.length) picks = picks.concat(selected.picks);
+    else gaps.push(esc(goalName(pg.mine)) + ' · ' + (selected.covered ? 'Already logged or planned' : 'No other time fits in the next seven days'));
+  });
+  picks.sort(function (a, b) { return compassStart(a) - compassStart(b); });
   PICKS = picks;
-  if (COMPASS_WEB) return webWeekSheet(picks);
-  sheet('<h2>Your week, proposed</h2><p class="small muted">Uncheck any times you want to leave off your calendar.</p><div class="list">' + picks.map(function (w, i) { return '<label class="item" style="grid-template-columns:26px 26px 92px minmax(0,1fr)"><input type="checkbox" checked data-pick="' + i + '" id="pk' + i + '">' + g(w.planet) + '<span class="small">' + parts(w.start, { weekday: 'short' }) + ' ' + tm(w.offered || w.at || w.start) + '</span><span style="min-width:0">' + esc(goalName(w.goal.mine)) + ' <span class="muted">· ' + esc(word(w.planet, w.goal.mine)) + '</span></span></label>'; }).join('') + '</div>' +
-    (picks.length ? '<button class="btn wide" data-act="planweek-add">Add these to my calendar</button>' : '<p>Nothing left to place this week.</p>'));
+  showWeekSheet(picks, gaps);
 }
 var PICKS = [];
 function selectedWeek() {
@@ -1668,18 +1709,24 @@ function weekActions() {
   if (!area) return;
   area.querySelector('[role=status]').textContent = error || (chosen.length === 1 ? 'One time selected' : chosen.length + ' times selected');
   area.querySelector('[data-act="planweek-add"]').disabled = !!error;
-  area.querySelector('[data-act="week-clear"]').textContent = chosen.length ? 'Clear all' : 'Restore picks';
+  var clear = area.querySelector('[data-act="week-clear"]');
+  clear.hidden = !chosen.length && !initialWeekSelection(PICKS).length;
+  clear.textContent = chosen.length ? 'Clear all' : 'Restore picks';
   area.querySelector('.review-one').innerHTML = !error && chosen.length === 1 ? compassButton(chosen[0], !!VISIT) : '';
 }
-function webWeekSheet(picks) {
+function showWeekSheet(picks, gaps) {
   var chosen = initialWeekSelection(picks);
-  var intro = '<h2>Plan my week</h2>' + findPlace();
+  var optional = picks.filter(function (w) { return w.goal.mine.per === 'any'; });
+  var intro = '<h2>Plan my week</h2>' + (COMPASS_WEB ? findPlace() : '');
+  if (gaps.length) intro += '<ul class="small muted"><li>' + gaps.join('</li><li>') + '</li></ul>';
   if (!picks.length) {
-    sheet(intro + '<p>No additional times fit your week and activity goals.</p><button class="btn" data-act="find">Find another time</button>');
+    sheet(intro + '<button class="btn" data-act="find">Find another time</button>');
     return;
   }
-  sheet(intro + '<p class="small muted" style="margin:0">Choose one time to review in Compass or download a calendar file for all the times you select.</p>' +
-    (chosen.length < picks.length ? '<p class="small" style="margin:0">We’ve checked a set of times that don’t overlap.</p>' : '') +
+  sheet(intro + '<p class="small muted" style="margin:0">' +
+    (COMPASS_WEB ? 'Choose one time to review in Compass or download a calendar file for all the times you select.' : 'Choose which times to add to your calendar.') + '</p>' +
+    (optional.length ? '<p class="small" style="margin:0">For activities without a goal, choose a time only if you want one.</p>' : '') +
+    (chosen.length + optional.length < picks.length ? '<p class="small" style="margin:0">We’ve checked a set of times that don’t overlap.</p>' : '') +
     '<div class="week-list">' + picks.map(function (w, i) {
       var start = compassStart(w), end = start + w.goal.dur * 60000;
       return '<label class="item"><input type="checkbox"' + (chosen.indexOf(w) >= 0 ? ' checked' : '') + ' data-pick="' + i + '">' +
@@ -1687,7 +1734,7 @@ function webWeekSheet(picks) {
         ' · ' + range(start, end) + '</small></span>' + g(w.planet) + '</label>';
     }).join('') + '</div><div class="compass-choice week-actions" id="week-actions">' +
     '<div class="between" style="gap:12px"><p role="status" class="small"></p><button type="button" data-act="week-clear">Clear all</button></div>' +
-    '<div class="review-one"></div><button type="button" class="btn' + (VISIT ? ' soft' : '') + '" data-act="planweek-add">Download calendar file</button></div>');
+    '<div class="review-one"></div><button type="button" class="btn' + (VISIT ? ' soft' : '') + '" data-act="planweek-add">' + (COMPASS_WEB || !HOST ? 'Download calendar file' : 'Add to my calendar') + '</button></div>');
   weekActions();
 }
 function shareSheet(w) {
@@ -2027,8 +2074,7 @@ document.addEventListener('click', function (ev) {
     }
     case 'planweek-add': {
       var ch = selectedWeek();
-      if (COMPASS_WEB && checkWeek(ch)) { weekActions(); break; }
-      if (!ch.length) { toast('Choose at least one time.'); break; }
+      if (checkWeek(ch)) { weekActions(); break; }
       if (!(HOST && HOST.addEvent)) {
         ch.forEach(function (x) { if (S.saved.indexOf(x.id) < 0) S.saved.push(x.id); });
         save();
@@ -2104,7 +2150,7 @@ document.addEventListener('input', function (ev) {
 });
 document.addEventListener('change', function (ev) {
   var t = ev.target;
-  if (COMPASS_WEB && t.hasAttribute('data-pick')) weekActions();
+  if (t.hasAttribute('data-pick')) weekActions();
   if (t.getAttribute('data-set')) { S[t.getAttribute('data-set')] = +t.value; save(); render(); }
   if (t.id === 'ob-kind') {
     OB.pick = t.value || null;

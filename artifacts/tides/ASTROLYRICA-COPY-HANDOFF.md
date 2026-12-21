@@ -186,7 +186,11 @@ We’ve checked a set of times that don’t overlap.
 Choose at least one time.
 Uncheck the time for {activity} because it has passed.
 Choose one of the overlapping times for “{activity}” and “{other activity}”.
-No additional times fit your week and activity goals.
+{activity} · Already logged or planned
+{activity} · No other time fits in the next seven days
+For activities without a goal, choose a time only if you want one.
+Choose which times to add to your calendar.
+Add to my calendar
 Find another time
 Clear all
 Restore picks
@@ -249,6 +253,10 @@ I did it at another time
 I skipped it
 Would it have happened without Astrowaves?
 Leave unanswered
+{chosen frequency, such as Every day or Once a month}
+{count} of {target} today
+{count} of {target} this week
+{count} of {target} this month
 {activity} · {count} today
 {activity} · {count} this week
 {activity} · {count} this month
