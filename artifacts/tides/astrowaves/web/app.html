@@ -550,14 +550,29 @@ function resetSheet() {
   sheet('<h2>Start over ' + where + '?</h2>' +
     '<p>This clears your Astrowaves activities, log, chart and preferences ' + where + '.' +
     (HOST && HOST.native ? ' It also cancels Astrowaves notifications on this iPhone.' : '') + '</p>' +
+    (!HOST ? '<p>It also removes activity links and turns off suggestions on Today for every Compass account in this browser.</p>' : '') +
     '<p class="small muted">Events you saved in Compass or Calendar stay in place, along with feedback and reports you already sent. ' + keep + '</p>' +
     (S.sid ? '<p class="small">If you plan to request deletion of past reports, keep this ID first · <span class="num">' + esc(S.sid) + '</span></p>' : '') +
     '<button class="btn wide" data-act="close">Keep my data</button>' +
     '<button class="btn soft wide" data-act="confirm-reset">Clear Astrowaves ' + where + '</button>');
 }
-function resetSession() {
+function forgetBrowserLinks() {
+  // The browser has one Astrowaves profile, even when people switch
+  // Compass accounts. Keep the calendar gaps and the unfinished form.
+  if (HOST) return;
+  if (VISIT && VISIT.calendar) VISIT.calendar.booked = [];
+  try {
+    var key = 'compass:astrowaves:visit', saved = JSON.parse(sessionStorage.getItem(key));
+    if (saved && saved.calendar && saved.calendar.booked) {
+      saved.calendar.booked = [];
+      sessionStorage.setItem(key, JSON.stringify(saved));
+    }
+  } catch (e) { /* A visit is optional when tab storage isn't available. */ }
+}
+function resetSession(replacement) {
   clearTimeout(STAT_T); STATQ = []; hostQ = [];
-  S = blank();
+  forgetBrowserLinks();
+  S = Object.assign(blank(), replacement || {});
   OB = { step: 0, text: '', guess: [], pick: null, flavor: null, times: 2, per: 'any', show: 'best' };
   FIND = { want: null, minutes: null, when: null, text: '', oneOff: false }; FOUND = {};
   CAL = null; BUSY = VISIT ? compassBlocks() : []; PLAN = null; PICKS = []; GS = null;
@@ -578,7 +593,8 @@ function startOver() {
   try {
     for (var i = localStorage.length - 1; i >= 0; i--) {
       var key = localStorage.key(i);
-      if (key && key.indexOf('aw-rare-') === 0) localStorage.removeItem(key);
+      if (key && (key.indexOf('aw-rare-') === 0 ||
+          (!HOST && /^(?:compass-wave-links|compass-show-waves):/.test(key)))) localStorage.removeItem(key);
     }
     localStorage.removeItem(KEY);
   } catch (e) {
@@ -592,10 +608,16 @@ function startOver() {
 // Compass Today can add or undo a web activity while this tab is open.
 // Share the log without replacing a half-written activity or phone state.
 if (!HOST) {
-  var refreshLog = function () {
+  var refreshLog = function (cleared) {
     var fresh;
     try { fresh = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return; }
     if (fresh && fresh.v !== S.v) return;
+    // A page in the back-forward cache may have missed the removal.
+    // A replacement profile must not inherit this page's chart or log.
+    if (cleared || (S.onboarded && (!fresh || !fresh.onboarded || fresh.onboardedAt !== S.onboardedAt))) {
+      resetSession(fresh);
+      return;
+    }
     // Another tab can opt out while this tab is waiting to send a batch.
     if ((!fresh || fresh.stats !== true || fresh.sid !== S.sid) && S.stats === true) {
       S.stats = false; S.statHold = []; STATQ = []; clearTimeout(STAT_T);
@@ -607,9 +629,7 @@ if (!HOST) {
     if (!layer.innerHTML && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) render();
   };
   window.addEventListener('storage', function (e) {
-    if (e.key !== KEY) return;
-    if (e.newValue === null) resetSession();
-    else refreshLog();
+    if (e.key === KEY || e.key === null) refreshLog(e.newValue === null);
   });
   window.addEventListener('pageshow', function (e) { if (e.persisted) refreshLog(); });
 }

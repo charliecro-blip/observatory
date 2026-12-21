@@ -132,6 +132,68 @@ describe("Starting over on one device", () => {
     await web.removePhoneAlerts();
     expect(result().data).toMatch(/Check your notifications.*Try again.*Open Settings/);
   });
+  it("disconnects the shared browser profile from Today without erasing Compass or its draft", () => {
+    const { web, store, result } = example(false);
+    store.set("compass-show-waves:one", "true");
+    store.set("compass-show-waves:two", "true");
+    store.set("compass-wave-links:one", "private links");
+    store.set("compass-wave-links:two", "other links");
+    store.set("compass-tester-id", "compass");
+    store.set("compass-notif-optin-dismissed", "true");
+    const tab = new Map([["compass:astrowaves:resume", "unfinished Compass task"]]);
+    const key = "compass:astrowaves:visit";
+    const busy = [{ start: 10, end: 30 }];
+    web.VISIT = { sent: 4, owner: "compass", calendar: { busy, booked: [{ ...busy[0], want: "write" }] } };
+    tab.set(key, JSON.stringify(web.VISIT));
+    web.sessionStorage = {
+      getItem: (k: string) => tab.get(k) ?? null,
+      setItem: (k: string, v: string) => tab.set(k, v),
+    };
+    web.compassBlocks = () => busy;
+    web.resetSheet();
+    expect(store.has("compass-show-waves:one")).toBe(true);
+    web.startOver();
+    expect([...store.keys()]).toEqual(["obs_tester_id", "compass-tester-id", "compass-notif-optin-dismissed"]);
+    expect(result().data).toContain("every Compass account");
+    expect(tab.get("compass:astrowaves:resume")).toBe("unfinished Compass task");
+    expect(web.VISIT.calendar).toEqual({ busy, booked: [] });
+    expect(JSON.parse(tab.get(key)!)).toEqual(web.VISIT);
+  });
+  it("forgets a cleared profile when a frozen page comes back without a storage event", () => {
+    const { web, store, result } = example(false);
+    const events: Record<string, (event: object) => void> = {};
+    web.S.onboarded = true;
+    web.TAB = "today";
+    web.S.done = [];
+    web.S.onboardedAt = 320;
+    web.window = { addEventListener: (event: string, fn: (event: object) => void) => { events[event] = fn; } };
+    web.localStorage.getItem = (k: string) => store.get(k) ?? null;
+    store.set("astrowaves-web", JSON.stringify(web.S));
+    vm.runInContext(take("// Compass Today can add or undo", "function save()"), web);
+    events.pageshow({ persisted: true });
+    expect(result().renders).toBe(0);
+    store.delete("astrowaves-web");
+    events.pageshow({ persisted: true });
+    expect(web.S).toMatchObject({ goals: [], birth: null, onboarded: false });
+    expect(result().renders).toBe(1);
+    expect(web.STATQ).toEqual([]);
+    expect(store.has("astrowaves-web")).toBe(false);
+  });
+  it("does not merge the old chart or unsent answers into a new profile on return", () => {
+    const { web, store } = example(false);
+    const events: Record<string, (event: object) => void> = {};
+    web.window = { addEventListener: (event: string, fn: (event: object) => void) => { events[event] = fn; } };
+    web.localStorage.getItem = (k: string) => store.get(k) ?? null;
+    Object.assign(web.S, { v: 1, onboarded: true, onboardedAt: 12, sid: "first" });
+    const fresh = { v: 1, onboarded: true, onboardedAt: 23, goals: [{ want: "move" }], done: [] };
+    store.set("astrowaves-web", JSON.stringify(fresh));
+    vm.runInContext(take("// Compass Today can add or undo", "function save()"), web);
+    events.pageshow({ persisted: true });
+    expect(web.S).toMatchObject({ ...fresh, birth: null });
+    expect(web.S.sid).toBeUndefined();
+    expect(web.STATQ).toEqual([]);
+    expect(JSON.parse(store.get("astrowaves-web")!)).toEqual(fresh);
+  });
 });
 
 describe("One prompt per Today visit", () => {

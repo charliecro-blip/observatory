@@ -352,6 +352,7 @@ When you use “Tell Charlie,” the app sends your message, its category, any n
 Start over {on this iPhone, in this browser, in Scriptable}?
 This clears your Astrowaves activities, log, chart and preferences {on this iPhone, in this browser, in Scriptable}.
 It also cancels Astrowaves notifications on this iPhone.
+It also removes activity links and turns off suggestions on Today for every Compass account in this browser.
 Events you saved in Compass or Calendar stay in place, along with feedback and reports you already sent.
 Check Scriptable separately for reminders and location settings.
 If you plan to request deletion of past reports, keep this ID first · {ID}
@@ -361,7 +362,7 @@ Check your notifications
 This iPhone couldn’t confirm that it cleared all Astrowaves notifications. Try again or turn off notifications for Astrowaves in Settings.
 Wait for the current request to finish before starting over.
 Astrowaves couldn’t clear the data on this device.
-Under You, choose Start over to clear your Astrowaves activities, log, chart and preferences on this iPhone or in this browser. If you plan to ask us to delete usage counts, keep your reporting ID before you start over. Your Compass account and saved calendar events stay in place. Remove an event in Compass or in the calendar where you added it. You can email us at the address below to request deletion of feedback or usage counts.
+Under You, choose Start over to clear your Astrowaves activities, log, chart and preferences on this iPhone or in this browser. In a browser, this also removes activity links and turns off suggestions on Today for every Compass account in that browser. If you plan to ask us to delete usage counts, keep your reporting ID before you start over. Your Compass account and saved calendar events stay in place. Remove an event in Compass or in the calendar where you added it. You can email us at the address below to request deletion of feedback or usage counts.
 ```
 
 ### Voluntary reporting · astrowaves/web/app.html and static/waves/stats.html
