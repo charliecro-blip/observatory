@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTester } from "@/contexts/tester-context";
 import { daySchedule, nextHabitTimes, type DayHabit, type DayTask } from "@/lib/compassDay";
 import { localDateStr, localDayRange } from "@/lib/dates";
@@ -56,10 +56,11 @@ export function useCompassDay(testerId: string) {
   });
   const google = useGCalStatus(testerId);
   const connected = google.data?.connected === true && !google.data.needsReconnect;
-  const events = useGCalEvents(testerId, range.from, range.to, connected);
+  const events = useGCalEvents(testerId, range.from, range.to, connected, google.data?.mode);
+  const changing = useIsMutating({ mutationKey: ["gcal-connection", testerId] }) > 0;
   const schedule = daySchedule(date, tasks.data ?? [], plans.data ?? [], connected ? events.data?.events ?? [] : [], plans.isSuccess);
   const habitTimes = nextHabitTimes(schedule.timed, now);
-  const calendarPending = plans.isPending || google.isPending || (connected && events.isPending);
+  const calendarPending = changing || plans.isPending || google.isPending || (connected && events.isPending);
   const calendarReady = !calendarPending && !schedule.invalid && !plans.isError && !google.isError
     && !google.data?.needsReconnect && (!connected || !events.isError);
   const waves = useDayWaves(testerId, date, now, plans.data ?? [], schedule.busy, calendarReady);

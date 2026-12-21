@@ -183,7 +183,8 @@ export interface GCalEvent {
   /** Google events marked free stay visible without blocking the time. */
   busy?: boolean;
   color: string | null;
-  htmlLink: string;
+  htmlLink?: string;
+  reference?: boolean;
   location?: string;
   description?: string;
   organizer?: string;
@@ -197,8 +198,10 @@ export interface GCalEvent {
  * them "not connected" would be a lie about what they did; showing "connected"
  * while returning no events is the bug this replaces.
  */
+export type CalendarMode = "primary" | "reference" | "busy";
 export interface GCalStatus {
   connected: boolean;
+  mode?: CalendarMode;
   email?: string;
   configured?: boolean;
   needsReconnect?: boolean;
@@ -220,27 +223,38 @@ export function useGCalStatus(testerId: string | null) {
   });
 }
 
+export type GoogleEvents = { events: GCalEvent[]; mode?: CalendarMode; calendarCount?: number; otherCalendarsUnavailable?: string };
+export class GoogleReadError extends Error {
+  constructor(readonly reason: string, readonly partial?: GoogleEvents) { super("Google Calendar: " + reason); }
+}
+
 export async function loadGCalEvents(testerId: string | null, start: string, end: string, signal?: AbortSignal) {
-  const data = await fetchJson<{ events: GCalEvent[]; error?: string }>(
+  const data = await fetchJson<GoogleEvents & { error?: string; connected?: boolean }>(
     `/api/integrations/google-cal/events?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`,
     { headers: authHeaders(testerId), signal }
   );
   // The route answers 200 with `error` set when Google itself failed or the
   // token would not refresh. That is a failed read, not a free calendar.
-  if (data.error) throw new Error(`Google Calendar: ${data.error}`);
+  if (data.error) throw new GoogleReadError(data.error, data.otherCalendarsUnavailable && Array.isArray(data.events) ? data : undefined);
+  if (data.connected === false) throw new GoogleReadError("disconnected");
   if (!Array.isArray(data.events)) throw new Error("Invalid Google Calendar events");
   return data;
 }
 
-export function useGCalEvents(testerId: string | null, start: string, end: string, enabled: boolean) {
-  return useQuery<{ events: GCalEvent[] }>({
-    queryKey: ["gcal-events", testerId, start, end],
+export function useGCalEvents(testerId: string | null, start: string, end: string, enabled: boolean, mode?: CalendarMode) {
+  const query = useQuery<GoogleEvents>({
+    queryKey: ["gcal-events", testerId, start, end, mode ?? "primary"],
     queryFn: ({ signal }) => loadGCalEvents(testerId, start, end, signal),
     enabled: !!testerId && enabled,
     staleTime: 60_000,
     refetchOnWindowFocus: true,
-    refetchInterval: 600_000,
+    refetchInterval: 300_000,
+    retry: (count, error) => count === 0 && !(error instanceof GoogleReadError),
   });
+  // Render current primary appointments in preference to stale data from a
+  // previous read. Leave the query in its failed state for every time check.
+  if (query.error instanceof GoogleReadError && query.error.partial) return { ...query, data: query.error.partial };
+  return query;
 }
 
 export function useTidesWindows(lat = 40.7, lon = -74.0) {

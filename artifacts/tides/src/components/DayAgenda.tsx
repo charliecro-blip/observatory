@@ -1,4 +1,5 @@
 import { useState } from "react";
+import DayCalendarConnection from "./DayCalendarConnection";
 import { FiArrowUpRight, FiBarChart2, FiCalendar, FiChevronRight, FiEdit2, FiList, FiPlus } from "react-icons/fi";
 import { useTimeFormat } from "@/contexts/preferences-context";
 import { useDayWrite, type CompassDayData } from "@/hooks/useCompassDay";
@@ -73,7 +74,7 @@ function CalendarItem({ item, day, open }: { item: Commitment; day: CompassDayDa
                 ? <a className="cd-title" href={event.htmlLink} target="_blank" rel="noopener noreferrer">
                     {item.title} <FiArrowUpRight aria-label="Open in Google Calendar" /></a>
                 : <span className="cd-title">{item.title}</span>}
-              <small>{event ? "Google Calendar" + (event.busy === false ? " · Marked free" : "")
+              <small>{event ? (event.calendarName || "Google Calendar") + (event.reference ? " · For reference" : event.busy === false ? " · Marked free" : "")
                 : plan?.adHoc ? "Logged in Compass" : plan && !!day.waves.links[plan.id] ? "Saved from Astrowaves" : "Compass"}
                 {event?.location && " · " + event.location}
               </small>
@@ -163,7 +164,12 @@ const gapLines: Record<WaveGap["reason"], string> = {
   skipped: "Skipped today in Astrowaves",
 };
 
-function WaveGaps({ gaps }: { gaps: WaveGap[] }) {
+function WaveGaps({ gaps, visit }: { gaps: WaveGap[]; visit: WaveVisit }) {
+  function week(gap: WaveGap) {
+    if (gap.reason === "logged" || gap.reason === "skipped") return null;
+    return <AstrowavesLink visit={visit} to={{ view: "week", want: gap.want }}
+      label={"See this week for " + gap.title}>See this week</AstrowavesLink>;
+  }
   const grouped = new Map<WaveGap["reason"], WaveGap[]>();
   for (const gap of gaps) {
     if (!grouped.has(gap.reason)) grouped.set(gap.reason, []);
@@ -172,12 +178,12 @@ function WaveGaps({ gaps }: { gaps: WaveGap[] }) {
   return Array.from(grouped, ([reason, items]) => {
     const message = gapLines[reason];
     if (items.length === 1)
-      return <p className="cd-gap" key={reason}><strong>{items[0].title}</strong> · {message}</p>;
+      return <p className="cd-gap" key={reason}><strong>{items[0].title}</strong> · {message} {week(items[0])}</p>;
     return (
       <details key={reason} className="cd-gap">
         <summary>{items.length} activities · {reason === "passed" ? "The suggested times have passed."
           : reason === "late" ? "There isn’t enough time left today." : message}</summary>
-        <ul>{items.map(item => <li key={item.want}>{item.title}</li>)}</ul>
+        <ul>{items.map(item => <li key={item.want}>{item.title} {week(item)}</li>)}</ul>
       </details>
     );
   });
@@ -268,7 +274,7 @@ function WaveSettings({ day }: { day: CompassDayData }) {
                 <p className="cd-note">Suggestions will return when Compass can check your calendar.</p>
               )}
               {waves.failed && <p role="alert">Couldn’t calculate your times. <button onClick={waves.retry}>Try again</button></p>}
-              {waves.choices && <WaveGaps gaps={waves.choices.gaps} />}
+              {waves.choices && <WaveGaps gaps={waves.choices.gaps} visit={visit} />}
               {waves.choices && <p className="cd-note">
                 {waves.city ? "Sky over " + waves.city + " · " : ""}Times shown on your clock
               </p>}
@@ -286,7 +292,7 @@ export default function DayAgenda({ day, onCalendar, open, compare, onCompare }:
   day: CompassDayData; onCalendar: () => void; open: OpenSchedule;
   compare: boolean; onCompare: (compare: boolean) => void;
 }) {
-  const { schedule, calendarPending, plans, google, connected, events, waves } = day;
+  const { schedule, calendarPending, plans, connected, waves } = day;
   const picks = (waves.choices?.picks ?? []).slice().sort((a, b) => a.start - b.start);
   const scale = compare && comparisonAxis(picks, schedule.busy, schedule.bounds);
   const fmt = useTimeFormat();
@@ -307,14 +313,7 @@ export default function DayAgenda({ day, onCalendar, open, compare, onCompare }:
       </div>
       {calendarPending && <p role="status">Checking the calendar…</p>}
       {plans.isError && <p role="alert">Couldn’t refresh Compass events. <button onClick={() => plans.refetch()}>Try again</button></p>}
-      {google.isError || (connected && events.isError) ? (
-        <p role="alert">Couldn’t check Google Calendar. <button onClick={() => google.isError ? google.refetch() : events.refetch()}>Try again</button></p>
-      ) : google.data?.needsReconnect ? (
-        <p role="alert">Google Calendar needs to reconnect. <button onClick={onCalendar}>Open Calendar</button></p>
-      ) : google.data && !connected ? (
-        <p className="cd-note">{google.data.configured === false ? "Google Calendar isn’t available." :
-          <button onClick={onCalendar}>Connect Google Calendar <FiChevronRight aria-hidden /></button>}</p>
-      ) : null}
+      <DayCalendarConnection day={day} />
       {schedule.invalid && <p role="alert">An event has an unreadable time. <button onClick={onCalendar}>Check Calendar</button></p>}
       {waves.state === "ready" && <WaveLog day={day} compare={compare} onCompare={onCompare} />}
       {scale && (
@@ -347,7 +346,7 @@ export default function DayAgenda({ day, onCalendar, open, compare, onCompare }:
       </ol>}
       {day.calendarReady && !ahead.length && !picks.length && !waves.pending &&
         <p className="cd-empty"><FiCalendar aria-hidden />
-          {schedule.allDay.length ? "No timed events left today." : earlier.length ? "No more events today." : "Nothing scheduled today."}</p>}
+          {schedule.allDay.length ? "No timed events left today." : earlier.length ? "No more events today." : connected ? "Nothing scheduled today." : "No Compass events today."}</p>}
       <WaveSettings day={day} />
       <VisitStatus visit={day.visit} />
     </section>

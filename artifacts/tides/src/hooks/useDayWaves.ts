@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
-  WAVES_KEY, addWaveLink, readWaveLinks, readWaveSource, savedActivity, updateWaveLog, waveChoices, waveProgress, waveRequest,
+  WAVES_KEY, addWaveLink, readWaveLinks, readWaveSource, savedActivity, updateWaveLog, waveClock, waveChoices, waveProgress, waveRequest,
   type WaveGroup, type WaveLogAction,
 } from "@/lib/dayWaves";
 import { runWaveJob } from "@/lib/dayWaveSearch";
@@ -34,6 +34,7 @@ export function useDayWaves(testerId: string, date: string, now: number,
   const [retry, setRetry] = useState(0);
   const source = useMemo(() => raw === "off" ? { state: "off" as const } : readWaveSource(raw), [raw]);
   const settings = source.state === "ready" ? source.settings : null;
+  const clock = useMemo(() => settings ? waveClock(settings) : undefined, [settings]);
   const linkKey = "compass-wave-links:" + testerId;
   const index = useSyncExternalStore(subscribe, () => {
     try { return settings && localStorage.getItem(linkKey); } catch { return null; }
@@ -111,7 +112,7 @@ export function useDayWaves(testerId: string, date: string, now: number,
   return {
     state: source.state, show, storageError, choices, links, linksForDate, activities, remember, progress, record, logError,
     hours: settings ? { wake: settings.wake ?? 7, sleep: settings.sleep ?? 22.5, zone: settings.loc.tz } : undefined,
-    city: settings?.loc.city, retry: () => setRetry(n => n + 1),
+    clock, city: settings?.loc.city, retry: () => setRetry(n => n + 1),
     failed: groups === null, pending: !!request && groups === undefined,
   };
 }

@@ -1,14 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 
-const ROUTE = readFileSync("artifacts/api-server/src/routes/googleCal.ts", "utf8");
+const READER = readFileSync("artifacts/api-server/src/lib/googleCalendar.ts", "utf8");
 const PLANNER = readFileSync("artifacts/tides/src/components/Planner.tsx", "utf8");
 
 describe("a day blocked off in Google is a day the weaver leaves alone", () => {
   it("asks the calendar whether an event occupies time", () => {
     // Google's own flag, rather than guessing from the title: an out-of-office
     // day and a friend's birthday are both all-day events.
-    expect(ROUTE).toContain('busy: item.transparency !== "transparent"');
+    expect(READER).toContain('item.transparency !== "transparent"');
   });
 
   it("no longer drops every all-day event before it reaches the weaver", () => {

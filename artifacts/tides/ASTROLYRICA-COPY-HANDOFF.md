@@ -16,6 +16,18 @@ The Today tab is the shared starting page. Keep appointment times separate
 from task deadlines. A suggested time only goes on the calendar when the
 person saves it. Refer to the browser because the iPhone app has separate storage.
 
+### Google Calendar · src/components/DayCalendarConnection.tsx
+
+Keep the three choices distinct. Only the last lets other calendars reserve time in Compass.
+
+```ts
+[
+  { value: "primary", label: "Primary calendar only", detail: "Compass plans around busy time on your primary calendar." },
+  { value: "reference", label: "Show my other calendars", detail: "Events on other calendars checked in Google appear here and leave your time open." },
+  { value: "busy", label: "Plan around my other calendars", detail: "Compass also avoids busy times on other calendars checked in Google." },
+]
+```
+
 ### First visit · src/lib/tour.ts
 
 Keep the four anchors and the final button.
@@ -25,7 +37,7 @@ Keep the four anchors and the final button.
   {
     anchor: "day-calendar",
     title: "Your calendar",
-    body: "Use the plus sign to add a time to Compass. If you’ve connected Google Calendar, its events appear here too.",
+    body: "Connect Google Calendar here to see your events, or use the plus sign to add a time to Compass.",
   },
   {
     anchor: "day-tasks",
@@ -56,7 +68,7 @@ Keep the four anchors and the final button.
     title: "Today",
     lead: "Your calendar, tasks, habits and Astrowaves share one page.",
     points: [
-      { term: "Calendar", text: "Use the plus sign to add an event to Compass or the pencil to change its time. If you’ve connected Google Calendar, you can open a Google event to edit it there." },
+      { term: "Calendar", text: "Connect Google Calendar on Today, then open its name to choose which calendars to show. Use the plus sign to add an event to Compass or the pencil to change its time. Open a Google event to edit it in Google Calendar." },
       { term: "Tasks", text: "Tap a task’s name to change the deadline, or use the clock to book a time without changing when it’s due. A scheduled task appears on the calendar." },
       { term: "Habits", text: "Use the clock to schedule a habit, then check it off here or on the calendar. Both update the same count." },
       { term: "Astrowaves", text: "Choose Check with Astrowaves while scheduling an event, task or habit, or set up Astrowaves to see suggestions alongside your events. The plus beside a suggestion lets you link it to a task or habit." },

@@ -1,0 +1,112 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { readGoogleCalendars, busyTimes } from "../artifacts/api-server/src/lib/googleCalendar";
+import { calendarGoogleDays, eventGridMinutes, daySchedule } from "../artifacts/tides/src/lib/compassDay";
+import { localDateStr } from "../artifacts/tides/src/lib/dates";
+import { weekAvailability } from "../artifacts/tides/src/lib/waveVisit";
+
+const options = {
+  token: "test", mode: "primary" as const, signal: new AbortController().signal,
+  start: "2026-03-08T06:00:00Z", end: "2026-03-10T05:00:00Z",
+};
+const day = { id: "closed", summary: "Closed", start: { date: "2026-03-08" }, end: { date: "2026-03-09" } };
+const event = {
+  id: "one", iCalUID: "series", summary: "Book club",
+  start: { dateTime: "2026-03-09T15:00:00Z" }, end: { dateTime: "2026-03-09T16:00:00Z" },
+};
+const selected = { id: "shared@group.calendar.google.com", summary: "Club", summaryOverride: "Local club", selected: true };
+const calls: URL[] = [];
+function provider(respond: (url: URL) => unknown) {
+  vi.stubGlobal("fetch", async (url: string, opts: RequestInit) => {
+    const u = new URL(url);
+    expect(u.origin).toBe("https://www.googleapis.com");
+    expect(opts.headers).toMatchObject({ Authorization: "Bearer test" });
+    calls.push(u);
+    const reply = respond(u);
+    return reply instanceof Response ? reply : Response.json(reply);
+  });
+}
+afterEach(() => { calls.length = 0; vi.unstubAllGlobals(); });
+
+describe("the calendars on Today", () => {
+  it("consults only primary by default, follows even a short first page, and honors busy, free and declined events", async () => {
+    provider(u => u.searchParams.has("pageToken") ? {
+      items: [day, { ...event, transparency: "transparent" },
+        { ...event, id: "ignored", attendees: [{ self: true, responseStatus: "declined" }] },
+        { ...day, status: "cancelled", id: "gone" }], timeZone: "America/Chicago",
+    } : { items: [], nextPageToken: "next" });
+    const result = await readGoogleCalendars(options);
+    expect(calls).toHaveLength(2);
+    expect(calls.every(url => url.pathname.endsWith("/primary/events"))).toBe(true);
+    expect(calls[1].searchParams.get("pageToken")).toBe("next");
+    expect(calls[1].searchParams.get("timeMin")).toBe(options.start);
+    expect(result.entries.map(e => e.event.title)).toEqual(["Closed", "Book club"]);
+    expect(busyTimes(result)).toEqual([{ startMs: +new Date(options.start), endMs: +new Date("2026-03-09T05:00:00Z") }]);
+    expect(daySchedule("2026-03-08", [], [], result.entries.map(e => e.event)).allDay).toHaveLength(1);
+  });
+
+  it.each(["reference", "busy"] as const)("uses checked calendars in %s mode, without duplicating an invitation", async mode => {
+    provider(u => {
+      if (u.pathname.endsWith("/calendarList")) return u.searchParams.has("pageToken") ? { items: [selected] }
+        : { items: [
+          { ...selected, id: "owner", primary: true }, { ...selected, selected: false }, { ...selected, hidden: true },
+          { ...selected, deleted: true }], nextPageToken: "second" };
+      if (u.pathname.endsWith("/primary/events")) return { items: [event] };
+      expect(u.pathname).toContain("shared%40group.calendar.google.com");
+      return { items: [
+        { ...event, id: "copy" },
+        { ...event, start: { dateTime: "2026-03-09T17:00:00Z" }, end: { dateTime: "2026-03-09T18:00:00Z" } },
+      ] };
+    });
+    const data = await readGoogleCalendars({ ...options, mode });
+    expect(data.calendarCount).toBe(2);
+    expect(calls).toHaveLength(4);
+    const events = data.entries.map(e => e.event);
+    expect(events).toHaveLength(2);
+    expect(events[0].id).toBe("one");
+    expect(events[1].id).not.toBe(events[0].id);
+    expect(events[1]).toMatchObject({ calendarName: "Local club", busy: mode === "busy", reference: mode === "reference" });
+    expect(busyTimes(data)).toHaveLength(mode === "busy" ? 2 : 1);
+    const week = weekAvailability("2026-03-09", [], events);
+    expect(JSON.stringify(week)).not.toContain("club");
+    expect(JSON.stringify(week)).toContain(String(Date.parse(event.start.dateTime)));
+  });
+
+  it("does not need the secondary calendar list to calculate availability in reference mode", async () => {
+    provider(() => ({ items: [event] }));
+    const result = await readGoogleCalendars({ ...options, mode: "reference", availabilityOnly: true });
+    expect(busyTimes(result)).toHaveLength(1);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].searchParams.get("fields")).not.toContain("summary");
+  });
+
+  it("keeps an unreadable shared calendar or failed continuation from looking like a free day", async () => {
+    provider(u => u.pathname.endsWith("/calendarList") ? { items: [{ ...selected, accessRole: "freeBusyReader" }] } : { items: [] });
+    await expect(readGoogleCalendars({ ...options, mode: "busy", availabilityOnly: true })).rejects.toMatchObject({ reason: "calendar_access" });
+    provider(u => u.searchParams.has("pageToken") ? new Response("", { status: 503 }) : { items: [day], nextPageToken: "more" });
+    await expect(readGoogleCalendars(options)).rejects.toMatchObject({ reason: "fetch_failed" });
+    provider(() => new Response(null, { status: 401 }));
+    await expect(readGoogleCalendars(options)).rejects.toMatchObject({ reason: "grant_expired" });
+  });
+
+  it("preserves primary events when another calendar fails but never treats the partial response as availability", async () => {
+    provider(u => u.pathname.endsWith("/primary/events") ? { items: [event] } : new Response(null, { status: 503 }));
+    const result = await readGoogleCalendars({ ...options, mode: "busy" });
+    expect(result.problem).toBe("fetch_failed");
+    expect(result.entries[0].event.title).toBe("Book club");
+    expect(() => busyTimes(result)).toThrow();
+  });
+
+  it("shows a two-day event on the same dates in Today and Calendar and clips an overnight meeting at midnight", () => {
+    const dates = ["2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"];
+    const events = [
+      { id: "a", title: "Away", allDay: true, start: dates[1], end: dates[3], color: null },
+      { id: "b", title: "Night shift", allDay: false, start: new Date(dates[1]+"T22:00").toISOString(), end: new Date(dates[2]+"T07:00").toISOString(), color: null },
+    ];
+    const map = calendarGoogleDays(dates, events);
+    expect([...map.values()].map(days => days.length)).toEqual([0, 2, 2, 0]);
+    expect(dates.map(d => daySchedule(d, [], [], events).busy.length)).toEqual([0, 2, 2, 0]);
+    expect(eventGridMinutes(events[1], dates[1])).toEqual({ start: 1320, end: 1440 });
+    expect(eventGridMinutes(events[1], dates[2])).toEqual({ start: 0, end: 420 });
+    expect(localDateStr(new Date(events[1].start))).toBe(dates[1]);
+  });
+});

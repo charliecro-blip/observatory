@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Astrowaves">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="astrowaves-build" content="Web aa089c1f">
+<meta name="astrowaves-build" content="Web 98d39fb5">
 <title>Astrowaves</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F3EEE4">
@@ -1418,7 +1418,7 @@ function weekShores(gls) {
     var key = ymd(d), ws = [], inSpan = null;
     gls.forEach(function (pg) { ws = ws.concat(pg.windows.filter(function (w) { return ymd(w.start) === key; })); pg.spans.forEach(function (s) { if (ymd(s.start) === key) inSpan = s; }); });
     var bits = skyBits(key);
-    if (inSpan) bits.push('<span class="skyb plain">' + esc(spanRange(inSpan)) + ': easier days for ' + esc(goalName(inSpan.goal.mine)).toLowerCase() + '</span>');
+    if (inSpan) bits.push('<span class="skyb plain">Favorable days for “' + esc(goalName(inSpan.goal.mine)) + '” · ' + esc(spanRange(inSpan)) + '</span>');
     h += '<div class="day shore"><button class="dayhead" data-act="wk-day" data-v="' + key + '"><strong>' + dayName(d) + '</strong><span class="small muted">' + parts(d, { weekday: 'short', month: 'short', day: 'numeric' }) + ' ›</span></button>' + strip(ws, key) +
       '<div class="skyline">' + (bits.length ? bits.join('<span class="dot"> · </span>') : '<span class="skyb plain">No aspects between planets this day</span>') + '</div></div>';
   });

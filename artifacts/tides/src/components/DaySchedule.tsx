@@ -46,7 +46,7 @@ export default function DaySchedule({ day, target, close, saved }: {
   const dateLabel = today ? "Today" : new Date(date + "T12:00").toLocaleDateString("en-US",
     { weekday: "long", month: "short", day: "numeric" });
   const range = localDayRange(date);
-  const other = useGCalEvents(day.testerId, range.from, range.to, connected && !today);
+  const other = useGCalEvents(day.testerId, range.from, range.to, connected && !today, google.data?.mode);
   const events = today ? day.events : other;
   const schedule = today ? day.schedule : daySchedule(date, tasks.data ?? [], plans.data ?? [],
     connected ? events.data?.events ?? [] : [], plans.isSuccess);

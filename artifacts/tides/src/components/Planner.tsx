@@ -239,6 +239,7 @@ export default function Planner({ testerId, lat, lon, seedList, onSeedConsumed, 
       if (!r.ok) return { ok: false, busy: [] };
       const data = await r.json();
       if (data?.connected === false) return { ok: true, busy: [] };
+      if (data?.error || !Array.isArray(data?.events)) return { ok: false, busy: [] };
       return {
         ok: true,
         busy: (data.events ?? [])

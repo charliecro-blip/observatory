@@ -134,7 +134,7 @@ export function dayKeyInZone(d: Date, timeZone: string): string {
  * twice in that window. This is the standard fixed-point technique for
  * zone-safe local-midnight without pulling in a full tz-database library.
  */
-function civilMidnightUTC(y: number, m: number, day: number, timeZone: string): Date {
+export function civilMidnightUTC(y: number, m: number, day: number, timeZone: string): Date {
   const guessMs = Date.UTC(y, m - 1, day);
   const offset1 = offsetMinutesFor(new Date(guessMs), timeZone);
   const candidateMs = guessMs + offset1 * 60000;

@@ -72,7 +72,7 @@ export function useWaveVisit(owner: string, date: string, ready: boolean, connec
         if (!status.needsReconnect) {
           const events = status.connected ? (await loadGCalEvents(owner, localDayRange(date).from,
             localDayRange(addDaysLocal(date, VISIT_DAYS - 1)).to, request.signal)).events : [];
-          if (events.length < 500) calendar = weekAvailability(date, windows, events, linksForDate);
+          calendar = weekAvailability(date, windows, events, linksForDate);
         }
       } catch { request.abort(); /* Calendar confirmation still happens on return. */ }
       finally { clearTimeout(timeout); }

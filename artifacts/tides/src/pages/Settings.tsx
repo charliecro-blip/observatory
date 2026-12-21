@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useGCalStatus } from "@/hooks/useTides";
+import { useCalendarConnection } from "@/hooks/useCalendarConnection";
 import { resetTour } from "@/lib/tour";
 import { localToday, addDaysLocal } from "@/lib/dates";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -1627,79 +1629,26 @@ function ExportSection({ testerId }: { testerId: string | null }) {
 // ---- Google Calendar section ----
 
 function GoogleCalSection({ testerId }: { testerId: string | null }) {
-  const qc = useQueryClient();
-  const popupRef = React.useRef<Window | null>(null);
-
-  const { data: status, isLoading } = useQuery<{ connected: boolean; email?: string; configured?: boolean; needsReconnect?: boolean }>({
-    queryKey: ["gcal-status", testerId],
-    queryFn: async () => {
-      const r = await fetch("/api/integrations/google-cal/status", { headers: authH(testerId) });
-      return r.json();
-    },
-    enabled: !!testerId,
-    staleTime: 30_000,
-  });
-
-  const disconnect = useMutation({
-    mutationFn: async () => {
-      await fetch("/api/integrations/google-cal/disconnect", { method: "DELETE", headers: authH(testerId) });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["gcal-status"] });
-      qc.invalidateQueries({ queryKey: ["gcal-events"] });
-    },
-  });
-
-  useEffect(() => {
-    function onMsg(e: MessageEvent) {
-      if (e.data?.type === "google-cal-connected") {
-        qc.invalidateQueries({ queryKey: ["gcal-status"] });
-        qc.invalidateQueries({ queryKey: ["gcal-events"] });
-      }
-    }
-    window.addEventListener("message", onMsg);
-    return () => window.removeEventListener("message", onMsg);
-  }, [qc]);
-
-  function connect() {
-    if (!testerId) return;
-    const url = `/api/integrations/google-cal/auth?testerId=${encodeURIComponent(testerId)}`;
-    popupRef.current = window.open(url, "gcal-connect", "width=500,height=600,left=200,top=100");
-  }
-
+  const { data: status, isLoading, isError, refetch } = useGCalStatus(testerId);
+  const { connect, disconnect, pending, message } = useCalendarConnection(testerId);
+  const style = {
+    padding: "7px 12px", color: "var(--color-primary)", borderRadius: 7, cursor: "pointer",
+    border: "1px solid var(--color-border)", background: "var(--color-card)", fontSize: 13,
+  };
   return (
     <SectionCard title="Integrations">
-      <Row label="Google Calendar" sub="Show your events alongside tidal timing in the Calendar view.">
-        {isLoading ? (
-          <span style={{ fontSize: 10, color: "var(--text-3)" }}>…</span>
-        ) : status?.configured === false ? (
-          <span style={{ fontSize: 10, color: "var(--text-3)", padding: "4px 10px", border: "1px solid var(--color-border)", borderRadius: 6 }}>Not configured</span>
-        ) : status?.connected && status?.needsReconnect ? (
-          // Google dropped the grant. Say so plainly and make the fix one tap —
-          // the alternative (and what shipped before) is a calendar that is
-          // simply empty, with the app still claiming it is connected.
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 10, color: "#a06020", padding: "3px 10px", border: "1px solid #e0c0a0", borderRadius: 6, background: "#a0602018" }}>
-              <span aria-hidden="true">⚠</span> Google signed us out
-            </span>
-            <button onClick={connect} style={{ fontSize: 10, padding: "3px 10px", borderRadius: 6, border: "1px solid var(--color-border)", background: "var(--color-card)", color: "var(--text-2)", cursor: "pointer" }}>
-              Reconnect
-            </button>
-          </div>
-        ) : status?.connected ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ fontSize: 10, color: "#408040", padding: "3px 10px", border: "1px solid #b0d0b0", borderRadius: 6, background: "#40804018" }}>
-              📅 {status.email ?? "Connected"}
-            </span>
-            <button onClick={() => disconnect.mutate()} style={{ fontSize: 10, padding: "3px 8px", borderRadius: 6, border: "1px solid #e0ccc0", background: "#c0604016", color: "#c06040", cursor: "pointer" }}>
-              Disconnect
-            </button>
-          </div>
-        ) : (
-          <button onClick={connect} style={{ fontSize: 11, padding: "5px 14px", borderRadius: 7, border: "1px solid var(--color-border)", background: "var(--color-card)", color: "var(--text-2)", cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
-            <span>📅</span> Connect
-          </button>
-        )}
+      <Row label="Google Calendar" sub="Choose which calendars appear on Today. Compass has read-only access.">
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13, overflowWrap: "anywhere" }}>
+          {isLoading ? <span role="status">Checking connection…</span>
+            : isError ? <button style={style} onClick={() => refetch()}>Retry connection check</button>
+            : status?.configured === false ? <span>Unavailable</span>
+            : status?.connected ? <>
+              <span>{status.email || "Google Calendar"}</span>
+              {status.needsReconnect && <button style={style} onClick={connect} disabled={pending}>Reconnect</button>}
+              <button style={style} onClick={disconnect} disabled={pending}>Disconnect</button>
+            </> : <button style={style} onClick={connect} disabled={!testerId || pending}>Connect</button>}
+          {message && <span role="alert">{message}</span>}
+        </div>
       </Row>
     </SectionCard>
   );

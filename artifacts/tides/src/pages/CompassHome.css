@@ -289,6 +289,22 @@
 .cd-heading { margin-bottom: 9px; flex-wrap: wrap; }
 .cd-heading .cd-icon { background: var(--cd-soft); color: var(--cd-ink); }
 .cd-agenda > .cd-note { margin-bottom: 8px; }
+.cd-google { margin-bottom: 6px; }
+.cd-google:empty { display: none; }
+.cd-google-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
+.cd-google-line > small { flex: 1 1 185px; }
+.cd-google-line > button { flex-shrink: 0; }
+.cd-google-details { color: var(--cd-accent); font-size: 14px; }
+.cd-google-details summary { line-height: 1.45; font-weight: 500; padding: 9px 0; }
+.cd-google-details[open] { flex: 1 1 100%; color: var(--cd-ink); }
+.cd-google-details[open] + button { margin-left: auto; }
+.cd-google-details fieldset { border: 0; margin: 12px 0 0; padding: 0; min-width: 0; }
+.cd-google-details legend { font-weight: 500; padding: 0 0 5px; }
+.cd-google-details label { display: flex; gap: 10px; align-items: flex-start; padding-block: 8px; cursor: pointer; }
+.cd-google-details input { flex: none; width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--cd-accent); }
+.cd-google-details label small { margin-top: 2px; }
+.cd-google-details label:has(input:checked) span { color: var(--cd-accent); }
+.cd-google-line button:disabled { opacity: .7; }
 .cd-agenda > .cd-empty {
   display: flex;
   align-items: center;

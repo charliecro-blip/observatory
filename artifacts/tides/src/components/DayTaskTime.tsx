@@ -24,6 +24,7 @@ export default function DayTaskTime({ day, minutes, selected, choose, editor, in
   choose: (start: number, want: string) => void;
 }) {
   const { profile, lat, lon, locationKnown } = useTester();
+  const fallback = !locationKnown && day.waves.clock;
   const fmt = useTimeFormat();
   const [open, setOpen] = useState(!!initialWant);
   const [activities, setActivities] = useState<ActivityOption[] | null>();
@@ -44,8 +45,9 @@ export default function DayTaskTime({ day, minutes, selected, choose, editor, in
     if (!canCheck || !want || !valid) return null;
     if (activity) return rescheduleSearch(day.date, Date.now(), minutes, JSON.parse(busy), activity);
     if (locationKnown) return taskSearch(day.date, Date.now(), want, minutes, lat, lon, JSON.parse(busy), profile?.chronotype);
+    if (fallback) return rescheduleSearch(day.date, Date.now(), minutes, JSON.parse(busy), { ...fallback, want, flavor: undefined });
     return null;
-  }, [canCheck, activity, locationKnown, day.date, minute, want, valid, minutes, lat, lon, busy, profile?.chronotype, retry]);
+  }, [canCheck, activity, locationKnown, fallback, day.date, minute, want, valid, minutes, lat, lon, busy, profile?.chronotype, retry]);
   useEffect(() => {
     if (!request || "note" in request) return;
     return runWaveJob<TaskTime>(request, result => setAnswer({ request, result }));
@@ -53,7 +55,7 @@ export default function DayTaskTime({ day, minutes, selected, choose, editor, in
   const result: TaskTime | null | undefined = request?.note ? { note: request.note } : request && request === answer?.request ? answer.result : undefined;
   const pick = result && "pick" in result ? result.pick : null;
   const matches = pick && selected?.start === +pick.start && selected.want === want;
-  const city = activity ? activity.city : profile?.locationLabel;
+  const city = activity ? activity.city : fallback ? fallback.city : profile?.locationLabel;
 
   return (
     <div className="cd-suggest">
@@ -84,7 +86,10 @@ export default function DayTaskTime({ day, minutes, selected, choose, editor, in
               </>
             )}
         </div>}
-        {canCheck && !locationKnown && !activity && (!editor || day.waves.state !== "ready") && <small>
+        {canCheck && fallback && !activity && <small>
+          Using {fallback.city || "your location"} and your waking hours from Astrowaves.
+        </small>}
+        {canCheck && !locationKnown && !activity && !fallback && <small>
           Pick a city in Astrowaves, or save your location in Compass Settings to check times here.
         </small>}
         {editor && canCheck && want && valid && minutes <= 1440 && (

@@ -97,6 +97,29 @@ function googleTime(value: string) {
   return Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + "T00:00:00" : value);
 }
 
+/** Month and week use the same half-open local days as Today. Only visit
+ * dates on screen, even for a multi-year subscription or all-day event. */
+export function calendarGoogleDays(dates: string[], events: GCalEvent[]) {
+  const map = new Map<string, GCalEvent[]>();
+  const spans = events.map(event => ({
+    event, start: googleTime(event.start), end: googleTime(event.end),
+  }));
+  for (const date of dates) {
+    const range = dayBounds(date);
+    map.set(date, spans.filter(e => overlaps(range, e)).map(e => e.event));
+  }
+  return map;
+}
+
+export function eventGridMinutes(event: GCalEvent, date: string) {
+  const range = dayBounds(date);
+  const start = new Date(event.start), end = new Date(event.end);
+  return {
+    start: +start <= range.start ? 0 : start.getHours() * 60 + start.getMinutes(),
+    end: +end >= range.end ? 1440 : end.getHours() * 60 + end.getMinutes(),
+  };
+}
+
 export function daySchedule(date: string, tasks: DayTask[], plans: DayPlan[], events: GCalEvent[], plansKnown = true) {
   const bounds = dayBounds(date);
   const blocks = new Map(plans.map(p => [p.id, p]));

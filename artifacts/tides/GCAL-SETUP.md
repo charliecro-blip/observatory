@@ -1,15 +1,8 @@
 # Turning on Google Calendar (production)
 
-The code is already built end-to-end: OAuth connect/callback, token refresh,
-read-only event fetch, disconnect, and a "Connect Google Calendar" button in
-Settings. If it doesn't work in production it's **configuration, not code** —
-three things have to line up. ~15 minutes.
+On Today, **Connect Google Calendar** opens Google in the same tab. Compass asks for read-only access and uses the primary calendar until the person chooses to include other calendars. Calendar, Plan and Settings use the same connection.
 
-Production domain: `https://compass.day` (the callback lives here — see the
-env var note in step 2 for why only one redirect URI is actually live at a
-time). The old Railway URL
-(`https://workspaceapi-server-production-69e7.up.railway.app`) still works as
-the app's URL, but Calendar's callback now targets compass.day.
+Start from [compass.day](https://compass.day/). Compass starts the request with the current signed-in session and checks a ten-minute browser cookie on return. The browser must come back to the same host. A canceled or incomplete connection leaves any existing grant in place.
 
 ---
 
@@ -66,22 +59,17 @@ GOOGLE_CLIENT_SECRET      = <from step 1>
 GOOGLE_CAL_REDIRECT_URI   = https://compass.day/api/integrations/google-cal/callback
 ```
 
-Only **one** `GOOGLE_CAL_REDIRECT_URI` is active at a time — the server sends
-this exact value to Google on every auth request, regardless of which domain
-the user is browsing from. Registering both URIs in Google Cloud (step 1)
-just means you can switch this env var between them without a console trip;
-whichever one is set here is the one that has to work. It **must be
-byte-identical** to a URI registered in Google Cloud. Redeploy after saving.
+Requests from compass.day use `https://compass.day/api/integrations/google-cal/callback` even if Railway still has an older hostname. For a separate environment, set `GOOGLE_CAL_REDIRECT_URI` to that environment’s callback on its own host. Each URL must match its Google Cloud registration exactly. Redeploy after saving.
 
 ---
 
 ## 3. Verify
 
-1. Open the app → **Settings → Google Calendar → Connect**.
-2. You should land on Google's consent screen, approve, and pop back to the app
-   showing "connected".
-3. Your day's events now appear on **Today** and the **Calendar** grid, and the
-   **Planner** (Plan tab) will schedule *around* them as busy time.
+1. Open **Today → Connect Google Calendar**. After approval, Google returns you to Today.
+2. Check one event against Google, including its local date and time. **Refresh** reads the calendar again.
+3. Expand **Google Calendar**. **Show my other calendars** includes the other calendars checked in Google as context. **Plan around my other calendars** also reserves their busy times. Compass stores this choice on the connection. Events marked free do not block a time.
+4. Check that a time already booked is unavailable in the task dialog. With Astrowaves enabled, the visit carries busy intervals without Google event titles.
+5. Use **Settings → Google Calendar → Disconnect** to remove the connection from Compass.
 
 If connect bounces back unconnected: check (a) redirect URI matches exactly,
 (b) you're a Test user (or the app is Published), (c) the three env vars are set

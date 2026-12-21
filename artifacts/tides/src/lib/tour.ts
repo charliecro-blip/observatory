@@ -29,7 +29,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     anchor: "day-calendar",
     title: "Your calendar",
-    body: "Use the plus sign to add a time to Compass. If you’ve connected Google Calendar, its events appear here too.",
+    body: "Connect Google Calendar here to see your events, or use the plus sign to add a time to Compass.",
   },
   {
     anchor: "day-tasks",

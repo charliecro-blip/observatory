@@ -7,7 +7,7 @@ import {
   upcomingConflict, type DayPlan, type DayTask,
 } from "../artifacts/tides/src/lib/compassDay";
 import {
-  readWaveLinks, readWaveSource, savedActivity, updateWaveLog, waveChoices, waveProgress, waveRequest, wakingFit,
+  readWaveLinks, readWaveSource, savedActivity, updateWaveLog, waveChoices, waveClock, waveProgress, waveRequest, wakingFit,
   type WaveGroup, type WaveWindow,
 } from "../artifacts/tides/src/lib/dayWaves";
 import { rescheduleSearch, taskHours, taskSearch, type ActivityOption, type TaskTime } from "../artifacts/tides/src/lib/dayWaveSearch";
@@ -415,6 +415,14 @@ describe("Astrowaves on Today", () => {
 });
 
 describe("Looking for a time from a task", () => {
+  it("can check a different task with an opted-in Astrowaves clock, without a Compass location or chart", () => {
+    const clock = waveClock(settings({ loc: { ...base.loc, tz: "Asia/Kolkata", city: "My city" },
+      goals: [{ want: "create", label: "Private title" }], birth: { utc: "1990-01-01T12:00:00Z" } }));
+    const next = rescheduleSearch(date, ms("09:00"), 20, [], { ...clock, want: "write", flavor: undefined });
+    expect(next).toMatchObject({ mode: "find", tz: "Asia/Kolkata", want: "write", minutes: 20 });
+    expect(JSON.stringify(next)).not.toMatch(/Private|My city|1990|create/);
+  });
+
   it("uses only the saved activity's timing preferences for a replacement in today's remaining hours", () => {
     const config = settings({ loc: { ...base.loc, tz: "Asia/Kolkata", city: "My city" },
       goals: [{ want: "create", label: "Private title", flavor: "finish" }], birth: { utc: "1990-01-01T12:00:00Z" } });

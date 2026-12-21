@@ -84,9 +84,15 @@ const activeGoals = (s: Settings) => s.goals.slice(0, s.plus !== false && !s.fre
 export function savedActivity(s: Settings, want: string) {
   const goal = activeGoals(s).find(g => g.want === want);
   if (!goal) return;
+  return { want, flavor: goal.flavor, ...waveClock(s) };
+}
+
+// A person who has only chosen a city in Astrowaves can still check
+// a one-off task locally. Keep the birth chart and goals out of it.
+export function waveClock(s: Settings) {
   const { lat, lon, city, tz } = s.loc;
   return {
-    want, flavor: goal.flavor, lat, lon, city,
+    lat, lon, city,
     tz: tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     wake: s.wake ?? 7, sleep: s.sleep ?? 22.5,
   };
