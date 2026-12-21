@@ -14,7 +14,7 @@
  * interceptor is installed from main.tsx before anything can fetch.
  */
 
-const KEY_SESSION_TOKEN = "obs_session_token";
+export const KEY_SESSION_TOKEN = "obs_session_token";
 
 export function loadSessionToken(): string | null {
   try { return localStorage.getItem(KEY_SESSION_TOKEN); } catch { return null; }
@@ -47,6 +47,15 @@ export function installSessionInterceptor(): void {
   const original = window.fetch.bind(window);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     if (!isApiRequest(input)) return original(input, init);
+
+    // The key identifies the account being recovered. The active session
+    // may belong to someone else and has no role in this exchange.
+    if (input === "/api/account/recover") return original(input, init);
+
+    // The account switcher can check a saved device session before making
+    // it active. A refusal is about that login, never the current one.
+    if (input === "/api/account/sessions" && init?.method === "GET" &&
+        new Headers(init.headers).has("x-session-token")) return original(input, init);
 
     const token = loadSessionToken();
     let req: RequestInfo | URL = input;

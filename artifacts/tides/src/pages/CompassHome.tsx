@@ -185,6 +185,10 @@ export default function CompassHome({
             <div className="cd-lists">
               <DayTasks day={day} onOpen={() => onWork("tasks")} onSchedule={task => open({ kind: "task", task })} />
               <DayHabits day={day} onOpen={() => onWork("habits")} onSchedule={habit => open({ kind: "habit", habit })} />
+              {day.tasks.isSuccess && !day.tasks.data.length && day.habits.isSuccess && !day.habits.data.length &&
+                !unconfirmed.length && <p className="cd-restore-hint">
+                  Have lists in another Compass account?{" "}<a href="/?restore">Restore with your key</a>
+                </p>}
             </div>
           </div>
           {upcoming.length > 0 && (

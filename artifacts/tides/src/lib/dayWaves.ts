@@ -2,6 +2,7 @@ import { addDaysLocal, localDateStr } from "./dates";
 import { dayBounds, overlaps, type DayPlan, type Interval } from "./compassDay";
 
 export const WAVES_KEY = "astrowaves-web";
+export const showWavesKey = (testerId: string) => "compass-show-waves:" + testerId;
 
 interface Activity {
   want: string;

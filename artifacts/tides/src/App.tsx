@@ -28,6 +28,8 @@ import { localDateStr } from "@/lib/dates";
 import { localToday, addDaysLocal } from "@/lib/dates";
 import { clearArrival, readArrival, type WaveProposal } from "@/lib/waveVisit";
 import CompassHome from "@/pages/CompassHome";
+import RestoreAccount from "@/pages/RestoreAccount";
+import { savedAccounts } from "@/lib/accountSync";
 import WelcomeDay from "@/components/WelcomeDay";
 import FindTime from "@/pages/FindTime";
 import { useDialog } from "@/hooks/useDialog";
@@ -233,8 +235,6 @@ function OnboardingModal({ onComplete, existingTesterId, startAt, proposal, rest
     const result = await restoreFromCode(restoreCode.trim());
     setRestoring(false);
     if (!result.ok) setRestoreError(result.message ?? "Couldn't restore that key.");
-    // On success the tester context flips isReady/showModal itself — the app
-    // proceeds straight past onboarding with everything back.
   }
   // Chart entry is only offered after signup, from an existing account.
   const createdTesterId = existingTesterId;
@@ -499,7 +499,10 @@ function OnboardingModal({ onComplete, existingTesterId, startAt, proposal, rest
 
         {/* Returning user — restore from account key */}
         {!showRestore ? (
-          <button disabled={creating} onClick={() => { setShowRestore(true); setCreateError(false); }} style={{ width:"100%", minHeight:44, marginTop:12, fontSize:14, color:"var(--text-2)", background:"none", border:"none", cursor:"pointer", textDecoration:"underline" }}>
+          <button disabled={creating} onClick={() => {
+            if (savedAccounts().length && !proposal && !openWaves) { window.location.assign("/?restore"); return; }
+            setShowRestore(true); setCreateError(false);
+          }} style={{ width:"100%", minHeight:44, marginTop:12, fontSize:14, color:"var(--text-2)", background:"none", border:"none", cursor:"pointer", textDecoration:"underline" }}>
             Restore with my account key
           </button>
         ) : (
@@ -507,7 +510,8 @@ function OnboardingModal({ onComplete, existingTesterId, startAt, proposal, rest
             <label htmlFor="account-key" style={{ display:"block", fontSize:14, color:"var(--text-2)", marginBottom:6, fontWeight:500 }}>Your account key</label>
             <div className="cd-account-key">
               <input
-                id="account-key" disabled={restoring} value={restoreCode} onChange={e => { setRestoreCode(e.target.value); setRestoreError(null); }}
+                id="account-key" type="password" autoComplete="current-password" autoCapitalize="characters" spellCheck={false}
+                disabled={restoring} value={restoreCode} onChange={e => { setRestoreCode(e.target.value); setRestoreError(null); }}
                 onKeyDown={e => e.key === "Enter" && handleRestore()}
                 placeholder="TIDE-XXXX-XXXX" autoFocus
                 style={{ flex:1, minWidth:0, padding:"9px 12px", borderRadius:8, border:"1px solid var(--color-border)", fontSize:16, background:"var(--color-card-2)", letterSpacing:"1px", textTransform:"uppercase" }}
@@ -1000,6 +1004,7 @@ function WorkspaceShell({ initialView = "day", initialStarId = null }: { initial
     const incoming = readArrival(testerId ?? "");
     if (!sawIntro && !sessionBlocked && !incoming?.proposal && !incoming?.openWaves) {
       return <WelcomeDay begin={restore => {
+        if (restore && savedAccounts().length) { window.location.assign("/?restore"); return; }
         if (restore) logEvent("onboard_skip_to_restore");
         setRestoringAccount(restore);
         setSawIntro(true);
@@ -1324,6 +1329,12 @@ export default function App() {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
   }, []);
+
+  // A device can already be signed in to a different account. Nothing on
+  // this screen should sync its profile or start reading its calendar.
+  if (new URLSearchParams(window.location.search).has("restore")) {
+    return <ThemeProvider><ErrorBoundary><RestoreAccount /></ErrorBoundary></ThemeProvider>;
+  }
 
   return (
     <QueryClientProvider client={queryClient}>

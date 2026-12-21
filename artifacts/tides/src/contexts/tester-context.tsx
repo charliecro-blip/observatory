@@ -16,7 +16,8 @@ import {
 } from "@/lib/tester-profile";
 import { loadSessionToken, saveSessionToken, clearSessionToken, SESSION_INVALID_EVENT, type SessionInvalidDetail } from "@/lib/session";
 
-import { registerAccount, requestSync } from "@/lib/accountSync";
+import { recoverAccount, registerAccount, requestSync } from "@/lib/accountSync";
+import { PREFERENCES_KEY } from "@/lib/preferences";
 
 interface TesterContextValue {
   profile: TesterProfile | null;
@@ -333,49 +334,23 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
     return p;
   }, []);
 
-  // Restore an identity from its account key — the other half of the account
-  // system. Replaces the local profile wholesale; all server-side data (natal
-  // chart, stars, tasks, habits) follows automatically since it keys on the
-  // restored tester id.
+  // Start with a new query cache and the restored owner's preferences.
+  // Retain the current URL so a pending Astrowaves review still opens.
   const restoreFromCode = useCallback(async (code: string): Promise<{ ok: boolean; message?: string }> => {
-    try {
-      const r = await fetch("/api/account/recover", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
-      });
-      const data = await r.json();
-      if (!r.ok) return { ok: false, message: data?.message ?? "Couldn't restore that key." };
-      const restored: TesterProfile = {
-        testerId: data.testerId,
-        displayName: data.profile?.displayName ?? "Observer",
-        ...(data.profile?.lat != null ? { lat: data.profile.lat } : {}),
-        ...(data.profile?.lon != null ? { lon: data.profile.lon } : {}),
-        ...(data.profile?.locationLabel ? { locationLabel: data.profile.locationLabel } : {}),
-        ...(data.profile?.chronotype ? { chronotype: data.profile.chronotype } : {}),
-        ...(data.profile?.cautionPlanets ? { cautionPlanets: data.profile.cautionPlanets } : {}),
-        ...(data.profile?.recoveryCode ? { recoveryCode: data.profile.recoveryCode } : {}),
-      };
-      if (data.sessionToken) saveSessionToken(data.sessionToken);
-      setSessionBlocked(false);
-      saveProfile(restored);
-      setProfile(restored);
-      setIsReady(true);
-      setShowModal(false);
-      return { ok: true };
-    } catch {
-      return { ok: false, message: "Couldn't reach the server — try again in a moment." };
-    }
+    const result = await recoverAccount(code);
+    if (!result.ok) return result;
+    window.location.reload();
+    return { ok: true };
   }, []);
 
   const resetProfile = useCallback(() => {
+    if (profile?.testerId !== storedTesterId()) return;
     clearSessionToken();
     clearProfile();
-    setProfile(null);
-    
-    setIsReady(false);
-    setShowModal(true);
-  }, []);
+    localStorage.removeItem("compass-tester-id");
+    localStorage.removeItem(PREFERENCES_KEY);
+    window.location.replace("/");
+  }, [profile]);
 
   if (profile && activeId !== profile.testerId) {
     return (

@@ -4,6 +4,7 @@ const KEY_LOC = "obs_location";
 const KEY_CHRONOTYPE = "obs_chronotype";
 const KEY_CAUTION_PLANETS = "obs_caution_planets";
 const KEY_RECOVERY_CODE = "obs_recovery_code";
+export const PROFILE_KEYS = [KEY_ID, KEY_NAME, KEY_LOC, KEY_CHRONOTYPE, KEY_CAUTION_PLANETS, KEY_RECOVERY_CODE];
 
 /** The default profile for the original single-user data. */
 export const DEFAULT_TESTER_ID = "obs_default_charlie";
@@ -219,12 +220,7 @@ export function freshProfile(displayName: string): TesterProfile {
 
 /** Clear the current profile from localStorage (does not delete server data). */
 export function clearProfile(): void {
-  localStorage.removeItem(KEY_ID);
-  localStorage.removeItem(KEY_NAME);
-  localStorage.removeItem(KEY_LOC);
-  localStorage.removeItem(KEY_CHRONOTYPE);
-  localStorage.removeItem(KEY_CAUTION_PLANETS);
-  localStorage.removeItem(KEY_RECOVERY_CODE);
+  for (const key of PROFILE_KEYS) localStorage.removeItem(key);
 }
 
 /**

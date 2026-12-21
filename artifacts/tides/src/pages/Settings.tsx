@@ -1696,47 +1696,59 @@ function HouseSystemSection() {
 function AccountSection() {
   const { profile } = useTester();
   const [copied, setCopied] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const code = profile?.recoveryCode;
 
   async function copy() {
     if (!code) return;
+    setCopyFailed(false);
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch { /* clipboard blocked — user can select the text manually */ }
+    } catch { setCopyFailed(true); }
   }
 
   return (
     <SectionCard
       title="Account"
-      sub="Your data follows this key, not this browser. Save it somewhere safe — it's how you get everything back on a new device or after clearing this one."
+      sub="Save your key somewhere private. Anyone with it can open your Compass account."
     >
       {code ? (
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{
-              flex: 1, fontSize: 17, fontWeight: 700, letterSpacing: "2px", color: "var(--color-primary)",
-              background: "var(--color-card-2)", border: "1px solid var(--color-border)", borderRadius: 9,
-              padding: "10px 14px", textAlign: "center", userSelect: "all",
-            }}>{code}</div>
-            <button onClick={copy} style={{
-              padding: "10px 16px", borderRadius: 9, border: "1px solid var(--color-border)",
-              background: copied ? "#e8f5e0" : "var(--color-card)", color: copied ? "#3a6020" : "var(--color-primary)",
-              fontSize: 12, fontWeight: 600, cursor: "pointer", flexShrink: 0,
-            }}>{copied ? <>Copied <span aria-hidden="true">✓</span></> : "Copy"}</button>
+          {visible && <div style={{
+            fontSize: 17, fontWeight: 600, color: "var(--color-primary)", fontFamily: "var(--font-mono)",
+            background: "var(--color-card-2)", border: "1px solid var(--color-border)", borderRadius: 9,
+            padding: "10px 14px", textAlign: "center", userSelect: "all", overflowWrap: "anywhere", marginBottom: 10,
+          }}>{code}</div>}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <button type="button" aria-expanded={visible} onClick={() => setVisible(!visible)} style={{
+              padding: "10px 14px", minHeight: 44, borderRadius: 9, border: "1px solid var(--color-border)",
+              background: "var(--color-card-2)", color: "var(--color-primary)", fontSize: 14, cursor: "pointer",
+            }}>{visible ? "Hide key" : "Show key"}</button>
+            <button type="button" onClick={copy} style={{
+              padding: "10px 14px", minHeight: 44, borderRadius: 9, border: "1px solid var(--color-border)",
+              background: "var(--color-primary)", color: "var(--color-card)", fontSize: 14, fontWeight: 600, cursor: "pointer",
+            }}>{copied ? "Key copied" : "Copy key"}</button>
           </div>
-          <div style={{ fontSize: 10, color: "var(--text-3)", marginTop: 8, lineHeight: 1.55 }}>
-            On another device: open Compass → "Been here before?" on the first screen → enter this key.
-            Anyone holding the key can restore your data, so treat it like a password.
-          </div>
+          <span role="status" className="sr-only">{copied && "Key copied"}</span>
+          {copyFailed && <p role="alert" style={{ fontSize: 14, color: "var(--text-2)", marginTop: 8 }}>
+            Your browser blocked copying. Choose Show key to select it yourself.
+          </p>}
+          <p style={{ fontSize: 14, color: "var(--text-2)", marginTop: 12, lineHeight: 1.55 }}>
+            To use this account on another device, open <strong>compass.day/?restore</strong> there and enter your key.
+          </p>
         </div>
       ) : (
-        <div style={{ fontSize: 11.5, color: "var(--color-muted)", lineHeight: 1.6 }}>
-          Your account key hasn't been created yet — it appears here automatically the next time the
-          app reaches the server. Check back in a moment.
-        </div>
+        <p style={{ fontSize: 14, color: "var(--text-2)", lineHeight: 1.6 }}>
+          This browser doesn’t have your key. Check Settings on another device where you’re signed in.
+        </p>
       )}
+      <a href="/?restore" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontSize: 14,
+        color: "var(--color-primary)", textDecoration: "underline", textUnderlineOffset: 3 }}>
+        Switch or restore an account
+      </a>
 
       {/* Feedback — beta channel */}
       <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--color-border)", display: "flex", alignItems: "center", gap: 10 }}>
@@ -1964,17 +1976,12 @@ export default function Settings({ testerId }: { testerId: string | null }) {
               <div style={{ fontSize: 10, color: "var(--text-3)", fontFamily: "monospace", marginTop: 2 }}>{profile?.testerId}</div>
             </div>
             <button onClick={() => {
-              // Was a one-tap, unconfirmed, unrecoverable action — clearProfile
-              // wipes the recovery code from localStorage too, so a mis-tap
-              // here silently destroyed the account with no way back
-              // (audit P0 #5). Now requires reading and confirming the key.
-              const code = profile?.recoveryCode;
-              const warning = code
-                ? `Switching clears this browser's profile. Your account key is:\n\n${code}\n\nWrite it down or copy it from Account above — it's the ONLY way back. Continue?`
-                : `Switching clears this browser's profile, and no account key has synced yet — there may be no way back. Continue anyway?`;
+              const warning = profile?.recoveryCode
+                ? "Have you saved your account key? You’ll need it to sign in again. If you still need a copy, cancel and go to Account above."
+                : "This device doesn’t have a key for your account yet. You may lose access if you sign out now. Sign out anyway?";
               if (window.confirm(warning)) resetProfile();
             }} style={{ marginLeft: "auto", fontSize: 11, padding: "5px 12px", borderRadius: 7, border: "1px solid var(--color-border)", background: "var(--color-card)", color: "var(--color-muted)", cursor: "pointer" }}>
-              Switch profile
+              Sign out of this browser
             </button>
           </div>
         </SectionCard>

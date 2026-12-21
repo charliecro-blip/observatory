@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
-  WAVES_KEY, addWaveLink, readWaveLinks, readWaveSource, savedActivity, updateWaveLog, waveClock, waveChoices, waveProgress, waveRequest,
+  WAVES_KEY, showWavesKey, addWaveLink, readWaveLinks, readWaveSource, savedActivity, updateWaveLog, waveClock, waveChoices, waveProgress, waveRequest,
   type WaveGroup, type WaveLogAction,
 } from "@/lib/dayWaves";
 import { runWaveJob } from "@/lib/dayWaveSearch";
@@ -27,7 +27,7 @@ function snapshot(key: string) {
 
 export function useDayWaves(testerId: string, date: string, now: number,
   plans: DayPlan[], busy: Interval[], calendarReady: boolean) {
-  const key = "compass-show-waves:" + testerId;
+  const key = showWavesKey(testerId);
   const raw = useSyncExternalStore(subscribe, () => snapshot(key));
   const [storageError, setStorageError] = useState(false);
   const [logError, setLogError] = useState(false);

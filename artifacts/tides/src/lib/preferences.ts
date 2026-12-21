@@ -1,4 +1,4 @@
-const KEY = "tides-preferences";
+export const PREFERENCES_KEY = "tides-preferences";
 
 export interface NotificationPrefs {
   enabled: boolean;
@@ -300,7 +300,7 @@ export function mergePreferences(parsed: Partial<TidesPreferences> | null | unde
 
 export function loadPreferences(): TidesPreferences {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(PREFERENCES_KEY);
     if (!raw) return DEFAULT_PREFS;
     return mergePreferences(JSON.parse(raw) as Partial<TidesPreferences>);
   } catch {
@@ -318,7 +318,7 @@ export function loadPreferences(): TidesPreferences {
  */
 export function savePreferences(prefs: TidesPreferences): TidesPreferences {
   const stamped = { ...prefs, savedAt: Date.now() };
-  localStorage.setItem(KEY, JSON.stringify(stamped));
+  localStorage.setItem(PREFERENCES_KEY, JSON.stringify(stamped));
   return stamped;
 }
 
