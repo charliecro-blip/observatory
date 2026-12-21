@@ -82,12 +82,22 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Pluto's text glyph is missing on some Apple devices. */
+/* The same two subsets as celestialGlyphs.ts. Symbols 2 has the Sun and
+   the bident for Pluto. Symbols has the other planets and the zodiac. */
 @font-face {
   font-family: 'Noto Sans Symbols 2';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
   src: url('../notosanssymbols2-symbols0.woff2') format('woff2');
-  unicode-range: U+2BD3;
+  unicode-range: U+2609, U+2BD3;
+}
+
+@font-face {
+  font-family: 'Noto Sans Symbols';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../notosanssymbols-symbols0.woff2') format('woff2');
+  unicode-range: U+263D, U+263F, U+2640-2646, U+2648-2653;
 }

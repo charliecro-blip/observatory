@@ -8,7 +8,8 @@
 :root {
   --bg: #F7F2EA; --surface: #FFFFFF; --surface2: #E9E1D2; --ink: #10233A; --muted: #5B6B7C; --line: #E2D8C6;
   --accent: #1E6E8C; --accent-ink: #F7F3EA; --warm: #E26D4F; --sea: #80ACA9; --hero: #1E6E8C; --hero-ink: #F7F3EA; --hero-line: transparent;
-  --display: 'Gloock', 'Noto Sans Symbols 2', Georgia, 'Times New Roman', serif; --text: 'Newsreader', 'Noto Sans Symbols 2', Georgia, 'Times New Roman', serif;
+  --symbols: 'Noto Sans Symbols 2', 'Noto Sans Symbols', 'Apple Symbols', 'Segoe UI Symbol';
+  --display: 'Gloock', var(--symbols), Georgia, 'Times New Roman', serif; --text: 'Newsreader', var(--symbols), Georgia, 'Times New Roman', serif;
   color-scheme: light;
   --p-sun: #C98712; --p-moon: #6F74B8; --p-mercury: #D5661F; --p-venus: #2A8A60; --p-mars: #C93B29; --p-jupiter: #3156C2; --p-saturn: #463A82; --p-uranus: #1696A8; --p-neptune: #2B7FA3; --p-pluto: #8D2D63;
 }
@@ -76,7 +77,7 @@ h2 { font-size: 20px; }
 .small { font-size: 16px; }
 .row { display: flex; align-items: center; gap: 10px; }
 .between { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.g { font-family: 'Noto Sans Symbols 2', 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols', 'DejaVu Sans', sans-serif; font-variant-emoji: text; }
+.g { font-family: var(--symbols), sans-serif; font-variant-emoji: text; font-synthesis: none; line-height: 1; }
 .num { font-family: var(--display); font-variant-numeric: tabular-nums; }
 .card { background: var(--surface); border-radius: 18px; padding: 14px 16px; }
 .hero { background: var(--hero); color: var(--hero-ink); border: 1px solid var(--hero-line); border-radius: 24px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 4px; }
@@ -548,7 +549,7 @@ function g(pl) { return S.glyphs && GL[pl] ? '<span class="g" style="color:' + p
 function planetArc(small) {
   var ps = Object.keys(GL), n = ps.length, W = 346, H = small ? 56 : 92;
   return '<svg class="parc" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><path d="M8 ' + (H - 4) + ' Q ' + W / 2 + ' ' + (small ? -24 : -40) + ' ' + (W - 8) + ' ' + (H - 4) + '" fill="none" stroke="var(--line)" stroke-width="1.4" stroke-dasharray="2 5"/>' +
-    ps.map(function (p, i) { var t = (i + .5) / n, x = 8 + (W - 16) * t, y = (1 - t) * (1 - t) * (H - 4) + 2 * (1 - t) * t * (small ? -24 : -40) + t * t * (H - 4); return '<text x="' + x.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" font-size="' + (small ? 17 : 22) + '" text-anchor="middle" class="g" fill="' + pc(p) + '">' + GL[p] + '</text>'; }).join('') + '</svg>';
+    ps.map(function (p, i) { var t = (i + .5) / n, x = 8 + (W - 16) * t, y = (1 - t) * (1 - t) * (H - 4) + 2 * (1 - t) * t * (small ? -24 : -40) + t * t * (H - 4); return '<text x="' + x.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" font-size="' + (small ? 17 : 22) + '" text-anchor="middle" class="g" fill="' + pc(p) + '">' + GL[p] + V + '</text>'; }).join('') + '</svg>';
 }
 function obSteps(k) { return '<div class="steps" aria-hidden="true">' + [1, 2, 3].map(function (i) { return '<i' + (i <= k ? ' class="on"' : '') + '></i>'; }).join('') + '</div>'; }
 function gs(sign) { return S.glyphs && SG[sign] ? '<span class="g">' + SG[sign] + V + '</span> ' : ''; }
@@ -908,7 +909,7 @@ function skyArc(waves) {
     svg += w.minor ? '<path d="' + shape + '" fill="none" stroke="' + c + '" stroke-width="1.4" stroke-opacity="' + (past ? .35 : .8) + '"/>' : '<path d="' + shape + '" fill="' + c + '" fill-opacity="' + (past ? .3 : .85) + '"/>';
     if (lab) {
       dy = px - last < 44 ? 30 : 0; last = px;
-      svg += '<text x="' + px + '" y="' + (SEA + 19 + dy) + '" font-size="15" text-anchor="middle" fill="' + c + '">' + (S.glyphs && GL[w.planet] ? GL[w.planet] + V : '·') + '</text>';
+      svg += '<text x="' + px + '" y="' + (SEA + 19 + dy) + '" font-size="15" text-anchor="middle" class="g" fill="' + c + '">' + (S.glyphs && GL[w.planet] ? GL[w.planet] + V : '·') + '</text>';
       svg += '<text x="' + px + '" y="' + (SEA + 34 + dy) + '" font-size="14" font-weight="600" text-anchor="middle" fill="var(--ink)">' + tm(w.at || w.start) + '</text>';
     }
   });

@@ -13,7 +13,9 @@ Astrowaves uses Gloock at regular weight for headings and prominent times,
 and Newsreader for reading and controls. Both builds load the same files
 from `static/fonts/astrowaves`, including the genuine Newsreader italic.
 The Google Fonts subsets and their licenses live together there.
-Noto Sans Symbols 2 supplies Pluto when the platform has no text glyph.
+Both builds use the Compass symbol files. Noto Sans Symbols 2 supplies
+the Sun and Pluto’s bident, and Noto Sans Symbols supplies the other
+eight planets and the zodiac signs.
 
 The Compass interface keeps its own type system when showing a suggestion
 on Today. Baar Sophia sets page titles, Spectral sets readings and italic

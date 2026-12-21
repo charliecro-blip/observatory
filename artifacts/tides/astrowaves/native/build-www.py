@@ -17,6 +17,7 @@ shutil.copy(os.path.join(here, 'host.js'), os.path.join(www, 'host.js'))
 # The app loads the same faces as the web version without a network round trip.
 fonts = os.path.join(src, '..', 'static', 'fonts')
 shutil.copytree(os.path.join(fonts, 'astrowaves'), os.path.join(www, 'fonts', 'astrowaves'), dirs_exist_ok=True)
-shutil.copy(os.path.join(fonts, 'notosanssymbols2-symbols0.woff2'), os.path.join(www, 'fonts'))
+for face in ('notosanssymbols2-symbols0.woff2', 'notosanssymbols-symbols0.woff2'):
+    shutil.copy(os.path.join(fonts, face), os.path.join(www, 'fonts'))
 shutil.copy(os.path.join(here, 'node_modules', '@capacitor', 'core', 'dist', 'capacitor.js'), os.path.join(www, 'capacitor.js'))
 print('www built')
