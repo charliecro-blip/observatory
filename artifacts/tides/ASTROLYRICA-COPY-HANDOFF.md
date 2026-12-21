@@ -225,7 +225,23 @@ The beta is free. In the free preview you can still use your chart, see the week
 ```text
 {activity} in {lead}
 {planet word} · {reason} · {time}. To start, {first step}.
-Did you make time for {activity}?
+Astrowaves looks for busy times on this iPhone using the calendars you choose. You can change your selection under You.
+Astrowaves is using your waking hours without checking a calendar.
+Checking your calendars…
+To check for conflicts, give Astrowaves full calendar access in Settings.
+Astrowaves couldn’t check your calendar.
+This iPhone can no longer find one of the calendars you chose.
+No calendars are selected, so Astrowaves uses your waking hours.
+Astrowaves checks {count} {calendar or calendars} from {sources} for busy times.
+Which calendars should Astrowaves use?
+Choose the calendars you want to plan around, or clear every box to use your waking hours alone.
+Choose calendars
+Try again
+Continue without a calendar
+Calendar selection saved
+No calendars selected
+The gray bars show events on your calendar.
+You can choose which calendars Astrowaves uses under You.
 Reminder scheduled for {day} at {time}
 The reminder time has passed
 Choose a later time or use this one without a reminder.
@@ -247,6 +263,13 @@ After a reminder you request, Astrowaves can ask about one activity a day during
 {Activity as written}
 How did {time} work for you?
 Did you get to it today?
+```
+
+### iPhone calendars · static/waves/privacy.html
+
+```text
+If you give Astrowaves calendar access, your iPhone can return events from all your calendars for the dates being checked. Astrowaves filters those events on the phone and uses the calendars you select to suggest times. If you clear every box, the app stops asking for events. Astrowaves sends no calendar events to its servers.
+When you add an event, the account that owns the calendar may sync it to other devices. Your iPhone schedules reminders locally. Under You, you can turn off “Ask how it went” and keep the reminders you requested.
 ```
 
 ### Moon phase on Today · astrowaves/sky.js and astrowaves/web/app.html

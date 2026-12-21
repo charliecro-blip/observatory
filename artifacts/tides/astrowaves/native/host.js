@@ -13,7 +13,7 @@
   var C = window.Capacitor;
   if (!C || !C.registerPlugin) { console.log('Astrowaves: no Capacitor bridge, running as a plain web page'); return; }
   var Notes = C.registerPlugin('LocalNotifications'), Cal = C.registerPlugin('CapacitorCalendar'), Share = C.registerPlugin('Share'), App = C.registerPlugin('App'), Launcher = C.registerPlugin('AppLauncher');
-  var KEY = 'astrowaves-web', EXTRA = 'aw-native-extra', CHECKS = 'aw-native-checks', BUSY = 'aw-native-busy';
+  var KEY = 'astrowaves-web', EXTRA = 'aw-native-extra', CHECKS = 'aw-native-checks';
   function read(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -52,9 +52,9 @@
   function plan(S, pending, extra) {
     var P = window.StarswellPlan; if (!P || !S || !S.loc) return [];
     var tz = S.loc.tz, natal = S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null;
-    var p = S.goals.length ? P.plan({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz, wake: S.wake, sleep: S.sleep, max: S.plus && !S.freeView ? 12 : 2, natal: natal, busy: read(BUSY, []),
+    var p = S.goals.length ? P.plan({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz, wake: S.wake, sleep: S.sleep, max: S.plus && !S.freeView ? 12 : 2, natal: natal, busy: usesCalendar(S) ? busy : [],
       goals: S.goals.map(function (g) { return { want: g.want, act: P.actFor(g.want, g.flavor), times: 1, per: 'day', precision: g.precision }; }) }) : { goals: [] };
-    var saved = S.saved || [], mode = S.ping || 'gentle', out = [], words = S.words || {};
+    var saved = S.saved || [], mode = calendarKey(S) !== 'off' && !usesCalendar(S) ? 'saved' : S.ping || 'gentle', out = [], words = S.words || {};
     p.goals.forEach(function (pg, i) {
       var mine = S.goals[i], label = mine.label || pg.name;
       pg.windows.forEach(function (w) {
@@ -181,40 +181,68 @@
     if (calOk !== null) return Promise.resolve(calOk);
     return Cal.requestFullCalendarAccess().then(function (r) { calOk = r.result === 'granted'; return calOk; }, function () { calOk = false; return false; });
   }
-  function calStatus(st) { st.at = Date.now(); write('aw-native-cal', st); if (window.AW && window.AW.setCal) window.AW.setCal(st); }
-  function loadBusy() {
-    // "Not now" in onboarding means the app does not raise the iOS prompt until the person turns it on in You.
-    var S = read(KEY, null); if (!S || !S.onboarded || S.calSkip) return;
-    askCal().then(function (ok) {
-      // Tell the app what it can see, so You can say which calendars are read, or that access is off.
-      if (!ok) {
-        calStatus({ state: 'off' });
-        if (read(BUSY, []).length) {
-          write(BUSY, []);
-          if (window.AW && window.AW.setBusy) window.AW.setBusy([]);
-          reschedule();
-        }
-        return;
-      }
-      // The phone's calendars, so the person can choose which ones Astrowaves reads.
-      Cal.listCalendars().then(function (r) {
-        var cals = (r.result || []).map(function (c) { return { id: c.id, title: c.title || 'Calendar', source: (c.source && c.source.title) || '' }; });
-        var names = []; cals.forEach(function (c) { var n = c.source || c.title; if (n && names.indexOf(n) < 0) names.push(n); });
-        calStatus({ state: 'on', sources: names, calendars: cals });
-      }).catch(function () { calStatus({ state: 'on', sources: [], calendars: [] }); });
-      return Cal.listEventsInRange({ from: Date.now() - 3600e3, to: Date.now() + 9 * 864e5 }).then(function (r) {
-        // Only the calendars the person chose, when they have chosen.
-        var pick = S.calIds && S.calIds.length ? S.calIds : null;
-        var busy = (r.result || []).filter(function (e) { return !e.isAllDay && String(e.description || '').indexOf('(Astrowaves)') < 0 && (!pick || pick.indexOf(e.calendarId) >= 0); })
-          // An event the person marked free (or tentative) doesn't hold a wave; the app still mentions it.
-          .map(function (e) { var b = { title: e.title || 'Busy', start: new Date(e.startDate).toISOString(), end: new Date(e.endDate).toISOString() }; if (e.availability === 1 || e.availability === 2) b.free = true; return b; });
-        // Keep the busy times for the reminder planner, and plan again now that the calendar is known.
-        var changed = JSON.stringify(busy) !== JSON.stringify(read(BUSY, []));
-        write(BUSY, busy);
-        if (window.AW && window.AW.setBusy) window.AW.setBusy(busy);
-        if (changed) reschedule();
+  // Keep the current snapshot in memory. A previous version cached
+  // event names and account labels across launches and permission changes.
+  try {
+    localStorage.removeItem('aw-native-busy');
+    localStorage.removeItem('aw-native-cal');
+  } catch (e) {}
+  var calendar = null, busy = [], revision = 0, selection = null;
+  function calendarKey(S) {
+    if (!S || !S.onboarded || S.calSkip) return 'off';
+    return Array.isArray(S.calIds) ? JSON.stringify(S.calIds) : 'default';
+  }
+  function usesCalendar(S) {
+    return calendar && calendar.state === 'on' && calendarKey(S) === selection;
+  }
+  async function loadBusy() {
+    var seq = ++revision, S = read(KEY, null), key = calendarKey(S);
+    function current() { return seq === revision && key === calendarKey(read(KEY, null)); }
+    function apply(status, events) {
+      if (!current()) return;
+      var changed = key !== selection || status || calendar;
+      selection = key; calendar = status; busy = events;
+      if (changed && window.AW && window.AW.setCalendar) window.AW.setCalendar(calendar, busy);
+      reschedule();
+    }
+    if (key === 'off') { apply(null, []); return; }
+    var cals = [], chosen = [];
+    try {
+      if (!(await askCal())) { apply({ state: 'off' }, []); return; }
+      if (!current()) return;
+      var list = await Cal.listCalendars();
+      if (!current()) return;
+      cals = list.result.map(function (c) {
+        return { id: c.id, title: c.title || 'Calendar', source: (c.source && c.source.title) || '' };
       });
-    }).catch(function (e) { console.log('Astrowaves calendar: ' + e); });
+      chosen = cals.filter(function (c) {
+        if (Array.isArray(S.calIds)) return S.calIds.indexOf(c.id) >= 0;
+        return !/birthday|holiday|siri|found in/i.test(c.title + ' ' + c.source);
+      });
+      var ids = chosen.map(function (c) { return c.id; });
+      var missing = (S.calIds || []).some(function (id) { return ids.indexOf(id) < 0; });
+      var status = { state: missing ? 'missing' : 'on', calendars: cals, selected: ids, sources: [] };
+      chosen.forEach(function (c) {
+        var n = c.source || c.title;
+        if (n && status.sources.indexOf(n) < 0) status.sources.push(n);
+      });
+      if (missing || !ids.length) { apply(status, []); return; }
+      // The installed EventKit plugin accepts a date range only. Filter
+      // on the device before retaining an event or passing it to the plan.
+      var results = await Cal.listEventsInRange({ from: Date.now() - 3600e3, to: Date.now() + 9 * 864e5 });
+      if (!current()) return;
+      var events = results.result.filter(function (e) {
+        return ids.indexOf(e.calendarId) >= 0 && String(e.description || '').indexOf('(Astrowaves)') < 0;
+      }).map(function (e) {
+        if (!Number.isFinite(e.startDate) || !Number.isFinite(e.endDate)) throw Error('Missing event time');
+        var b = { title: e.title || 'Busy', start: new Date(e.startDate).toISOString(), end: new Date(e.endDate).toISOString() };
+        if (e.availability === 1 || e.availability === 2) b.free = true;
+        return b;
+      });
+      apply(status, events);
+    } catch (e) {
+      apply({ state: 'error', calendars: cals, selected: chosen.map(function (c) { return c.id; }) }, []);
+    }
   }
 
   window.AW_HOST = {
@@ -229,10 +257,15 @@
     addEvent: addEvent,
     allowReminders: function () { return noteAccess(true).catch(function () { return 'unconfirmed'; }); },
     base: 'https://compass.day',
-    busy: read(BUSY, []),
-    cal: read('aw-native-cal', null),
+    refreshCalendar: function () { calOk = null; loadBusy(); },
     post: function (a, d) {
-      if (a === 'save') { if (d && d.onboarded) { reschedule(); setTimeout(loadBusy, 400); } return; }
+      if (a === 'save') {
+        if (d && d.onboarded) {
+          if (selection !== calendarKey(d)) loadBusy();
+          else reschedule();
+        }
+        return;
+      }
       // iOS never asks twice: once calendar access is declined, the only way back is the app's page in Settings.
       if (a === 'settings') { Launcher.openUrl({ url: 'app-settings:' }).catch(function (e) { console.log('Astrowaves settings: ' + e); }); return; }
       if (a === 'export') { Share.share({ title: 'My Astrowaves record', text: d.text }).catch(function () {}); return; }
@@ -240,6 +273,6 @@
   };
 
   // Keep reminders fresh: whenever the app comes back to the front, plan again and refresh busy times.
-  App.addListener('appStateChange', function (s) { if (s.isActive) { calOk = null; reschedule(); loadBusy(); } });
-  window.addEventListener('load', function () { setTimeout(function () { var S = read(KEY, null); if (S && S.onboarded) { reschedule(); loadBusy(); } }, 800); });
+  App.addListener('appStateChange', function (s) { if (s.isActive) { calOk = null; loadBusy(); } });
+  window.addEventListener('load', function () { setTimeout(function () { var S = read(KEY, null); if (S && S.onboarded) loadBusy(); }, 800); });
 })();

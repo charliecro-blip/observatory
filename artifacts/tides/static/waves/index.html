@@ -484,18 +484,50 @@ function splitGoals(text, times, per) {
 }
 // What the calendar card says: what is read, from where, or why nothing is.
 function calLine() {
-  var add = ' To add Google or Outlook, open Settings, then Calendar, then Calendar Accounts, add the account and turn on Calendars.';
-  if (S.calSkip) return 'Astrowaves is not checking your calendar, so some waves may land on times you are busy.';
-  if (!CAL) return 'Astrowaves will check the calendars on this iPhone once you allow it.' + add;
-  if (CAL.state === 'off') return 'Astrowaves doesn\u2019t have calendar access. iPhone only asks once, so open Settings, tap Calendars and choose Full Access, then come back here.';
-  var n = BUSY.length, src = (CAL.sources || []).filter(function (x) { return !/birthday|holiday|siri/i.test(x); });
-  return 'Reading ' + n + ' event' + (n === 1 ? '' : 's') + ' this week' + (src.length ? ' from ' + listAnd(src) : '') + '.' + add;
+  if (S.calSkip) return 'Astrowaves is using your waking hours without checking a calendar.';
+  if (!CAL) return 'Checking your calendars…';
+  if (CAL.state === 'off') return 'To check for conflicts, give Astrowaves full calendar access in Settings.';
+  if (CAL.state === 'error') return 'Astrowaves couldn’t check your calendar.';
+  if (CAL.state === 'missing') return 'This iPhone can no longer find one of the calendars you chose.';
+  var n = CAL.selected.length;
+  if (!n) return 'No calendars are selected, so Astrowaves uses your waking hours.';
+  var source = CAL.sources.length ? ' from ' + listAnd(CAL.sources) : '';
+  return 'Astrowaves checks ' + n + (n === 1 ? ' calendar' : ' calendars') + source + ' for busy times.';
 }
-// Which of the phone's calendars to read. Holidays, birthdays and Siri suggestions start unticked.
+function calendarPaused() {
+  return HOST && HOST.native && S.calAsked && !S.calSkip && (!CAL || CAL.state !== 'on') &&
+    !(S.calPicked && S.calIds && !S.calIds.length);
+}
+function calendarPanel() {
+  var buttons = '';
+  function button(action, label) {
+    return '<button class="btn soft wide" style="margin-top:8px" data-act="' + action + '">' + label + '</button>';
+  }
+  if (S.calSkip) buttons = button('cal-on', 'Check my calendar');
+  else if (CAL) {
+    if (CAL.state === 'off') buttons = button('cal-settings', 'Open Settings');
+    if ((CAL.calendars || []).length) buttons += button('cal-pick', 'Choose calendars');
+    if (CAL.state === 'error' || CAL.state === 'missing' || (CAL.state === 'on' && !CAL.calendars.length))
+      buttons += button('cal-retry', 'Try again');
+  }
+  if (calendarPaused()) buttons += button('cal-without', 'Continue without a calendar');
+  return '<div class="card"><strong>Calendar</strong><p class="small muted" style="margin:6px 0 0" role="status">' +
+    esc(calLine()) + '</p>' + buttons + '</div>';
+}
+function checkCalendarsAgain() {
+  CAL = null; BUSY = []; PLAN = null;
+  render();
+  HOST.refreshCalendar();
+}
+function calendarsUnavailable() {
+  var question = TAB === 'today' ? reflectCard().html : '';
+  return '<h1>' + (TAB === 'today' ? wd(new Date()) : TAB === 'week' ? 'Week' : 'Now') + '</h1>' + question + calendarPanel();
+}
+// Use the same selection the native planner applied, including an empty list.
 function calPickSheet() {
-  var cals = (CAL && CAL.calendars) || [], on = S.calIds && S.calIds.length ? S.calIds : cals.filter(function (c) { return !/birthday|holiday|siri|found in/i.test(c.title + ' ' + c.source); }).map(function (c) { return c.id; });
-  var groups = {}; cals.forEach(function (c) { (groups[c.source || 'On this iPhone'] = groups[c.source || 'On this iPhone'] || []).push(c); });
-  sheet('<h2>Which calendars should Astrowaves read?</h2><p class="small muted">It looks for times you are busy and leaves them out. Nothing leaves your phone.</p>' +
+  var cals = (CAL && CAL.calendars) || [], on = (CAL && CAL.selected) || [];
+  var groups = Object.create(null); cals.forEach(function (c) { (groups[c.source || 'On this iPhone'] = groups[c.source || 'On this iPhone'] || []).push(c); });
+  sheet('<h2>Which calendars should Astrowaves use?</h2><p class="small muted">Choose the calendars you want to plan around, or clear every box to use your waking hours alone.</p>' +
     Object.keys(groups).map(function (g) { return '<div class="eyebrow" style="margin-top:12px">' + esc(g) + '</div>' + groups[g].map(function (c) {
       return '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" class="calpick" value="' + esc(c.id) + '"' + (on.indexOf(c.id) >= 0 ? ' checked' : '') + ' style="width:22px;height:22px"> ' + esc(c.title) + '</label>'; }).join(''); }).join('') +
     '<p class="small muted" style="margin-top:12px">Don\u2019t see Google or Outlook? On your iPhone, open Settings, then Calendar, then Calendar Accounts, add the account and turn on Calendars. It shows up here after that.</p>' +
@@ -504,7 +536,7 @@ function calPickSheet() {
 function listAnd(a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]; }
 // What's new, shown once on Today after each update that brings something to notice, newest first. Bump the id to show it.
 var NEWS = [
-  { id: 4, items: ['Tap one of your things at the top of Today to change it, or add another.', 'Your calendar shows as grey bars on the day chart, and You lists which calendars are read.', 'Find a time now takes your own words, like \u201ca long walk with the dog.\u201d'] },
+  { id: 4, items: ['Tap one of your things at the top of Today to change it, or add another.', 'You can choose which calendars Astrowaves uses under You.', 'Find a time now takes your own words, like \u201ca long walk with the dog.\u201d'] },
   { id: 3, items: ['Time with friends is a new thing you can ask for.', 'Events marked free on your calendar no longer block a wave.'] }
 ];
 function newsCard() {
@@ -775,6 +807,7 @@ function render() {
     else b.removeAttribute('aria-current');
   });
   var v = { today: today, now: nowView, week: week, almanac: almanac, you: you }[TAB] || today;
+  if (calendarPaused() && (TAB === 'today' || TAB === 'now' || TAB === 'week')) v = calendarsUnavailable;
   app.innerHTML = (stars + v()).split('\u2BD3\uFE0E').join('\u2BD3');
   [].forEach.call(app.querySelectorAll('[data-act="wk-goal"], [data-act="wk-mode"], [data-act="long"]'), function (b) {
     b.setAttribute('aria-pressed', b.classList.contains('on'));
@@ -857,13 +890,13 @@ function onboarding() {
     (navigator.geolocation && !isArtifact() ? '<button class="btn wide" data-act="ob-geo">Use my location</button>' : '') +
     '<div class="field"><label for="ob-city">Or pick the nearest city</label><select id="ob-city"><option value="">Choose a city</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '"' + (S.loc && S.loc.city === c[0] ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('') + '</select></div>' +
     '<div style="flex:1"></div><button class="btn soft wide" data-act="ob-city">Use this city</button></div>';
-  // On the iPhone, say which calendars it reads before iOS asks, since iOS names only "Calendar". Google and
+  // Explain how iPhone calendar choices affect suggestions. Google and
   // Outlook calendars count once their account is added to the phone; the app never signs in to them itself.
   if (OB.step === 5) return '<div class="onb">' + obBack() + planetArc(true) + obSteps(3) + '<div class="eyebrow">Optional</div><h1>When were you born?</h1>' +
     '<p class="muted">Astrowaves can use your birth chart to suggest times. Your details stay on this device, and you can add them later under You.</p>' +
     chartBlock() + '<div style="flex:1"></div><button class="btn soft wide" data-act="ob-nobirth">Skip for now</button></div>';
   if (OB.step === 4) return '<div class="onb">' + obBack() + '<div class="eyebrow">One last thing</div><h1>Should Astrowaves check your calendar?</h1>' +
-    '<p class="muted">You choose which calendars it reads, from Google, Outlook, iCloud or any other account on this iPhone. It leaves out times when you already have something on, and nothing leaves your phone.</p>' +
+    '<p class="muted">Astrowaves looks for busy times on this iPhone using the calendars you choose. You can change your selection under You.</p>' +
     '<div class="card small"><strong>Use Google Calendar or Outlook?</strong><br>Those count too, once the account is added to your iPhone. In Settings, open Calendar, then Calendar Accounts, and turn on Calendars for that account.</div>' +
     '<div style="flex:1"></div><button class="btn wide" data-act="ob-cal" data-v="yes">Check my calendar</button><button class="btn soft wide" data-act="ob-cal" data-v="no">Not now</button></div>';
   // Step 3: the first wave, with the day hours right there.
@@ -948,7 +981,7 @@ function skyArc(waves) {
   });
   svg += '<text x="14" y="190" font-size="13.5" fill="var(--muted)">' + hhmm(S.wake) + '</text><text x="' + (W - 14) + '" y="190" font-size="13.5" fill="var(--muted)" text-anchor="end">' + hhmm(S.sleep % 24) + '</text></svg>';
   var key = '<div class="small muted" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:-4px">' +
-    (busyToday ? '<span>Grey bars are your calendar.</span>' : '') + '</div>';
+    (busyToday ? '<span>The gray bars show events on your calendar.</span>' : '') + '</div>';
   return svg + key;
 }
 
@@ -1466,7 +1499,7 @@ function you() {
   }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">In this preview, you can get suggestions for two activities at a time.</p>') + '</div>';
   h += '<div class="card"><strong>Your chart</strong><p class="small muted" style="margin:4px 0 0">' + (S.birth && S.birth.utc ? '“Timed to your chart” marks suggestions that use your birth chart.' : 'If you add your birthday, Astrowaves can use your birth chart when it looks for times.') + '</p>' + chartBlock() + '</div>';
   h += '<div class="card"><strong>Your day</strong>' + dayHours() + '</div>';
-  if (HOST && HOST.native) h += '<div class="card"><strong>Calendar</strong><p class="small muted" style="margin:6px 0 0">' + calLine() + '</p>' + (S.calSkip || !CAL ? '<button class="btn soft wide" data-act="cal-on" style="margin-top:8px">Check my calendar</button>' : CAL.state === 'off' ? '<button class="btn soft wide" data-act="cal-settings" style="margin-top:8px">Open Settings</button>' : (CAL.calendars || []).length ? '<button class="btn soft wide" data-act="cal-pick" style="margin-top:8px">Choose calendars</button>' : '') + '</div>';
+  if (HOST && HOST.native) h += calendarPanel();
   h += '<div class="card"><div class="field"><label for="you-city">Place</label><select id="you-city"><option value="">' + esc(S.loc ? S.loc.city || 'Current location' : 'Choose') + '</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div></div>';
   h += '<div class="card"><strong>Reminders</strong><div class="seg" style="margin-top:10px">' + [['gentle', 'Gentle'], ['saved', 'My plans only'], ['all', 'Every wave']].map(function (x) { return '<button class="' + (S.ping === x[0] ? 'on' : '') + '" data-act="ping" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><p class="small muted" style="margin:8px 0 0">' + ({ gentle: 'At most one unasked-for reminder a day, for the strongest wave, plus any you ask for.', saved: 'Only the waves you ask to be reminded of.', all: 'A reminder before every wave. For enthusiasts.' })[S.ping] + (HOST ? '' : ' On the web, reminders come through your calendar.') + '</p>' + (HOST ? '' : '<button class="btn soft wide" style="margin-top:10px" data-act="remind-all">Add this week\u2019s reminders to my calendar</button>') + '</div>';
   if (HOST && HOST.native) h += '<div class="card"><label class="between"><span><strong>Ask how it went</strong><br>' +
@@ -2173,7 +2206,9 @@ document.addEventListener('click', function (ev) {
       if (VISIT && v === 'compass') { goToCompass(null, null, null, true); break; }
       TAB = 'today'; render(); if (VISIT && VISIT.destination.view === 'find') openFromCompass(); break;
     case 'ob-cal': S.calAsked = true; S.calSkip = v === 'no'; S.onboarded = true; S.onboardedAt = Date.now(); stat('setup', { step: 'done' }); S.newsSeen = NEWS[0].id; save(); TAB = 'today'; render(); break;
-    case 'cal-on': S.calSkip = false; S.calAsked = true; save(); render(); break;
+    case 'cal-on': S.calSkip = false; S.calAsked = true; offeredCalendars = false; save(); render(); break;
+    case 'cal-retry': checkCalendarsAgain(); break;
+    case 'cal-without': S.calSkip = true; CAL = null; BUSY = []; PLAN = null; save(); render(); break;
     case 'cal-settings': host('settings', {}); break;
     case 'wave': if (w) waveSheet(w); break;
     case 'calendar-options': if (COMPASS_WEB && w) calendarSheet(w); break;
@@ -2226,7 +2261,19 @@ document.addEventListener('click', function (ev) {
     case 'editgoal': goalSheet(+el.getAttribute('data-i')); break;
     case 'addgoal': hintDone('second'); goalSheet(null); break;
     case 'cal-pick': calPickSheet(); break;
-    case 'cal-pick-save': S.calIds = [].slice.call(document.querySelectorAll('.calpick')).filter(function (x) { return x.checked; }).map(function (x) { return x.value; }); S.calPicked = true; save(); closeSheet(); render(); toast('Saved. Astrowaves reads ' + S.calIds.length + ' calendar' + (S.calIds.length === 1 ? '' : 's') + '.'); break;
+    case 'cal-pick-save': {
+      var calendars = [].slice.call(document.querySelectorAll('.calpick')).filter(function (x) { return x.checked; });
+      var ids = calendars.map(function (x) { return x.value; });
+      var changed = JSON.stringify(ids) !== JSON.stringify(S.calIds);
+      S.calIds = ids; S.calPicked = true;
+      closeSheet();
+      if (changed) { CAL = null; BUSY = []; PLAN = null; }
+      save();
+      if (!changed && calendarPaused()) checkCalendarsAgain();
+      else render();
+      toast(ids.length ? 'Calendar selection saved' : 'No calendars selected');
+      break;
+    }
     case 'news-ok': S.newsSeen = NEWS[0].id; save(); render(); break;
     case 'g-flavor': if (GS) { GS.gl.flavor = v; GS.gl.label = document.getElementById('g-label').value; goalSheet(GS.i, GS.gl); } break;
     case 'flavor-yes': { var gi2 = +el.getAttribute('data-i'); S.goals[gi2].flavor = v; save(); toast('Your waves for it will lean that way from now on'); render(); break; }
@@ -2314,7 +2361,21 @@ document.addEventListener('change', function (ev) {
 });
 if (S.onboarded && S.loc && S.goals.length) OB.step = 3;
 if (!S.onboarded && S.goals.length) OB.step = S.loc ? 3 : 2;
-window.AW = { render: render, state: function () { return S; }, setCal: function (c) { CAL = c; if (c && c.state === 'on' && (c.calendars || []).length > 1 && !S.calPicked && S.onboarded && !layer.innerHTML) calPickSheet(); else if (TAB === 'you') render(); }, setBusy: function (b) { BUSY = b.map(function (x) { return { title: x.title, start: new Date(x.start), end: new Date(x.end), free: !!x.free }; }); PLAN = null; render(); } };
+var offeredCalendars = false;
+function setPhoneCalendar(c, events) {
+  // Apply the selection and its events together. Never render the new
+  // source names above a timeline that still belongs to the old choice.
+  CAL = c;
+  BUSY = events.map(function (x) { return { title: x.title, start: new Date(x.start), end: new Date(x.end), free: !!x.free }; });
+  PLAN = null;
+  if (!S.onboarded) return;
+  if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) render();
+  if (c && c.state === 'on' && c.calendars.length > 1 && !S.calPicked && !offeredCalendars && !layer.innerHTML) {
+    offeredCalendars = true;
+    calPickSheet();
+  }
+}
+window.AW = { render: render, state: function () { return S; }, setCalendar: setPhoneCalendar };
 // Restore the requested destination without adding an intention, changing
 // the selected activity, or touching the phone's state.
 function openFromCompass() {
