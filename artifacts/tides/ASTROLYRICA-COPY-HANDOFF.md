@@ -243,7 +243,8 @@ Sent to Scriptable to add to your calendar
 ### Returning to the same activity · astrowaves/web/app.html
 
 ```text
-{activity} · {day} at {time}
+Suggested time · {day} at {time}
+I used this time
 I did it at another time
 I skipped it
 Would it have happened without Astrowaves?

@@ -73,6 +73,16 @@ describe("Going back to the same activity", () => {
       }
     });
   }
+  it("does not ask about a superseded pick while the current Compass visit shows another booking", () => {
+    const { web, today } = returnsAt("2026-12-28T19:00:00Z");
+    web.remember(today);
+    expect(web.reflectCard()).toContain("Suggested time");
+    web.compassBookings = () => [{ start: today.at + 4 * 3600_000 }];
+    expect(web.reflectCard()).toBe("");
+    expect(web.S.done).toEqual([]);
+    web.compassBookings = () => [{ start: today.at }];
+    expect(web.reflectCard()).toContain("I used this time");
+  });
   it("keeps a manual entry separate even at a high-scoring time", () => {
     const { web, events, pg } = returnsAt();
     web.logDone("write", "caught", null);

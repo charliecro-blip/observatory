@@ -1088,12 +1088,16 @@ function reflectCard() {
     S.askAnyway = null;
   }
   var past = (S.seen || []).map(function (x) { return seenWave(x.id); }).filter(function (w) { return w && +w.end < Date.now() && +w.end > Date.now() - 20 * 3600e3; }).filter(function (w) {
+    // A recent visit can tell us the person chose a different time.
+    // The booking already has its own row. It is not evidence of a catch.
+    var bookings = compassBookings(w.goal.want).filter(function (b) { return ymd(b.start) === ymd(w.at); });
+    if (bookings.length && !bookings.some(function (b) { return Math.abs(b.start - w.at) < 60000; })) return false;
     return !S.done.some(function (d) { return d.wave === w.id || (d.want === w.goal.want && ymd(activityStamp(d)) === ymd(w.at || w.start)); });
   }).sort(function (a, b) { return a.end - b.end; });
   var w = past[past.length - 1]; if (!w) return '';
   var when = ymd(w.at) === ymd(new Date()) ? 'Today' : parts(w.at, { weekday: 'short', month: 'short', day: 'numeric' });
-  return '<div class="card"><div class="eyebrow">' + esc(goalName(w.goal.mine)) + ' · ' + when + ' at ' + tm(w.at) + '</div><h2 style="margin:4px 0 10px">How did it go?</h2>' +
-    '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn" data-act="log" data-how="caught" data-id="' + w.id + '">I caught the wave</button><button class="btn soft" data-act="log" data-how="other" data-id="' + w.id + '">I did it at another time</button><button class="btn soft" data-act="log" data-how="skip" data-id="' + w.id + '">I skipped it</button></div></div>';
+  return '<div class="card"><div class="eyebrow">' + esc(goalName(w.goal.mine)) + '</div><div class="small muted">Suggested time · ' + when + ' at ' + tm(w.at) + '</div><h2 style="margin:4px 0 10px">How did it go?</h2>' +
+    '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn" data-act="log" data-how="caught" data-id="' + w.id + '">I used this time</button><button class="btn soft" data-act="log" data-how="other" data-id="' + w.id + '">I did it at another time</button><button class="btn soft" data-act="log" data-how="skip" data-id="' + w.id + '">I skipped it</button></div></div>';
 }
 
 // ---------- Now: what is this moment good for ----------
