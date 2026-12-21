@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Astrowaves">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="astrowaves-build" content="Web f97c8dd9">
+<meta name="astrowaves-build" content="Web fa5b0a6e">
 <title>Astrowaves</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F3EEE4">
@@ -560,6 +560,51 @@ var S = (function () {
   (o.goals || []).forEach(function (g) { if (!g.show) g.show = 'best'; });
   return o;
 })();
+function resetSheet() {
+  var where = HOST && HOST.native ? 'on this iPhone' : HOST ? 'in Scriptable' : 'in this browser';
+  var keep = HOST && !HOST.native ? 'Check Scriptable separately for reminders and location settings.' : '';
+  sheet('<h2>Start over ' + where + '?</h2>' +
+    '<p>This clears your Astrowaves activities, log, chart and preferences ' + where + '.' +
+    (HOST && HOST.native ? ' It also cancels Astrowaves notifications on this iPhone.' : '') + '</p>' +
+    '<p class="small muted">Events you saved in Compass or Calendar stay in place, along with feedback and reports you already sent. ' + keep + '</p>' +
+    (S.sid ? '<p class="small">If you plan to request deletion of past reports, keep this ID first · <span class="num">' + esc(S.sid) + '</span></p>' : '') +
+    '<button class="btn wide" data-act="close">Keep my data</button>' +
+    '<button class="btn soft wide" data-act="confirm-reset">Clear Astrowaves ' + where + '</button>');
+}
+function resetSession() {
+  clearTimeout(STAT_T); STATQ = []; hostQ = [];
+  S = blank();
+  OB = { step: 0, text: '', guess: [], pick: null, flavor: null, times: 2, per: 'any', show: 'best' };
+  FIND = { want: null, minutes: null, when: null, text: '', oneOff: false }; FOUND = {};
+  CAL = null; BUSY = VISIT ? compassBlocks() : []; PLAN = null; PICKS = []; GS = null;
+  MCACHE = {}; MEET = null; RARE = null; SUN = null; SKYEV = null;
+  TAB = 'today'; WEEK_GOAL = 'all'; NOW_OFF = 0; LONG = 0;
+  phoneCheckIn = null; offeredCalendars = false; visitPrompt = null;
+  closeSheet(); render();
+}
+async function removePhoneAlerts() {
+  if (!(HOST && HOST.native)) return;
+  if (HOST.clearReminders && await HOST.clearReminders()) return;
+  sheet('<h2>Check your notifications</h2><p>This iPhone couldn’t confirm that it cleared all Astrowaves notifications. Try again or turn off notifications for Astrowaves in Settings.</p>' +
+    '<button class="btn wide" data-act="clear-alerts">Try again</button>' +
+    '<button class="btn soft wide" data-act="cal-settings">Open Settings</button>');
+}
+function startOver() {
+  if (phoneBusy) { toast('Wait for the current request to finish before starting over.'); return; }
+  try {
+    for (var i = localStorage.length - 1; i >= 0; i--) {
+      var key = localStorage.key(i);
+      if (key && key.indexOf('aw-rare-') === 0) localStorage.removeItem(key);
+    }
+    localStorage.removeItem(KEY);
+  } catch (e) {
+    toast('Astrowaves couldn’t clear the data on this device.');
+    return;
+  }
+  resetSession();
+  if (HOST && !HOST.native) save();
+  removePhoneAlerts();
+}
 // Compass Today can add or undo a web activity while this tab is open.
 // Share the log without replacing a half-written activity or phone state.
 if (!HOST) {
@@ -577,7 +622,11 @@ if (!HOST) {
     PLAN = null;
     if (!layer.innerHTML && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) render();
   };
-  window.addEventListener('storage', function (e) { if (e.key === KEY) refreshLog(); });
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY) return;
+    if (e.newValue === null) resetSession();
+    else refreshLog();
+  });
   window.addEventListener('pageshow', function (e) { if (e.persisted) refreshLog(); });
 }
 function save() {
@@ -2365,7 +2414,9 @@ document.addEventListener('click', function (ev) {
     case 'find-min': FIND.minutes = +v; findSheet(); break;
     case 'find-when': FIND.when = v; findSheet(); break;
     case 'find-go': el.textContent = 'Looking\u2026'; el.disabled = true; setTimeout(function () { if (el.isConnected) findResults(); }, 30); break;
-    case 'reset': if (el.getAttribute('data-sure')) { S = blank(); save(); OB = { step: 0, text: '', guess: [], pick: null, times: 3, per: 'week' }; render(); } else { el.setAttribute('data-sure', '1'); el.textContent = 'Tap again to erase everything'; } break;
+    case 'reset': resetSheet(); break;
+    case 'confirm-reset': startOver(); break;
+    case 'clear-alerts': closeSheet(); removePhoneAlerts(); break;
   }
 });
 document.addEventListener('input', function (ev) {

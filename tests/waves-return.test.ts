@@ -94,6 +94,46 @@ function openToday() {
   }
   return { S, doc, web, away, view() { web.render(); return html; } };
 }
+describe("Starting over on one device", () => {
+  function example(native: boolean) {
+    const store = new Map([["astrowaves-web", "private"], ["aw-rare-sample", "derived"], ["obs_tester_id", "compass"]]);
+    let data = "", closed = false, renders = 0, clears = 0;
+    const web = vm.createContext({
+      document: { activeElement: { tagName: "BODY" } }, KEY: "astrowaves-web",
+      HOST: native ? { native: true, async clearReminders() { clears++; return true; } } : null,
+      S: { birth: { date: "personal" }, stats: true, goals: [{ want: "write" }] },
+      localStorage: { get length() { return store.size; }, key: (i: number) => Array.from(store.keys())[i],
+        removeItem: (k: string) => { store.delete(k); } },
+      STAT_T: null, STATQ: [{ e: "open" }], phoneBusy: false, VISIT: null, hostQ: [{ a: "save" }],
+      clearTimeout, closeSheet: () => { closed = true; }, render() { renders++; },
+      sheet: (s: string) => { data = s; }, toast: (s: string) => { data = s; },
+    });
+    vm.runInContext(take("function blank()", "var S = (function ()") +
+      take("function resetSheet()", "// Compass Today can add or undo"), web);
+    return { web, store, result: () => ({ data, closed, renders, clears }) };
+  }
+  it.each([false, true])("requires confirmation and leaves the Compass account intact, native=%s", native => {
+    const { web, store, result } = example(native);
+    web.resetSheet();
+    expect(result().data).toContain("Keep my data");
+    expect(result().data).toContain(native ? "on this iPhone" : "in this browser");
+    expect(store.size).toBe(3);
+    expect(result().clears).toBe(0);
+    web.startOver();
+    expect([...store.keys()]).toEqual(["obs_tester_id"]);
+    expect(web.S).toMatchObject({ goals: [], done: [], birth: null, onboarded: false });
+    expect(web.STATQ).toEqual([]);
+    expect(web.hostQ).toEqual([]);
+    expect(result()).toMatchObject({ closed: true, renders: 1, clears: native ? 1 : 0 });
+  });
+  it("reports a problem and keeps a retry available for a reminder the phone could not clear", async () => {
+    const { web, result } = example(true);
+    web.HOST.clearReminders = async () => false;
+    await web.removePhoneAlerts();
+    expect(result().data).toMatch(/Check your notifications.*Try again.*Open Settings/);
+  });
+});
+
 describe("One prompt per Today visit", () => {
   it("does not replace the tour with setup, a daily hint or a data request on dismissal", () => {
     const { S, view, away } = openToday();

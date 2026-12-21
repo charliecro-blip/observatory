@@ -30,7 +30,7 @@ function phone() {
   const created: Record<string, unknown>[] = [];
   let activate = () => {};
   const state = { display: "prompt", permission: "granted", calendar: "granted", prompts: 0,
-    unavailable: false, accepted: true, delay: 0, calendars: [] as Array<string | null> };
+    unavailable: false, accepted: true, delay: 0, stuck: false, deliveredCleared: 0, calendars: [] as Array<string | null> };
   let queued: Notification[] = [];
   function deliver() {
     for (const n of queued) pending.set(n.id, n);
@@ -54,8 +54,9 @@ function phone() {
         if (state.accepted) queued.push(...notifications);
         if (state.delay <= 0) deliver();
       },
+      async removeAllDeliveredNotifications() { state.deliveredCleared++; },
       async cancel({ notifications }: { notifications: Notification[] }) {
-        for (const n of notifications) pending.delete(n.id);
+        if (!state.stuck) for (const n of notifications) pending.delete(n.id);
       },
     },
     CapacitorCalendar: {
@@ -78,7 +79,7 @@ function phone() {
   const web = vm.createContext({
     window: { Capacitor: { registerPlugin: (k: string) => plugins[k] }, StarswellPlan: P, addEventListener() {} },
     Date: class extends Date { static now() { return clock.now; } },
-    localStorage: { getItem: (k: string) => local.get(k), setItem: (k: string, v: string) => local.set(k, v) },
+    localStorage: { removeItem: (k: string) => local.delete(k), getItem: (k: string) => local.get(k), setItem: (k: string, v: string) => local.set(k, v) },
     setTimeout: (fn: () => void) => queueMicrotask(fn),
     S, P, save, render() {}, goalName: (gl: typeof wave.goal.mine) => gl.label, remember: (w: typeof wave) => seen.push(w.id),
     word: () => "Think", tz: () => S.loc.tz, dayName: () => "Monday", esc: (s: string) => s.replaceAll("<", "&lt;"),
@@ -216,6 +217,38 @@ describe("iPhone calendar and notification handoff", () => {
     await refresh();
     expect(follow()).toHaveLength(0);
     expect(pending.size).toBe(1);
+  });
+  it("clears the phone queue and extra reminders when the user starts over", async () => {
+    const { web, pending, created, local, state, refresh, S } = phone();
+    await web.phoneReminder(wave);
+    expect(pending.size).toBe(2);
+    await web.addToCalendar([wave], 45, 10);
+    expect(created).toHaveLength(1);
+    const prompts = state.prompts;
+    S.onboarded = false;
+    local.delete("astrowaves-web");
+    expect(await web.HOST.clearReminders()).toBe(true);
+    expect(pending.size).toBe(0);
+    expect(JSON.stringify([...local.values()])).not.toContain("My letter");
+    expect(state.prompts).toBe(prompts);
+    expect(state.deliveredCleared).toBe(1);
+    S.onboarded = true;
+    S.saved = [];
+    await refresh();
+    expect(pending.size).toBe(0);
+    expect(created).toHaveLength(1);
+  });
+  it("does not claim to have cleared an uncooperative phone queue", async () => {
+    const { web, pending, state, local } = phone();
+    await web.phoneReminder(wave);
+    state.stuck = true;
+    local.delete("astrowaves-web");
+    expect(await web.HOST.clearReminders()).toBe(false);
+    expect(JSON.stringify([...local.values()])).not.toContain("My letter");
+    expect(pending.size).toBeGreaterThan(0);
+    state.stuck = false;
+    expect(await web.HOST.clearReminders()).toBe(true);
+    expect(pending.size).toBe(0);
   });
   it("does not claim success after a late request, a rejected schedule or a missing pending ID", async () => {
     const { web, S, clock, state, local, messages, sheets } = phone();

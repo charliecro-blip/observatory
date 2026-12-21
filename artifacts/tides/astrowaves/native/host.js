@@ -245,9 +245,28 @@
     }
   }
 
+  // Run after any in-flight schedule so a completed request cannot
+  // repopulate the queue. This only touches Astrowaves notifications.
+  function clearReminders() {
+    revision++; selection = null; calendar = null; busy = []; calOk = null;
+    queue = queue.then(async function () {
+      localStorage.removeItem(EXTRA);
+      localStorage.removeItem(CHECKS);
+      var pending = (await Notes.getPending()).notifications;
+      if (pending.length) await Notes.cancel({ notifications: pending.map(function (n) { return { id: n.id }; }) });
+      await Notes.removeAllDeliveredNotifications();
+      for (var attempt = 0; attempt < 3; attempt++) {
+        if (attempt) await new Promise(function (resolve) { setTimeout(resolve, 125); });
+        if (!(await Notes.getPending()).notifications.length) return true;
+      }
+      return false;
+    }).catch(function () { return false; });
+    return queue;
+  }
   window.AW_HOST = {
     native: true,
     requestReminder: requestReminder,
+    clearReminders: clearReminders,
     onCheckIn: function (open) {
       Notes.addListener('localNotificationActionPerformed', function (event) {
         var extra = event.notification && event.notification.extra;
