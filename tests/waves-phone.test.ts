@@ -36,9 +36,13 @@ function phone() {
     for (const n of queued) pending.set(n.id, n);
     queued = [];
   }
+  let react = (_action: string, _note: Notification) => {};
   const plugins: Record<string, object> = {
     App: { addListener(_k: string, fn: (s: object) => void) { activate = () => fn({ isActive: true }); } },
     LocalNotifications: {
+      async addListener(event: string, cb: (e: object) => void) {
+        if (event === "localNotificationActionPerformed") react = (actionId, notification) => cb({ actionId, notification });
+      },
       async checkPermissions() { return { display: state.display }; },
       async requestPermissions() { state.prompts++; state.display = state.permission; return { display: state.display }; },
       async getPending() {
@@ -87,7 +91,8 @@ function phone() {
     save(); activate();
     await new Promise(resolve => setImmediate(resolve));
   }
-  return { web, S, messages, sheets, seen, state, local, created, pending, clock, save, refresh };
+  return { web, S, messages, sheets, seen, state, local, created, pending, clock, save, refresh,
+    react: (action: string, n: Notification) => react(action, n) };
 }
 describe("iPhone calendar and notification handoff", () => {
   it("does not ask for permission on a save or foreground, and a denial does not save a phantom reminder", async () => {
@@ -136,6 +141,81 @@ describe("iPhone calendar and notification handoff", () => {
     S.done.push({ wave: wave.id });
     await refresh();
     expect(pending.size).toBe(0);
+  });
+  it("does not interrupt a longer session with a check-in when the crossing ends", async () => {
+    for (const length of [90, 120]) {
+      const { web, pending, refresh } = phone();
+      const long = { ...wave, goal: { ...wave.goal, dur: 90 } };
+      await web.phoneReminder(long, length);
+      await refresh();
+      const follow = [...pending.values()].find(n => n.extra.follow === wave.id);
+      expect(+follow!.schedule.at).toBe(at + (length + 15) * minute);
+    }
+  });
+  it("leaves late follow-ups for Today instead of sending a notification during sleep", async () => {
+    const { web, S, pending, save } = phone();
+    Object.assign(S, { sleep: 22.5, wake: 7 });
+    save();
+    const late = at + 14 * 60 * minute; // 9:21 pm local, then a one hour activity
+    await web.phoneReminder({ ...wave, id: "write:" + late, at: late, start: late, end: late + 10 * minute,
+      goal: { ...wave.goal, dur: 60 } });
+    expect([...pending.values()].filter(n => n.extra.follow)).toEqual([]);
+    expect(pending.size).toBe(1);
+  });
+  it("lets someone keep a requested reminder without the later question, even after the first alert", async () => {
+    const { web, state, pending, refresh, clock, S } = phone();
+    await web.phoneReminder(wave);
+    expect(pending.size).toBe(2);
+    Object.assign(S, { followUp: false });
+    await refresh();
+    expect(pending.size).toBe(1);
+    expect([...pending.values()][0]?.extra.follow).toBeUndefined();
+    Object.assign(S, { followUp: true });
+    await refresh();
+    expect(pending.size).toBe(2);
+    clock.now = at;
+    for (const n of pending.values()) if (!n.extra.follow) pending.delete(n.id);
+    Object.assign(S, { followUp: false });
+    await refresh();
+    expect(pending.size).toBe(0);
+    expect(state.prompts).toBe(1);
+  });
+  it("does not follow up on automatic suggestions that the person never picked", async () => {
+    const { S, state, pending, refresh } = phone();
+    S.ping = "gentle";
+    state.display = "granted";
+    await refresh();
+    expect(pending.size).toBe(1);
+    expect([...pending.values()][0]?.extra.follow).toBeUndefined();
+    expect(state.prompts).toBe(0);
+  });
+  it("dispatches only a tap on a check-in, and keeps the chosen activity label intact", async () => {
+    const { web, pending, react } = phone();
+    const opens: string[] = [];
+    web.HOST.onCheckIn((key: string) => opens.push(key));
+    await web.phoneReminder(wave);
+    const check = [...pending.values()].find(n => n.extra.follow)!;
+    const alert = [...pending.values()].find(n => !n.extra.follow)!;
+    expect(check.title).toBe("My letter");
+    expect(check.body).toMatch(/7:21/);
+    react("dismiss", check);
+    react("tap", alert);
+    expect(opens).toEqual([]);
+    react("tap", check);
+    expect(opens).toEqual([wave.id]);
+  });
+  it("keeps a single question after two reminders and a refresh after the first question was due", async () => {
+    const { web, pending, clock, refresh } = phone();
+    const second = at + 4 * 60 * minute;
+    await web.phoneReminder(wave);
+    await web.phoneReminder({ ...wave, id: "write:" + second, start: second, at: second, end: second + 10 * minute });
+    const follow = () => [...pending.values()].filter(n => n.extra.follow);
+    expect(follow()).toHaveLength(1);
+    clock.now = at + 60 * minute;
+    for (const n of pending.values()) if (n.extra.at < clock.now) pending.delete(n.id);
+    await refresh();
+    expect(follow()).toHaveLength(0);
+    expect(pending.size).toBe(1);
   });
   it("does not claim success after a late request, a rejected schedule or a missing pending ID", async () => {
     const { web, S, clock, state, local, messages, sheets } = phone();

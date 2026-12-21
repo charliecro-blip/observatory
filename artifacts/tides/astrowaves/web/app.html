@@ -709,7 +709,7 @@ function pickCard(k) {
   h += '<div class="pt"><span class="time num">' + (k.today ? '' : '<span class="pday">' + esc(dayName(at)) + '</span> ') + hm(at) + '<small>' + ap(at) + '</small></span><span class="pw">' + (S.glyphs && GL[w.planet] ? '<span class="g" style="font-style:normal">' + GL[w.planet] + V + '</span> ' : '') + esc(word(w.planet, gl)) + '</span></div>';
   h += '<div class="small muted">' + (k.today ? esc(w.reason || 'Your best time today') : 'Next suggestion' + (w.reason ? ' · ' + esc(w.reason) : '')) + '</div>';
   if (w.natal) h += '<div class="small" style="font-weight:600">Timed to your chart</div>';
-  if (k.today) remember(w);
+  if (k.today && !document.hidden && !layer.innerHTML) remember(w);
   if (k.today && (P.GOALS[gl.want] || {}).step) h += '<div class="small">To start, ' + esc(P.GOALS[gl.want].step) + '.</div>';
   if (alsoOn(w)) h += '<div class="small muted">' + esc(alsoOn(w).title) + ' is on your calendar then, marked free</div>';
   var action = primaryTimingAction(w); // The phone schedules reminders directly.
@@ -969,6 +969,25 @@ function noActivities() {
   return '<h1>What would you like to make time for?</h1><button class="btn wide" data-act="addgoal">Add an activity</button>' +
     '<button class="btn soft wide" data-act="find">Find a time just once</button>';
 }
+// A visit lasts through quick trips to Settings and other tabs. Keep
+// the choice in memory so a dismissal cannot reveal another request.
+// A check-in has priority and never leads into an unrelated prompt.
+var visitPrompt = null, hiddenSince = null;
+function todayPrompt(checkIn) {
+  var slots = { top: '', tour: '', below: '' };
+  if (document.hidden || layer.innerHTML) return slots;
+  if (checkIn) visitPrompt = reflectCard;
+  function offer(card) {
+    if (visitPrompt && visitPrompt !== card) return '';
+    var html = card();
+    if (html) visitPrompt = card;
+    return html;
+  }
+  slots.top = offer(newsCard);
+  slots.tour = offer(tourCard);
+  slots.below = offer(tuneCard) || offer(hintCard) || offer(statsAsk);
+  return slots;
+}
 function today() {
   var p = plan(), now = Date.now();
   if (!p) return noActivities();
@@ -976,10 +995,8 @@ function today() {
   var next = ws.filter(function (w) { return +new Date(w.end) > now; })[0];
   var spanNow = null; p.goals.forEach(function (pg) { pg.spans.forEach(function (s) { if (+new Date(s.start) <= now + 864e5 && +new Date(s.end) > now && !spanNow) spanNow = s; }); });
   var st = sunTimes();
-  // Calm technology: at most one card that teaches or asks per visit, in this order; the rest wait their turn.
-  var question = reflectCard(), checkIn = question.html, coachTop = checkIn ? '' : newsCard();
-  var coachTour = checkIn || coachTop ? '' : tourCard(), coachBelow = checkIn || coachTop || coachTour ? '' : tuneCard() || hintCard() || statsAsk();
-  var h = '<h1>' + wd(new Date()) + '</h1>' + coachTop +
+  var question = reflectCard(), checkIn = question.html, coach = todayPrompt(checkIn);
+  var h = '<h1>' + wd(new Date()) + '</h1>' + coach.top +
     // Your things, right where the waves are: tap one to change it, or add another.
     '<div class="row" style="flex-wrap:wrap;gap:8px">' + S.goals.map(function (gl, i) {
       return '<button class="chip gc" style="--gc:' + goalColor(gl.want) + '" data-act="editgoal" data-i="' + i + '">' + (S.glyphs ? '<span class="g">' + topGlyph(gl.want) + V + '</span> ' : '') + esc(goalName(gl)) + '</button>';
@@ -987,9 +1004,9 @@ function today() {
   h += rareBanner();
   h += checkIn;
   var ks = picks().sort(function (a, b) { return !a.w ? 1 : !b.w ? -1 : new Date(a.w.at || a.w.start) - new Date(b.w.at || b.w.start); });
-  h += coachTour;
+  h += coach.tour;
   h += ks.filter(function (k) { return !showsBooking(question, k); }).map(pickCard).join('');
-  h += coachBelow;
+  h += coach.below;
   h += moonLine();
   h += skyArc(todayW);
   h += '<button class="btn soft wide" data-act="find">Find a time for something else</button>';
@@ -1079,17 +1096,28 @@ function itemRow(it, grouped) {
 // After a wave passes, ask once, in one tap, whether it happened: people do the thing and forget to say so.
 // Covers waves you asked to be reminded of and the day's pick for each activity. After a catch, one more tap asks
 // whether you would have done it anyway, which is the only way to tell the app helped from the app watched.
-function remember(w) {
-  if (!w || !w.goal) return; var keep = Date.now() - 2 * 864e5;
+function remember(w, minutes) {
+  if (!w || !w.goal || w.oneOff || w.kind === 'span') return;
+  var keep = Date.now() - 2 * 864e5;
   S.seen = (S.seen || []).filter(function (x) { return x.end > keep; });
-  if (S.seen.some(function (x) { return x.id === w.id; })) return;
-  S.seen.push({ id: w.id, want: w.goal.want, at: +new Date(w.offered || w.at || w.start), start: +new Date(w.start), end: +new Date(w.end), planet: w.planet });
+  var seen = S.seen.find(function (x) { return x.id === w.id; });
+  // A passive refresh must never move the minute someone chose. The
+  // angle can pass ten minutes into a ninety minute writing session.
+  if (seen && !minutes) return;
+  var at = w.id.indexOf('find:') === 0 ? +new Date(w.start) : +new Date(w.offered || w.at || w.start);
+  var ready = at + (minutes || w.goal.dur || 0) * 60000;
+  if (!seen) {
+    seen = { id: w.id, want: w.goal.want, start: +new Date(w.start), end: +new Date(w.end), planet: w.planet };
+    S.seen.push(seen);
+  }
+  seen.at = at;
+  seen.after = Math.max(seen.end, ready);
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
 }
 function seenWave(id) {
   var x = (S.seen || []).filter(function (y) { return y.id === id; })[0]; if (!x) return null;
   var mine = S.goals.filter(function (g) { return g.want === x.want; })[0]; if (!mine) return null;
-  return { id: x.id, at: new Date(x.at), start: new Date(x.start), end: new Date(x.end), planet: x.planet, kind: 'seen', goal: { want: x.want, mine: mine } };
+  return { id: x.id, at: new Date(x.at), start: new Date(x.start), end: new Date(x.end), after: x.after || x.end, planet: x.planet, kind: 'seen', goal: { want: x.want, mine: mine } };
 }
 // A linked booking can move in Compass or be saved without the person
 // seeing a pick here. Ask about the activity only, once the full block
@@ -1123,24 +1151,43 @@ function bookingQuestion() {
   }
   return { html: '' };
 }
+function dueSuggestions() {
+  var now = Date.now();
+  return (S.seen || []).map(function (x) { return seenWave(x.id); }).filter(function (w) {
+    if (!w || +w.at >= now) return false;
+    // A calendar entry alone says nothing about following the suggestion.
+    // Use the length of that appointment if we have it.
+    var bookings = compassBookings(w.goal.want).filter(function (b) { return ymd(b.start) === ymd(w.at); });
+    w.booking = bookings.find(function (b) {
+      return b.end <= now && Math.floor(b.start / 60000) === Math.floor(w.at / 60000);
+    });
+    if (bookings.length && !w.booking) return false;
+    var end = w.booking ? w.booking.end : w.after;
+    if (end > now || end <= now - 20 * 3600e3) return false;
+    return !S.done.some(function (d) { return d.wave === w.id || (d.want === w.goal.want && ymd(activityStamp(d)) === ymd(w.at || w.start)); });
+  }).sort(function (a, b) { return a.end - b.end; });
+}
+var phoneCheckIn = null;
+function openPhoneCheckIn(id) {
+  if (!HOST || !HOST.native || S.followUp === false || !dueSuggestions().some(function (w) { return w.id === id; })) return;
+  phoneCheckIn = id;
+  // Leave an open draft or unfinished setup intact. Prioritize the
+  // tapped question the next time this person sees Today.
+  if (!S.onboarded || layer.innerHTML || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  TAB = 'today';
+  render();
+  scrollTo(0, 0);
+}
 function reflectCard() {
-  if (S.askAnyway) {
+  var past = dueSuggestions(), w = phoneCheckIn && past.find(function (x) { return x.id === phoneCheckIn; });
+  if (!w) phoneCheckIn = null;
+  if (!w && S.askAnyway) {
     var aw = S.done.filter(function (d) { return d.wave === S.askAnyway; })[0];
     if (aw && Date.now() - new Date(aw.at) < 36 * 3600e3) return { html: '<div class="card"><div class="eyebrow">' + esc(aw.label || 'Your wave') + '</div><h2 style="margin:4px 0 10px">Would it have happened without Astrowaves?</h2>' +
       '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn soft" data-act="anyway" data-v="yes">Yes, anyway</button><button class="btn soft" data-act="anyway" data-v="no">Probably not</button><button class="btn soft" data-act="anyway" data-v="unsure">Not sure</button><button class="chip" data-act="dismiss-anyway">Leave unanswered</button></div></div>' };
     S.askAnyway = null;
   }
-  var past = (S.seen || []).map(function (x) { return seenWave(x.id); }).filter(function (w) { return w && +w.end < Date.now() && +w.end > Date.now() - 20 * 3600e3; }).filter(function (w) {
-    // A calendar entry on its own cannot tell us anyone followed a
-    // suggestion. Wait for the end of the session even if the peak passed.
-    var bookings = compassBookings(w.goal.want).filter(function (b) { return ymd(b.start) === ymd(w.at); });
-    w.booking = bookings.find(function (b) {
-      return b.end <= Date.now() && Math.floor(b.start / 60000) === Math.floor(w.at / 60000);
-    });
-    if (bookings.length && !w.booking) return false;
-    return !S.done.some(function (d) { return d.wave === w.id || (d.want === w.goal.want && ymd(activityStamp(d)) === ymd(w.at || w.start)); });
-  }).sort(function (a, b) { return a.end - b.end; });
-  var w = past[past.length - 1]; if (!w) return bookingQuestion();
+  w = w || past[past.length - 1]; if (!w) return bookingQuestion();
   var when = ymd(w.at) === ymd(new Date()) ? 'Today' : parts(w.at, { weekday: 'short', month: 'short', day: 'numeric' });
   var stamp = w.booking ? range(w.booking.start, w.booking.end) : tm(w.at);
   var attr = ' data-act="log" data-id="' + esc(w.id) + '"';
@@ -1407,6 +1454,9 @@ function you() {
   if (HOST && HOST.native) h += '<div class="card"><strong>Calendar</strong><p class="small muted" style="margin:6px 0 0">' + calLine() + '</p>' + (S.calSkip || !CAL ? '<button class="btn soft wide" data-act="cal-on" style="margin-top:8px">Check my calendar</button>' : CAL.state === 'off' ? '<button class="btn soft wide" data-act="cal-settings" style="margin-top:8px">Open Settings</button>' : (CAL.calendars || []).length ? '<button class="btn soft wide" data-act="cal-pick" style="margin-top:8px">Choose calendars</button>' : '') + '</div>';
   h += '<div class="card"><div class="field"><label for="you-city">Place</label><select id="you-city"><option value="">' + esc(S.loc ? S.loc.city || 'Current location' : 'Choose') + '</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div></div>';
   h += '<div class="card"><strong>Reminders</strong><div class="seg" style="margin-top:10px">' + [['gentle', 'Gentle'], ['saved', 'My plans only'], ['all', 'Every wave']].map(function (x) { return '<button class="' + (S.ping === x[0] ? 'on' : '') + '" data-act="ping" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><p class="small muted" style="margin:8px 0 0">' + ({ gentle: 'At most one unasked-for reminder a day, for the strongest wave, plus any you ask for.', saved: 'Only the waves you ask to be reminded of.', all: 'A reminder before every wave. For enthusiasts.' })[S.ping] + (HOST ? '' : ' On the web, reminders come through your calendar.') + '</p>' + (HOST ? '' : '<button class="btn soft wide" style="margin-top:10px" data-act="remind-all">Add this week\u2019s reminders to my calendar</button>') + '</div>';
+  if (HOST && HOST.native) h += '<div class="card"><label class="between"><span><strong>Ask how it went</strong><br>' +
+    '<span class="small muted">After a reminder you request, Astrowaves can ask about one activity a day during your waking hours.</span></span>' +
+    '<input type="checkbox" id="follow-up"' + (S.followUp === false ? '' : ' checked') + ' style="width:22px;height:22px;flex:none;accent-color:var(--accent)"></label></div>';
   h += '<div class="card"><strong>Look</strong><div class="seg" style="margin-top:10px">' + [['sun', 'With the sun'], ['day', 'Always day'], ['night', 'Always night']].map(function (x) { return '<button class="' + (S.look === x[0] ? 'on' : '') + '" data-act="look" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><label class="between" style="margin-top:12px"><span>Show planet glyphs</span><input type="checkbox" id="glyphs"' + (S.glyphs ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:var(--accent)"></label></div>';
   h += '<details class="more"><summary>Your words for the planets</summary><p class="small muted" style="margin:4px 0 6px">The single words Astrowaves shows. Change any of them.</p>' + Object.keys(GL).map(function (pl) { return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="g" style="width:24px;color:var(--accent);font-size:18px;text-align:center">' + GL[pl] + V + '</span><span style="flex:1">' + pl + '</span><input type="text" data-word="' + pl + '" id="w-' + pl + '" value="' + esc(word(pl)) + '" style="width:130px;padding:7px 10px"></div>'; }).join('') + '</details>';
   h += '<div class="card"><label class="between"><span><strong>Help Charlie improve Astrowaves</strong><br><span class="small muted">' + sharingCopy() + '</span></span><input type="checkbox" id="statson"' + (S.stats === true ? ' checked' : '') + ' style="width:22px;height:22px;flex:none"></label>' + (S.sid ? '<p class="small muted" style="margin:8px 0 0">To have Charlie delete past reports, send him this ID · <span class="num">' + esc(S.sid) + '</span></p>' : '') + '</div>';
@@ -1805,18 +1855,18 @@ function phoneProblem(what, state, detail) {
   sheet('<h2>' + title + '</h2>' + (detail || '') + '<p>' + note + '</p>' +
     (denied ? '<button class="btn wide" data-act="cal-settings">Open Settings</button>' : ''));
 }
-async function phoneReminder(w) {
+async function phoneReminder(w, minutes) {
   if (phoneBusy) return;
   phoneBusy = true;
   try {
     var g = w.goal, result = await HOST.requestReminder({
-      id: w.id, start: compassStart(w), end: w.end, tz: tz(), lead: g.mine.lead || g.lead, title: goalName(g.mine),
+      id: w.id, start: compassStart(w), end: w.end, minutes: minutes || g.dur, tz: tz(), lead: g.mine.lead || g.lead, title: goalName(g.mine),
       word: word(w.planet, g.mine), reason: w.reason, step: (P.GOALS[g.want] || {}).step, want: g.want, oneOff: w.oneOff
     });
     if (result.state !== 'scheduled') { phoneProblem('reminder', result.state); return; }
     if (!w.oneOff) {
       if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id);
-      remember(w); save();
+      remember(w, minutes || g.dur); save();
     }
     var day = dayName(result.at);
     toast('Reminder scheduled for ' + (/^(Today|Tomorrow)$/.test(day) ? day.toLowerCase() : day) + ' at ' + tm(result.at));
@@ -1853,7 +1903,7 @@ async function phoneCalendar(ws, mins, lead) {
       if (result.state !== 'added') {
         denied = result.state === 'denied';
         failed.push(esc(goalName(g.mine)) + ' · ' + dayName(w.start) + (span ? '' : ' ' + tm(compassStart(w))));
-      } else if (!span && !w.oneOff) remember(w);
+      } else if (!span && !w.oneOff) remember(w, mins || g.dur);
     }
     if (failed.length) {
       var count = (ws.length - failed.length) + ' of ' + ws.length + ' added';
@@ -1883,6 +1933,9 @@ function addToCalendar(ws, mins, lead) {
   // its activity's alert. Android's Google Calendar imports these files (since its October 2025 update).
   var ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Astrowaves//EN\r\n' + ws.map(function (w) { return icsEvent(w, mins || w.goal.dur, w.kind === 'span' ? 0 : lead || (w.goal.mine && w.goal.mine.lead) || w.goal.lead || 10); }).join('\r\n') + '\r\nEND:VCALENDAR\r\n';
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'astrowaves.ics'; document.body.appendChild(a); a.click(); a.remove();
+  // The user chose these suggestions. Export alone says nothing about
+  // importing the file or following the plan.
+  if (!quickSearch()) ws.forEach(function (w) { remember(w, mins || w.goal.dur); });
   toast(ws.length > 1 ? 'Open the file to add all ' + ws.length + ' to your calendar' : 'Open the file to add it to your calendar');
 }
 // The waves the phone app would remind someone about, by the same rules as native/host.js: gentle sends the
@@ -1990,7 +2043,20 @@ function statClick(a, el, id, v) {
   else if (a === 'cal-on') stat('calendar', { state: 'on' });
 }
 document.addEventListener('toggle', function (ev) { if (ev.target.tagName === 'DETAILS' && ev.target.open) { stat('fold', { view: TAB }); if (ev.target.classList.contains('receipt')) hintDone('explain'); } }, true);
-document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') stat('open'); else flushStats(); });
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState !== 'visible') {
+    hiddenSince = Date.now(); flushStats(); return;
+  }
+  if (hiddenSince !== null && Date.now() - hiddenSince >= 30 * 60000) visitPrompt = null;
+  hiddenSince = null;
+  stat('open');
+  if (S.onboarded && TAB === 'today' && canRefresh()) render();
+});
+function canRefresh() {
+  return !document.hidden && !layer.innerHTML &&
+    !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) &&
+    !app.querySelector('details[open]');
+}
 
 // ---------- events ----------
 function logDone(want, how, w) {
@@ -2097,7 +2163,7 @@ document.addEventListener('click', function (ev) {
     case 'wave': if (w) waveSheet(w); break;
     case 'calendar-options': if (COMPASS_WEB && w) calendarSheet(w); break;
     case 'remind': if (!w) break;
-      if (HOST && HOST.requestReminder) { phoneReminder(w); break; }
+      if (HOST && HOST.requestReminder) { phoneReminder(w, +(document.getElementById('dur') || {}).value || w.goal.dur); break; }
       if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id); remember(w); save();
       if (HOST) { host('ping', { id: w.id, at: w.at || w.start, lead: w.goal.mine.lead || w.goal.lead, title: goalName(w.goal.mine), word: word(w.planet, w.goal.mine), reason: w.reason }); toast('Sent to Scriptable to schedule a reminder'); }
       else addToCalendar([w], (document.getElementById('dur') || {}).value ? +document.getElementById('dur').value : w.goal.dur, w.goal.mine.lead || w.goal.lead);
@@ -2225,6 +2291,7 @@ document.addEventListener('change', function (ev) {
     findSheet(); document.getElementById('find-want').focus();
   }
   if (t.id === 'glyphs') { S.glyphs = t.checked; save(); render(); }
+  if (t.id === 'follow-up' && HOST && HOST.native) { S.followUp = t.checked; save(); }
   if (t.id === 'statson') { setStats(t.checked); }
   if (t.id === 'freeview') { S.freeView = t.checked; save(); render(); }
   if (t.id === 'you-city' && t.value !== '') { var c = CITIES[+t.value]; S.loc = { lat: c[1], lon: c[2], tz: c[3], city: c[0] }; SUN = null; save(); render(); }
@@ -2286,7 +2353,8 @@ if (COMPASS_WEB && new URLSearchParams(location.search).get('from') === 'review'
   } else toast('Choose another time to see your calendar options.');
   history.replaceState(history.state, '', '?from=sample');
 }
+if (HOST && HOST.native && HOST.onCheckIn) HOST.onCheckIn(openPhoneCheckIn);
 if (S.stats === true) stat('open');
-setInterval(function () { if (!layer.innerHTML && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') render(); }, 60000);
+setInterval(function () { if (canRefresh()) render(); }, 60000);
 })();
 </script>

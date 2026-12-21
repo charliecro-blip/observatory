@@ -59,6 +59,106 @@ function returnsAt(t = monday, native = false, zone = "America/Chicago") {
   for (const w of pg.windows) w.goal = pg;
   return { web, events, pg, yesterday, today, tomorrow, after };
 }
+
+// Keep the real Today screen, prompt order and visibility handler. Stub
+// the sky and calendar so a second prompt can't be obscured by those views.
+function openToday() {
+  const { web } = returnsAt();
+  const { S } = web;
+  const clock = { time: web.Date.now() };
+  const first = clock.time;
+  const doc = { hidden: false, visibilityState: "visible", activeElement: { tagName: "BODY" },
+    addEventListener(event: string, cb: () => void) { if (event === "visibilitychange") change = cb; } };
+  let change = () => {};
+  let html = "";
+  Object.assign(S, { onboarded: true, onboardedAt: first - 3 * 86400_000, newsSeen: 4 });
+  const empty = () => "";
+  Object.assign(web, { document: doc, TAB: "today", layer: { innerHTML: "" }, app: { querySelector: () => null },
+    Date: class extends Date {
+      constructor(t: number = clock.time) { super(t); }
+      static now() { return clock.time; }
+    },
+    plan: () => ({ goals: [] }), allWaves: () => [], picks: () => [], pickCard: empty, sunTimes: empty,
+    meetings: () => [], BUSY: [], rareBanner: empty, moonLine: empty, skyArc: empty,
+    goalColor: empty, plusOn: () => true, wd: () => "Monday", VISIT: null, flushStats() {},
+    render() { html = web.today(); },
+  });
+  vm.runInContext(take("var NEWS =", "function oftenWord(") +
+    take("function noActivities(", "// The Moon in one sentence") +
+    take("var HINTS =", "function statClick(") +
+    take("document.addEventListener('visibilitychange'", "// ---------- events"), web);
+  function away(minutes: number) {
+    doc.hidden = true; doc.visibilityState = "hidden"; change();
+    clock.time += minutes * 60_000;
+    doc.hidden = false; doc.visibilityState = "visible"; change();
+  }
+  return { S, doc, web, away, view() { web.render(); return html; } };
+}
+describe("One prompt per Today visit", () => {
+  it("does not replace the tour with setup, a daily hint or a data request on dismissal", () => {
+    const { S, view, away } = openToday();
+    expect(view()).toContain('data-v="tour"');
+    expect(view()).toContain('data-v="tour"');
+    S.toured = true;
+    expect(view()).not.toMatch(/data-act="tune"|data-hint=|data-act="stats"/);
+    away(2);
+    expect(view()).not.toContain('data-act="tune"');
+    away(35);
+    expect(view()).toContain('data-act="tune"');
+    S.tuneSeen = true;
+    expect(view()).not.toMatch(/data-hint=|data-act="stats"/);
+    expect(S.hintDay).toBeUndefined();
+  });
+  it("shows the news alone and leaves the next hint for another visit", () => {
+    const { S, view, away, web } = openToday();
+    Object.assign(S, { newsSeen: 3, toured: true, tuneSeen: true });
+    expect(view()).toContain("New in Astrowaves");
+    S.newsSeen = 4;
+    expect(view()).not.toContain("data-hint=");
+    expect(S.hintDay).toBeUndefined();
+    away(40);
+    expect(view()).toContain('data-hint="now"');
+    web.hintDone("now");
+    expect(view()).not.toMatch(/data-hint=|data-act="stats"/);
+    away(40);
+    expect(view()).toContain('data-act="stats"');
+  });
+  it("leaves space after a check-in even if the person declines the optional question", () => {
+    const { view, away, web } = openToday();
+    web.reflectCard = () => ({ html: "Did you use the time?" });
+    expect(view()).toContain("Did you use the time?");
+    web.reflectCard = () => ({ html: "" });
+    expect(view()).not.toContain('data-v="tour"');
+    away(31);
+    expect(view()).toContain('data-v="tour"');
+  });
+  it("leaves input and expanded explanations alone when the clock refreshes", () => {
+    const { doc, web } = openToday();
+    expect(web.canRefresh()).toBe(true);
+    doc.hidden = true;
+    expect(web.canRefresh()).toBe(false);
+    doc.hidden = false;
+    doc.activeElement.tagName = "TEXTAREA";
+    expect(web.canRefresh()).toBe(false);
+    doc.activeElement.tagName = "BODY";
+    web.app.querySelector = (sel: string) => sel === "details[open]";
+    expect(web.canRefresh()).toBe(false);
+  });
+  it("does not use up a day's hint behind a sheet or in a background tab", () => {
+    const { S, doc, view, web } = openToday();
+    Object.assign(S, { toured: true, tuneSeen: true });
+    doc.hidden = true;
+    view();
+    expect(S.hintDay).toBeUndefined();
+    doc.hidden = false;
+    web.layer.innerHTML = "Calendar options";
+    view();
+    expect(S.hintDay).toBeUndefined();
+    web.layer.innerHTML = "";
+    expect(view()).toContain('data-hint="now"');
+  });
+});
+
 describe("The Moon on both Today screens", () => {
   it("uses one name for the Austin evening as well as the morning", () => {
     for (const [stamp, phase] of [
@@ -226,6 +326,24 @@ describe("Going back to the same activity", () => {
     web.compassBookings = () => [{ start: today.at, end: today.end }];
     expect(web.reflectCard().html).toContain("I used this time");
   });
+  it.each([true, false])("waits for the activity to end after a brief crossing, native=%s", native => {
+    const { web, today } = returnsAt("2026-12-28T13:59Z", native);
+    const long = { ...today, goal: { ...today.goal, dur: 90 } };
+    web.remember(long);
+    expect(web.reflectCard().html).toBe("");
+    // Keeping a shorter chosen length must survive later passive renders.
+    web.remember(long, 30);
+    web.remember(long);
+    expect(web.reflectCard().html).toContain("Suggested time");
+    expect(web.S.seen).toHaveLength(1);
+    expect(web.S.done).toHaveLength(0);
+  });
+  it("uses the duration of a matching Compass booking even if it is shorter than the default", () => {
+    const { web, today } = returnsAt("2026-12-28T13:59Z");
+    web.remember({ ...today, goal: { ...today.goal, dur: 90 } });
+    web.compassBookings = () => [{ start: today.at, end: today.at + 30 * 60000 }];
+    expect(web.reflectCard().html).toContain("I used this time");
+  });
   it("waits until the confirmed session ends before asking about a seen suggestion", () => {
     const { web, today } = returnsAt("2026-12-28T13:59Z");
     web.remember(today);
@@ -297,6 +415,41 @@ describe("Going back to the same activity", () => {
       expect(web.S.saved).toBeUndefined();
     });
   }
+  it("opens the activity named on the phone even when a later suggestion is due", () => {
+    const { web, pg, today } = returnsAt("2026-12-28T19:00Z", true);
+    const later = { ...today, id: "write:later", at: today.at + 3600_000, end: today.end + 3600_000 };
+    web.remember(today);
+    web.remember(later);
+    Object.assign(web, { TAB: "week", layer: { innerHTML: "" }, document: { activeElement: { tagName: "BODY" } }, render() {}, scrollTo() {} });
+    web.S.onboarded = true;
+    expect(web.reflectCard().html).toContain("8:21 am");
+    web.openPhoneCheckIn(today.id);
+    expect(web.TAB).toBe("today");
+    expect(web.reflectCard().html).toContain("7:21 am");
+    expect(web.S.done).toHaveLength(0);
+    web.logDone(pg.want, "caught", today);
+    web.S.askAnyway = today.id;
+    expect(web.reflectCard().html).toContain("Would it have happened");
+    expect(web.phoneCheckIn).toBeNull();
+    web.TAB = "week";
+    web.openPhoneCheckIn(today.id);
+    expect(web.TAB).toBe("week");
+  });
+  it("never discards a draft or changes the web tab in response to a phone question", () => {
+    for (const native of [true, false]) {
+      const { web, today } = returnsAt("2026-12-28T19:00Z", native);
+      web.remember(today);
+      Object.assign(web, { TAB: "week", layer: { innerHTML: "My draft" } });
+      web.S.onboarded = true;
+      web.openPhoneCheckIn("unknown");
+      expect(web.phoneCheckIn).toBeNull();
+      web.openPhoneCheckIn(today.id);
+      expect(web.phoneCheckIn).toBe(native ? today.id : null);
+      expect(web.layer.innerHTML).toBe("My draft");
+      expect(web.TAB).toBe("week");
+      expect(web.S.done).toHaveLength(0);
+    }
+  });
   it("asks about the specific activity without forcing an answer", () => {
     const { web, yesterday } = returnsAt();
     web.logDone("write", "caught", yesterday);

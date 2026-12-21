@@ -242,6 +242,11 @@ Check your reminder
 Astrowaves couldn’t confirm a reminder on this iPhone. You can try again or add the time to your calendar.
 Sent to Scriptable to schedule a reminder
 Sent to Scriptable to add to your calendar
+Ask how it went
+After a reminder you request, Astrowaves can ask about one activity a day during your waking hours.
+{Activity as written}
+How did {time} work for you?
+Did you get to it today?
 ```
 
 ### Moon phase on Today · astrowaves/sky.js and astrowaves/web/app.html

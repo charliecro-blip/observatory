@@ -13,7 +13,7 @@
   var C = window.Capacitor;
   if (!C || !C.registerPlugin) { console.log('Astrowaves: no Capacitor bridge, running as a plain web page'); return; }
   var Notes = C.registerPlugin('LocalNotifications'), Cal = C.registerPlugin('CapacitorCalendar'), Share = C.registerPlugin('Share'), App = C.registerPlugin('App'), Launcher = C.registerPlugin('AppLauncher');
-  var KEY = 'astrowaves-web', EXTRA = 'aw-native-extra', BUSY = 'aw-native-busy';
+  var KEY = 'astrowaves-web', EXTRA = 'aw-native-extra', CHECKS = 'aw-native-checks', BUSY = 'aw-native-busy';
   function read(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -32,6 +32,15 @@
   }
   function complete(S, key) {
     return (S.done || []).some(function (entry) { return entry.wave === key; });
+  }
+  function checkInHours(at, S) {
+    if (S.followUp === false) return false;
+    var local = new Date(at).toLocaleTimeString('en-US', { timeZone: S.loc.tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).split(':');
+    var h = +local[0] + (+local[1] / 60), start = S.wake == null ? 7 : S.wake, end = S.sleep || 22.5;
+    return h >= start && h < end || h + 24 < end;
+  }
+  function sessionEnd(start, minutes, end) {
+    return Math.max(+new Date(end), +new Date(start) + (minutes || 0) * 60000);
   }
   function reminderBody(word, reason, start, tz, step) {
     return (word ? word + ' · ' : '') + (reason ? reason + ' · ' : '') + clock(start, tz) +
@@ -55,7 +64,7 @@
         var lead = mine.lead || pg.lead || 10, start = Math.floor(+new Date(w.at || w.start) / 60000) * 60000;
         var at = new Date(start - lead * 60000); if (+at <= Date.now()) return;
         var word = (mine.words || {})[w.planet] || words[w.planet] || w.word || '';
-        out.push({ key: id, asked: asked, score: w.score || 0, at: at, end: +new Date(w.end), label: label, title: label + ' in ' + leadText(lead),
+        out.push({ key: id, asked: asked, score: w.score || 0, at: at, start: start, end: sessionEnd(start, pg.dur, w.end), label: label, title: label + ' in ' + leadText(lead),
           body: reminderBody(word, w.reason, start, tz, pg.step) });
       });
     });
@@ -71,23 +80,30 @@
       out.forEach(function (x) { if (x.asked) return; var d = dkey(x.at, tz); if (!best[d] || x.score > best[d].score) best[d] = x; });
       out = out.filter(function (x) { return x.asked || best[dkey(x.at, tz)] === x; });
     }
-    var checked = {};
+    // Once the OS removes a due question, a later save must not create
+    // another for the same day. Retain only due times, never responses.
+    var checked = {}, now = Date.now();
+    read(CHECKS, []).forEach(function (time) {
+      if (time <= now && dkey(time, tz) === dkey(now, tz)) checked[dkey(time, tz)] = true;
+    });
     // The alert leaves iOS's pending list when it fires. Keep its check-in
-    // until the end of the wave even if the app is reopened in between.
+    // through the full activity, including a reopen during the session.
     pending.forEach(function (n) {
       var x = n.extra, key = x && x.follow;
-      if (!key || x.before > Date.now() || x.at <= Date.now() || complete(S, key)) return;
-      if (!S.goals.some(function (g) { return g.want === x.want; })) return;
-      checked[dkey(x.before, tz)] = true;
+      if (!key || x.before > Date.now() || x.at <= Date.now() || complete(S, key) || !checkInHours(x.at, S)) return;
+      if (checked[dkey(x.at, tz)] || saved.indexOf(key) < 0 || !S.goals.some(function (g) { return g.want === x.want; })) return;
+      checked[dkey(x.at, tz)] = true;
       out.push({ key: 'check:' + key, at: new Date(x.at), title: n.title, body: n.body, extra: x, keep: true });
     });
     out.slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (x) {
-      if (!x.end) return;
-      var d = dkey(x.at, tz), t = x.end + 15 * 60000;
-      if (checked[d] || t <= Date.now()) return;
+      // Only an explicitly requested reminder has a matching question
+      // that can be answered on Today. One-off searches get no follow-up.
+      if (!x.asked || !x.end) return;
+      var t = x.end + 15 * 60000, d = dkey(t, tz);
+      if (checked[d] || t <= Date.now() || !checkInHours(t, S)) return;
       checked[d] = true;
-      out.push({ key: 'check:' + x.key, at: new Date(t), title: 'How did it go?',
-        body: 'Did you make time for ' + String(x.label).toLowerCase() + '?',
+      out.push({ key: 'check:' + x.key, at: new Date(t), title: x.label,
+        body: x.start ? 'How did ' + clock(x.start, tz) + ' work for you?' : 'Did you get to it today?',
         extra: { follow: x.key, before: +x.at, at: t, want: x.want || x.key.split(':')[0] } });
     });
     // Leave room for explicit requests and an in-progress check-in first.
@@ -135,6 +151,10 @@
         if (!found) return { state: 'unconfirmed' };
       }
       write(EXTRA, extra);
+      var tz = S.loc.tz, now = Date.now();
+      var due = read(CHECKS, []).filter(function (time) { return time <= now && dkey(time, tz) === dkey(now, tz); });
+      list.forEach(function (x) { if (x.extra && x.extra.follow) due.push(+x.at); });
+      write(CHECKS, due);
       var stale = pending.filter(function (n) { return !list.some(function (x) { return idOf(x.key) === n.id; }); });
       if (stale.length) await Notes.cancel({ notifications: stale.map(function (n) { return { id: n.id }; }) });
       return { state: 'scheduled', at: request && request.at };
@@ -143,7 +163,7 @@
   }
   function requestReminder(d) {
     var lead = d.lead || 10, at = +new Date(d.start) - lead * 60000;
-    return reschedule({ key: d.id, at: at, end: d.oneOff ? null : +new Date(d.end), label: d.title, want: d.oneOff ? null : d.want,
+    return reschedule({ key: d.id, at: at, start: +new Date(d.start), end: d.oneOff ? null : sessionEnd(d.start, d.minutes, d.end), label: d.title, want: d.oneOff ? null : d.want,
       title: d.title + ' in ' + leadText(lead), body: reminderBody(d.word, d.reason, d.start, d.tz, d.step) });
   }
   async function addEvent(d) {
@@ -200,6 +220,12 @@
   window.AW_HOST = {
     native: true,
     requestReminder: requestReminder,
+    onCheckIn: function (open) {
+      Notes.addListener('localNotificationActionPerformed', function (event) {
+        var extra = event.notification && event.notification.extra;
+        if (event.actionId === 'tap' && extra && typeof extra.follow === 'string') open(extra.follow);
+      }).catch(function () { console.log('Astrowaves could not listen for notification taps'); });
+    },
     addEvent: addEvent,
     allowReminders: function () { return noteAccess(true).catch(function () { return 'unconfirmed'; }); },
     base: 'https://compass.day',
