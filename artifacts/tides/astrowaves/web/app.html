@@ -1495,7 +1495,8 @@ function you() {
   h += '<div class="card"><label class="between"><span><strong>Help Charlie improve Astrowaves</strong><br><span class="small muted">' + sharingCopy() + '</span></span><input type="checkbox" id="statson"' + (S.stats === true ? ' checked' : '') + ' style="width:22px;height:22px;flex:none"></label>' + (S.sid ? '<p class="small muted" style="margin:8px 0 0">To have Charlie delete past reports, send him this ID · <span class="num">' + esc(S.sid) + '</span></p>' : '') + '</div>';
   if (COMPASS_WEB) h += '<a class="compass-entry" href="./privacy.html" target="_blank" rel="noopener noreferrer">Astrowaves privacy</a>';
   h += plusCard();
-  h += '<div class="card"><strong>Tell Charlie</strong><p class="small muted" style="margin:4px 0 8px">Something confusing, wrong, broken, or something you liked. It goes straight to him.</p><button class="btn soft" data-act="fb" data-kind="">Write a note</button></div>';
+  h += '<div class="card"><strong>Tell Charlie</strong><p class="small muted" style="margin:4px 0 8px">What happened the last time you tried a suggestion?</p><button class="btn soft" data-act="fb" data-kind="">Write a note</button>' +
+    (feedbackBuild() ? '<div class="small muted num" style="margin-top:10px">' + esc(feedbackBuild()) + '</div>' : '') + '</div>';
   if (!HOST && !isArtifact()) h += '<div class="card small"><strong>Astrowaves on iPhone</strong><p class="muted" style="margin:4px 0 0">The TestFlight app can send notifications and check calendars on your iPhone. Your browser and phone keep separate logs. <a href="beta.html" style="color:var(--accent)">See the beta guide</a></p></div>';
   h += '<div class="row small muted" style="justify-content:space-between"><label class="row"><input type="checkbox" id="freeview"' + (S.freeView ? ' checked' : '') + '> Preview the free version</label><button class="chip" data-act="reset">Start over</button></div>';
   return h;
@@ -1627,25 +1628,77 @@ function angleWord(k) { return { rise: 'Rising', mc: 'Culminating', set: 'Settin
 function planetOf(r) { var m = String(r).match(/\b(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b/g); return m ? m[m.length - 1] : null; }
 function signOf(r) { var m = String(r).match(/\b(Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)\b/); return m && m[1]; }
 
-var FB_KINDS = [['confusing', 'Confusing'], ['wrong', 'Doesn\u2019t fit'], ['broken', 'Broken'], ['delightful', 'Loved it'], ['idea', 'An idea']];
+var FB_KINDS = [['confusing', 'Confusing'], ['wrong', 'Doesn’t fit'], ['broken', 'Broken'], ['delightful', 'Loved it'], ['idea', 'An idea']];
+function feedbackBuild() {
+  var tag = document.querySelector('meta[name="astrowaves-build"]');
+  return tag && tag.content || '';
+}
 function fbSheet(kind, wid) {
   var w = wid ? findWave(wid) : null;
-  sheet('<h2>Tell Charlie</h2>' + (w ? '<p class="small muted">About the ' + esc(goalName(w.goal.mine)).toLowerCase() + ' wave ' + (w.kind === 'span' ? esc(spanRange(w)) : dayName(w.start) + ' at ' + tm(w.at || w.start)) + ' (' + esc(w.reason) + ').</p>' : '') +
-    '<div class="row" style="flex-wrap:wrap;gap:6px">' + FB_KINDS.map(function (k) { return '<button class="chip' + (k[0] === kind ? ' on' : '') + '" data-act="fb-kind" data-kind="' + k[0] + '" data-id="' + (wid || '') + '">' + k[1] + '</button>'; }).join('') + '</div>' +
-    '<textarea id="fb-note" maxlength="1000" placeholder="' + (kind === 'wrong' ? 'What happened instead, or what felt off?' : 'What would you like him to know?') + '">' + esc(FB_DRAFT) + '</textarea>' +
-    '<div class="field"><label for="fb-from">Your name, so Charlie knows who wrote (optional)</label><input type="text" id="fb-from" maxlength="60" value="' + esc(S.fbName || '') + '"></div>' +
-    '<button class="btn wide" data-act="fb-send" data-kind="' + (kind || '') + '" data-id="' + (wid || '') + '">Send</button><p class="small muted">Sent with your name if you add one, the screen you were on and your screen size. Nothing else about you goes with it.</p>');
+  sheet('<h2>Tell Charlie</h2>' + (w ? '<p class="small muted">' + esc(goalName(w.goal.mine)) + ' · ' + (w.kind === 'span' ? esc(spanRange(w)) : dayName(w.start) + ' at ' + tm(w.offered || w.at || w.start)) + '</p>' : '') +
+    '<div class="row" role="group" aria-label="Kind of feedback" style="flex-wrap:wrap;gap:6px">' + FB_KINDS.map(function (k) {
+      return '<button class="chip' + (k[0] === kind ? ' on' : '') + '" data-act="fb-kind" data-kind="' + k[0] + '" aria-pressed="' + (k[0] === kind) + '">' + k[1] + '</button>';
+    }).join('') + '</div>' +
+    '<div class="field"><label for="fb-note">Note (optional)</label><textarea id="fb-note" maxlength="1000" placeholder="' +
+      (kind === 'wrong' ? 'What made this time hard to use?' : 'What would you like Charlie to know?') + '"></textarea></div>' +
+    '<div class="field"><label for="fb-from">Your name (optional)</label><input type="text" id="fb-from" maxlength="60" value="' + esc(S.fbName || '') + '"></div>' +
+    '<p class="small muted">Your feedback includes ' + (wid ? 'the activity category and suggested time, ' : '') +
+      'the current screen, its size, the app version and random IDs for this device and note.</p>' +
+    '<button class="btn wide" data-act="fb-send" data-kind="' + esc(kind || '') + '" data-id="' + esc(wid || '') + '"' + (kind ? '' : ' disabled') + '>Send</button>' +
+    '<div id="fb-state" class="small" role="status"></div>');
 }
-var FB_DRAFT = '';
-var FB_SENDING = false;
-function sendFeedback(kind, note, wid) {
-  if (FB_SENDING) return; FB_SENDING = true;
-  if (!S.nid) { S.nid = 'n_' + Array.from(crypto.getRandomValues(new Uint8Array(8)), function (b) { return (b % 36).toString(36); }).join(''); save(); }
-  var body = { kind: kind, note: note, context: { from: S.fbName || '', install: S.nid, view: TAB, surface: 'astrowaves' + (HOST ? '-phone' : '-web'), viewport: innerWidth + 'x' + innerHeight, build: 'astrowaves-2026-11-27', recommendationId: wid || '' } };
-  var url = HOST && HOST.base ? HOST.base + '/api/feedback' : /compass\.day$|localhost|127\.0\.0\.1/.test(location.hostname) || HOST ? '/api/feedback' : 'https://compass.day/api/feedback';
-  fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-    .then(function (r) { FB_SENDING = false; if (!r.ok) throw 0; FB_DRAFT = ''; closeSheet(); toast('Sent. Thank you.'); })
-    .catch(function () { FB_SENDING = false; toast('That didn\u2019t send. Your note is still here; try again in a minute.'); });
+function feedbackKind(el) {
+  var kind = el.getAttribute('data-kind');
+  layer.querySelectorAll('[data-act="fb-kind"]').forEach(function (b) {
+    b.classList.toggle('on', b === el);
+    b.setAttribute('aria-pressed', b === el);
+  });
+  var send = layer.querySelector('[data-act="fb-send"]');
+  send.setAttribute('data-kind', kind);
+  send.disabled = false;
+  document.getElementById('fb-note').placeholder = kind === 'wrong' ? 'What made this time hard to use?' : 'What would you like Charlie to know?';
+}
+function noteId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), function (n) { return n.toString(16).padStart(2, '0'); }).join('');
+}
+async function sendFeedback(el) {
+  var kind = el.getAttribute('data-kind'), wid = el.getAttribute('data-id') || '';
+  if (!kind || el.disabled) return;
+  var note = document.getElementById('fb-note'), from = document.getElementById('fb-from'), status = document.getElementById('fb-state');
+  var text = note.value.trim(), name = from.value.trim().slice(0, 60);
+  var fields = [el, note, from].concat(Array.from(layer.querySelectorAll('[data-act="fb-kind"]')));
+  fields.forEach(function (field) { field.disabled = true; });
+  el.textContent = 'Sending…';
+  status.textContent = '';
+  var controller = new AbortController(), timeout = setTimeout(function () { controller.abort(); }, 15000);
+  try {
+    if (!S.nid || S.fbName !== name) {
+      if (!S.nid) S.nid = 'n_' + noteId().slice(0, 16);
+      S.fbName = name; save();
+    }
+    // The receipt belongs only to this open form. An edit creates a new
+    // submission, and a retry keeps the first receipt across a lost reply.
+    var version = JSON.stringify([kind, text, name, wid]);
+    if (el.noteVersion !== version) {
+      el.submission = noteId();
+      el.noteVersion = version;
+    }
+    var body = { kind: kind, note: text, submissionId: el.submission, context: {
+      from: name, install: S.nid, view: TAB, surface: 'astrowaves' + (HOST ? '-phone' : '-web'),
+      viewport: innerWidth + 'x' + innerHeight, build: feedbackBuild(), recommendationId: wid
+    } };
+    var url = HOST && HOST.base ? HOST.base + '/api/feedback' : /^(?:compass\.day|www\.compass\.day|localhost|127\.0\.0\.1)$/.test(location.hostname) || HOST ? '/api/feedback' : 'https://compass.day/api/feedback';
+    var response = await fetch(url, { method: 'POST', signal: controller.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (!response.ok || (await response.json()).ok !== true) throw Error('Unconfirmed');
+    if (el.isConnected) { closeSheet(); toast('Feedback sent to Charlie'); }
+  } catch (e) {
+    if (el.isConnected) {
+      fields.forEach(function (field) { field.disabled = false; });
+      el.textContent = 'Try again';
+      status.textContent = 'We couldn’t confirm delivery, so your note is still here to retry.';
+      el.focus();
+    }
+  } finally { clearTimeout(timeout); }
 }
 // ---------- Find a time: what, how long, and when ----------
 var FIND = { want: null, minutes: null, when: null, text: '', oneOff: false }, FOUND = {};
@@ -2288,9 +2341,9 @@ document.addEventListener('click', function (ev) {
       var p2 = bd.split('-').map(Number), q = (bt || '12:00').split(':').map(Number), guess = Date.UTC(p2[0], p2[1] - 1, p2[2], q[0], q[1]);
       var utc = guess - Sky.offsetMin(new Date(guess), bz) * 60000; utc = guess - Sky.offsetMin(new Date(utc), bz) * 60000;
       S.birth = { date: bd, time: bt, tz: bz, city: bc ? bc[0] : null, lat: bc ? bc[1] : null, lon: bc ? bc[2] : null, utc: new Date(utc).toISOString() }; if (!S.onboarded) OB.step = 3; save(); render(); toast('Your chart is in'); break; }
-    case 'fb': FB_DRAFT = ''; fbSheet(el.getAttribute('data-kind'), id); break;
-    case 'fb-kind': FB_DRAFT = (document.getElementById('fb-note') || {}).value || ''; fbSheet(el.getAttribute('data-kind'), id); break;
-    case 'fb-send': { var k = el.getAttribute('data-kind'); if (!k) { toast('Pick what kind of note it is'); return; } FB_DRAFT = document.getElementById('fb-note').value.trim(); var fbf = document.getElementById('fb-from'); if (fbf) { S.fbName = fbf.value.trim().slice(0, 60); save(); } el.disabled = true; sendFeedback(k, FB_DRAFT, id); break; }
+    case 'fb': fbSheet(el.getAttribute('data-kind'), id); break;
+    case 'fb-kind': feedbackKind(el); break;
+    case 'fb-send': sendFeedback(el); break;
     case 'find': hintDone('find'); FIND.day = null; findSheet(); break;
     case 'find-day': FIND.day = +v; FIND.when = 'day'; el.textContent = 'Looking\u2026'; el.disabled = true; setTimeout(function () { if (el.isConnected) findResults(); }, 30); break;
     case 'find-min': FIND.minutes = +v; findSheet(); break;

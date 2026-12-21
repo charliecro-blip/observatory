@@ -7,6 +7,10 @@ os.makedirs(www, exist_ok=True)
 body = open(os.path.join(src, 'web', 'app.html')).read()
 head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">\n')
+# The TestFlight workflow sets CURRENT_PROJECT_VERSION to this same run number.
+number = os.environ.get('GITHUB_RUN_NUMBER', '')
+label = 'iPhone build ' + number if number.isdecimal() else 'iPhone preview'
+head += f'<meta name="astrowaves-build" content="{label}">\n'
 t = body.index('</style>') + 8
 page = (head + body[:t] + '\n<style>:root{padding-top:env(safe-area-inset-top,0px)}</style>\n</head>\n<body>\n' + body[t:] + '\n</body>\n</html>\n')
 # The bridge loads before the app so window.AW_HOST exists when the app starts.

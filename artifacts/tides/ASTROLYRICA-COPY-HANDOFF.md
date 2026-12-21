@@ -317,6 +317,35 @@ See {weekday} at {time}
 Logged separately · {count}
 ```
 
+### Reporting a problem · astrowaves/web/app.html and src/components/FeedbackDoor.tsx
+
+```text
+What happened the last time you tried a suggestion?
+Kind of feedback
+Doesn’t fit
+Note (optional)
+What made this time hard to use?
+What would you like Charlie to know?
+Your name (optional)
+Your feedback includes {the activity category and suggested time, if applicable} the current screen, its size, the app version and random IDs for this device and note.
+Sending…
+We couldn’t confirm delivery, so your note is still here to retry.
+Try again
+Feedback sent to Charlie
+Web {bundle revision}
+iPhone build {build number}
+iPhone preview
+Choose a category and add a note if you like. Compass includes this page, your screen size, your display settings{, your account ID}{, the suggestion ID} and a random ID for this note.
+What would you like us to know?
+Your feedback was saved.
+```
+
+### How a retry works · static/waves/privacy.html
+
+```text
+When you use “Tell Charlie,” the app sends your message, its category, any name you include, the screen you were on, your screen size and the app version. A note about a suggestion also includes its activity category and a time identifier. The app includes a random device ID to group notes from one installation and a separate random ID to recognize retries of one note. Your calendar, location, personal activity labels and birth details stay out of the report unless you include them in your note. Charlie can read the feedback on our server. To ask for a note to be deleted, write to the address below.
+```
+
 ### Voluntary reporting · astrowaves/web/app.html and static/waves/stats.html
 
 ```text
