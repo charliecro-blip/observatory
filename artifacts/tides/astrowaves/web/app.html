@@ -276,9 +276,12 @@ function compassBookings(want) {
       c.busy.some(function (e) { return e.start <= b.start && e.end >= b.end; });
   });
 }
+// A response after midnight belongs to the suggested day. Keep the time
+// of the response separately so an "other" log never claims the peak.
+function activityStamp(d) { return d.forWaveAt || d.at; }
 function dayStatus(gl, key) {
-  if (!COMPASS_WEB) return null;
-  var entries = S.done.filter(function (d) { return d.want === gl.want && ymd(d.at) === key; });
+  if (!COMPASS_WEB && !(HOST && HOST.native)) return null;
+  var entries = S.done.filter(function (d) { return d.want === gl.want && ymd(activityStamp(d)) === key; });
   var count = entries.filter(function (d) { return d.how !== 'skip'; }).length;
   var repeat = showOf(gl) === 'all' && gl.per === 'day' && count > 0 && count < gl.times && count === entries.length;
   var booking = compassBookings(gl.want).find(function (b) {
@@ -663,6 +666,22 @@ function primaryTimingAction(w) {
   if (VISIT) return compassButton(w, true);
   return '<button class="btn" data-act="calendar-options" data-id="' + esc(w.id) + '">Calendar options</button>';
 }
+// Once today is accounted for, show one optional route to the next
+// real opening. Never create a repeat, appointment or reminder here.
+function nextActivity(pg) {
+  var days = weekDays();
+  for (var i = 1; i < days.length; i++) {
+    var key = ymd(days[i]), status = dayStatus(pg.mine, key);
+    if (status && status.booked) return bookedButton(status.booked, true);
+    if (status) continue;
+    var w = dayBest(pg, key);
+    if (w) {
+      var at = w.offered || w.at || w.start;
+      return '<button class="chip" data-act="wave" data-id="' + esc(w.id) + '">See ' + esc(wd(at)) + ' at ' + tm(at) + '</button>';
+    }
+  }
+  return '';
+}
 function pickCard(k) {
   var gl = k.pg.mine, w = k.w, n = doneIn(gl), c = goalColor(gl.want);
   var tally = gl.per === 'any' ? (n ? n + ' this week' : '') : n + ' of ' + gl.times + ' this ' + gl.per;
@@ -672,7 +691,8 @@ function pickCard(k) {
     var b = k.status.booked;
     if (b) return h + '<div class="pt"><span class="num">' + range(b.start, b.end) +
       '</span></div><div class="acts">' + bookedButton(b, false) + '</div></div>';
-    return h + '<div class="small muted">' + k.status.label + '</div></div>';
+    var next = nextActivity(k.pg);
+    return h + '<div class="small muted">' + k.status.label + '</div>' + (next ? '<div class="acts">' + next + '</div>' : '') + '</div>';
   }
   if (!w) return h + '<p class="small" style="margin:4px 0 0">Nothing stands out this coming week, but Now shows what each hour suits.</p></div>';
   var at = w.offered || w.at || w.start;
@@ -691,7 +711,7 @@ function findWave(id) { if (FOUND[id]) return FOUND[id]; var p = plan(); if (!p)
 // ---------- views ----------
 var TAB = 'today', NOW_OFF = 0, WEEK_GOAL = 'all', LONG = 0, WEEK_MODE = 'shore', SKYEV = null;
 var app = document.getElementById('app'), layer = document.getElementById('layer'), tabs = document.getElementById('tabs');
-if (COMPASS_WEB && typeof HTMLDialogElement !== 'undefined' && HTMLDialogElement.prototype.showModal) {
+if ((COMPASS_WEB || (HOST && HOST.native)) && typeof HTMLDialogElement !== 'undefined' && HTMLDialogElement.prototype.showModal) {
   var dialog = document.createElement('dialog');
   dialog.id = 'layer';
   layer.replaceWith(dialog);
@@ -902,16 +922,25 @@ function progressLine() {
   var p = plan(); if (!p) return '';
   return '<div class="small muted">' + p.goals.map(function (pg) { var n = doneIn(pg.mine); return esc(goalName(pg.mine)) + ' <strong class="num" style="color:var(--ink)">' + n + '</strong>' + (pg.mine.per === 'any' ? ' this week' : ' of ' + pg.mine.times + ' this ' + pg.mine.per); }).join(' · ') + '</div>';
 }
-function periodStart(per) { var d = new Date(), h = localHour(d); var start = +d - h * 3600e3; if (per === 'week') { var dow = (new Date(parts(d, { year: 'numeric', month: '2-digit', day: '2-digit' })).getDay() + 6) % 7; start -= dow * 864e5; } if (per === 'month') { var dom = +parts(d, { day: 'numeric' }) - 1; start -= dom * 864e5; } return start; }
-// After a wave is marked: recognition in the activity's terms (Kathy Sierra: their progress at the thing, never
-// the app's), and after a skip, no guilt, only the next good time (BJ Fogg: the next prompt matters more).
-function logLine(gl, how) {
-  var mine = S.goals.filter(function (x) { return x.want === gl.want; })[0] || gl, n = doneIn(mine), name = goalName(mine).toLowerCase();
-  if (how === 'skip') { var pg = (plan() || { goals: [] }).goals.filter(function (x) { return x.want === gl.want; })[0], k = pg ? pickFor(pg) : null;
-    return k && k.w ? 'No trouble, the next good time is ' + (k.today ? '' : dayName(k.w.at || k.w.start).toLowerCase() + ' at ') + tm(k.w.at || k.w.start) + '.' : 'No trouble, it is in your almanac.'; }
-  return (how === 'caught' ? 'Nice work, that' : 'Counted, that') + (n === 1 ? ' is the first time this week for ' : ' makes ' + n + ' times this week for ') + name + '.';
+function periodStart(per) {
+  var today = new Date(), back = 0;
+  if (per === 'week') back = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(parts(today, { weekday: 'short' }));
+  if (per === 'month') back = +parts(today, { day: 'numeric' }) - 1;
+  return +atHour(today, -24 * back);
 }
-function doneIn(gl) { var s = periodStart(gl.per === 'any' ? 'week' : gl.per); return S.done.filter(function (x) { return x.want === gl.want && x.how !== 'skip' && +new Date(x.at) >= s; }).length; }
+function logLine(gl, how, w) {
+  var mine = S.goals.filter(function (x) { return x.want === gl.want; })[0] || gl;
+  var day = w && (w.offered || w.at || w.start);
+  var when = day && ymd(day) !== ymd(new Date()) ? parts(day, { month: 'short', day: 'numeric' }) : '';
+  if (how === 'skip') return 'Skipped for ' + (when || 'today');
+  if (when) return goalName(mine) + ' · Logged for ' + when;
+  var period = mine.per === 'month' ? 'this month' : mine.per === 'day' ? 'today' : 'this week';
+  return goalName(mine) + ' · ' + doneIn(mine) + ' ' + period;
+}
+function doneIn(gl) {
+  var start = periodStart(gl.per === 'any' || !gl.per ? 'week' : gl.per);
+  return S.done.filter(function (x) { return x.want === gl.want && x.how !== 'skip' && +new Date(activityStamp(x)) >= start; }).length;
+}
 
 function noActivities() {
   return '<h1>What would you like to make time for?</h1><button class="btn wide" data-act="addgoal">Add an activity</button>' +
@@ -925,14 +954,15 @@ function today() {
   var spanNow = null; p.goals.forEach(function (pg) { pg.spans.forEach(function (s) { if (+new Date(s.start) <= now + 864e5 && +new Date(s.end) > now && !spanNow) spanNow = s; }); });
   var st = sunTimes();
   // Calm technology: at most one card that teaches or asks per visit, in this order; the rest wait their turn.
-  var coachTop = newsCard(), coachTour = coachTop ? '' : tourCard(), coachBelow = coachTop || coachTour ? '' : tuneCard() || hintCard() || statsAsk();
+  var checkIn = reflectCard(), coachTop = checkIn ? '' : newsCard();
+  var coachTour = checkIn || coachTop ? '' : tourCard(), coachBelow = checkIn || coachTop || coachTour ? '' : tuneCard() || hintCard() || statsAsk();
   var h = '<h1>' + wd(new Date()) + '</h1>' + coachTop +
     // Your things, right where the waves are: tap one to change it, or add another.
     '<div class="row" style="flex-wrap:wrap;gap:8px">' + S.goals.map(function (gl, i) {
       return '<button class="chip gc" style="--gc:' + goalColor(gl.want) + '" data-act="editgoal" data-i="' + i + '">' + (S.glyphs ? '<span class="g">' + topGlyph(gl.want) + V + '</span> ' : '') + esc(goalName(gl)) + '</button>';
     }).join('') + ((plusOn() || S.goals.length < 2) ? '<button class="chip" data-act="addgoal">+ Add something</button>' : '') + '</div>';
   h += rareBanner();
-  h += reflectCard();
+  h += checkIn;
   var ks = picks().sort(function (a, b) { return !a.w ? 1 : !b.w ? -1 : new Date(a.w.at || a.w.start) - new Date(b.w.at || b.w.start); });
   h += coachTour;
   h += ks.map(pickCard).join('');
@@ -1027,7 +1057,7 @@ function remember(w) {
   if (!w || !w.goal) return; var keep = Date.now() - 2 * 864e5;
   S.seen = (S.seen || []).filter(function (x) { return x.end > keep; });
   if (S.seen.some(function (x) { return x.id === w.id; })) return;
-  S.seen.push({ id: w.id, want: w.goal.want, at: +new Date(w.at || w.start), start: +new Date(w.start), end: +new Date(w.end), planet: w.planet });
+  S.seen.push({ id: w.id, want: w.goal.want, at: +new Date(w.offered || w.at || w.start), start: +new Date(w.start), end: +new Date(w.end), planet: w.planet });
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
 }
 function seenWave(id) {
@@ -1038,16 +1068,17 @@ function seenWave(id) {
 function reflectCard() {
   if (S.askAnyway) {
     var aw = S.done.filter(function (d) { return d.wave === S.askAnyway; })[0];
-    if (aw && Date.now() - new Date(aw.at) < 36 * 3600e3) return '<div class="card"><div class="eyebrow">' + esc(aw.label || 'Your wave') + '</div><h2 style="margin:4px 0 10px">Would it have happened today without Astrowaves?</h2>' +
-      '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn soft" data-act="anyway" data-v="yes">Yes, anyway</button><button class="btn soft" data-act="anyway" data-v="no">Probably not</button><button class="btn soft" data-act="anyway" data-v="unsure">Not sure</button></div></div>';
+    if (aw && Date.now() - new Date(aw.at) < 36 * 3600e3) return '<div class="card"><div class="eyebrow">' + esc(aw.label || 'Your wave') + '</div><h2 style="margin:4px 0 10px">Would it have happened without Astrowaves?</h2>' +
+      '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn soft" data-act="anyway" data-v="yes">Yes, anyway</button><button class="btn soft" data-act="anyway" data-v="no">Probably not</button><button class="btn soft" data-act="anyway" data-v="unsure">Not sure</button><button class="chip" data-act="dismiss-anyway">Leave unanswered</button></div></div>';
     S.askAnyway = null;
   }
   var past = (S.seen || []).map(function (x) { return seenWave(x.id); }).filter(function (w) { return w && +w.end < Date.now() && +w.end > Date.now() - 20 * 3600e3; }).filter(function (w) {
-    return !S.done.some(function (d) { return d.wave === w.id || (d.want === w.goal.want && ymd(d.at) === ymd(w.start)); });
+    return !S.done.some(function (d) { return d.wave === w.id || (d.want === w.goal.want && ymd(activityStamp(d)) === ymd(w.at || w.start)); });
   }).sort(function (a, b) { return a.end - b.end; });
   var w = past[past.length - 1]; if (!w) return '';
-  return '<div class="card"><div class="eyebrow">Your ' + esc(goalName(w.goal.mine)).toLowerCase() + ' wave at ' + tm(w.at || w.start) + '</div><h2 style="margin:4px 0 10px">How did it go?</h2>' +
-    '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn" data-act="log" data-how="caught" data-id="' + w.id + '">I caught the wave</button><button class="btn soft" data-act="log" data-how="other" data-id="' + w.id + '">I did it another time</button><button class="btn soft" data-act="log" data-how="skip" data-id="' + w.id + '">Not today</button></div></div>';
+  var when = ymd(w.at) === ymd(new Date()) ? 'Today' : parts(w.at, { weekday: 'short', month: 'short', day: 'numeric' });
+  return '<div class="card"><div class="eyebrow">' + esc(goalName(w.goal.mine)) + ' · ' + when + ' at ' + tm(w.at) + '</div><h2 style="margin:4px 0 10px">How did it go?</h2>' +
+    '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn" data-act="log" data-how="caught" data-id="' + w.id + '">I caught the wave</button><button class="btn soft" data-act="log" data-how="other" data-id="' + w.id + '">I did it at another time</button><button class="btn soft" data-act="log" data-how="skip" data-id="' + w.id + '">I skipped it</button></div></div>';
 }
 
 // ---------- Now: what is this moment good for ----------
@@ -1261,22 +1292,24 @@ function flavorSuggestion() {
   return out;
 }
 function almanac() {
-  var d = S.done.slice().sort(function (a, b) { return new Date(b.at) - new Date(a.at); });
-  var caught = d.filter(function (x) { return x.how === 'caught'; }).length, other = d.filter(function (x) { return x.how === 'other' && x.via !== 'compass'; }).length;
+  var d = S.done.slice().sort(function (a, b) { return new Date(activityStamp(b)) - new Date(activityStamp(a)); });
+  var caught = d.filter(function (x) { return x.how === 'caught'; }).length, other = d.filter(function (x) { return x.how === 'other' && !x.via; }).length;
   var reported = d.filter(function (x) { return x.how === 'other' && x.via === 'compass'; }).length;
+  var manual = d.filter(function (x) { return x.via === 'manual'; }).length;
   var h = '<h1>Your almanac</h1><p class="muted small">This is a record of the times you made room, and over the months it shows how different kinds of time feel to you.</p>';
   // The record is counted in the person's own activities (Kathy Sierra: progress at the thing, never at the app).
   var since = function (days) { return Date.now() - days * 864e5; };
   h += S.goals.map(function (gl) {
-    var mine = d.filter(function (x) { return x.want === gl.want && x.how !== 'skip'; }), wk = mine.filter(function (x) { return +new Date(x.at) >= periodStart('week'); }).length, mo = mine.filter(function (x) { return +new Date(x.at) >= since(30); }).length;
+    var mine = d.filter(function (x) { return x.want === gl.want && x.how !== 'skip'; }), wk = mine.filter(function (x) { return +new Date(activityStamp(x)) >= periodStart('week'); }).length, mo = mine.filter(function (x) { return +new Date(activityStamp(x)) >= since(30); }).length;
     return '<div class="card row" style="gap:12px;align-items:center"><span class="g gdot" style="--gc:' + goalColor(gl.want) + '">' + topGlyph(gl.want) + V + '</span><span style="flex:1;min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">' + (mo ? mo + (mo === 1 ? ' time' : ' times') + ' in the last 30 days' : 'Nothing recorded yet') + '</span></span><span class="num" style="font-size:30px;color:' + goalColor(gl.want) + '">' + wk + '</span><span class="small muted" style="width:3.5em">this week</span></div>';
   }).join('') + (caught + other ? '<p class="small muted" style="margin:0">' + caught + ' caught on the wave' + (other ? ', ' + other + ' done at another time' : '') + '.</p>' : '');
+  if (manual) h += '<p class="small muted">Logged separately · ' + manual + '</p>';
   if (reported) h += '<p class="small muted">Logged in Compass · ' + reported + '</p>';
   h += flavorSuggestion();
   h += '<button class="btn soft wide" data-act="logsheet">I just did something</button>';
   h += '<div class="card"><div class="between"><h2>Patterns</h2><span class="plusmark">PLUS</span></div>' + (plusOn() ? patterns(d) : '<p class="small muted">With Plus, the almanac looks across what you have recorded and tells you which kinds of waves you tend to catch.</p>') + '</div>';
   h += '<div class="list">' + (d.length ? d.slice(0, 60).map(function (x) {
-    return '<div class="item"><span class="g" style="color:var(--accent)">' + (GL[x.planet] || '·') + V + '</span><span class="small">' + parts(x.at, { month: 'short', day: 'numeric' }) + '</span><span style="min-width:0">' + esc(x.label || nameFor(x.want)) + ' <span class="muted">· ' + (x.via === 'compass' && x.how === 'other' ? 'logged in Compass' : ({ caught: 'caught the wave', other: 'another time', skip: 'not today' })[x.how]) + (x.word ? ' · ' + esc(x.word) : '') + '</span></span><span></span></div>';
+    return '<div class="item"><span class="g" style="color:var(--accent)">' + (GL[x.planet] || '·') + V + '</span><span class="small">' + parts(activityStamp(x), { month: 'short', day: 'numeric' }) + '</span><span style="min-width:0">' + esc(x.label || nameFor(x.want)) + ' <span class="muted">· ' + (x.via === 'manual' ? 'logged separately' : x.via === 'compass' && x.how === 'other' ? 'logged in Compass' : ({ caught: 'caught the wave', other: 'another time', skip: 'skipped' })[x.how]) + (x.word ? ' · ' + esc(x.word) : '') + '</span></span><span></span></div>';
   }).join('') : '<p class="muted">Nothing recorded yet. After a wave you asked to be reminded of, Today asks how it went.</p>') + '</div>';
   h += '<button class="btn soft wide" data-act="export">Export my record</button>';
   return h;
@@ -1851,11 +1884,18 @@ document.addEventListener('visibilitychange', function () { if (document.visibil
 // ---------- events ----------
 function logDone(want, how, w) {
   var gl = S.goals.filter(function (x) { return x.want === want; })[0] || {};
-  S.done.push({ want: want, label: gl.label, at: (w && how === 'caught' ? new Date(w.at || w.start) : new Date()).toISOString(), how: how, wave: w ? w.id : null, planet: w ? w.planet : null, word: w ? word(w.planet, gl) : null });
+  if (w && S.done.some(function (entry) { return entry.wave === w.id; })) return false;
+  var at = w ? new Date(w.offered || w.at || w.start).toISOString() : null;
+  var caught = w && how === 'caught';
+  var entry = { want: want, label: gl.label, at: caught ? at : new Date().toISOString(), how: w ? how : 'other',
+    wave: w ? w.id : null, planet: caught ? w.planet : null, word: caught ? word(w.planet, gl) : null };
+  if (!w) entry.via = 'manual';
+  else if (!caught) entry.forWaveAt = at;
+  S.done.push(entry);
   save();
-  // Now and Almanac can infer a planet from the current hour. Only an
-  // explicit check-in can say that someone followed a particular pick.
+  // Only an explicit check-in can say someone followed a pick.
   stat('log', { want: want, how: w ? how : 'manual' });
+  return true;
 }
 document.addEventListener('click', function (ev) {
   var el = ev.target.closest('[data-act],[data-tab]'); if (!el) return;
@@ -1872,7 +1912,7 @@ document.addEventListener('click', function (ev) {
   if (el.getAttribute('data-hint')) hintDone(el.getAttribute('data-hint'));
   if (a === 'hint-ok') { if (v === 'tour') { S.toured = true; save(); } else hintDone(v); render(); return; }
   if (el.hasAttribute('data-tab') && !a) { var tb = el.getAttribute('data-tab'); if (/^(now|week|almanac)$/.test(tb)) hintDone(tb); TAB = el.getAttribute('data-tab'); closeSheet(); render(); scrollTo(0, 0); return; }
-  var w = id ? findWave(id) || seenWave(id) : null;
+  var w = id ? (a === 'log' ? seenWave(id) : findWave(id) || seenWave(id)) : null;
   switch (a) {
     case 'close': closeSheet(); break;
     case 'compass-day': goToCompass(null); break;
@@ -1943,10 +1983,11 @@ document.addEventListener('click', function (ev) {
         save();
       } addToCalendar([w], +(document.getElementById('dur') || {}).value || w.goal.dur, 0); } break;
     case 'share': if (w) shareSheet(w); break;
-    case 'log': if (w) { var how = el.getAttribute('data-how'); logDone(w.goal.want, how, w); if (how === 'caught') S.askAnyway = w.id; save(); toast(logLine(w.goal.mine, how)); render(); } break;
+    case 'log': if (w) { var how = el.getAttribute('data-how'); if (!logDone(w.goal.want, how, w)) { render(); break; } if (how === 'caught') S.askAnyway = w.id; save(); toast(logLine(w.goal.mine, how, w)); render(); } break;
+    case 'dismiss-anyway': S.askAnyway = null; save(); render(); break;
     case 'anyway': { var ad = S.askAnyway && S.done.filter(function (d) { return d.wave === S.askAnyway; })[0]; if (ad) { ad.anyway = v; stat('anyway', { want: ad.want, how: v }); } S.askAnyway = null; save(); render(); if (ad) toast('Answer saved on this device'); break; }
     case 'now-off': NOW_OFF = +v; render(); break;
-    case 'suit': { if (NOW_OFF === 0 && S.goals.some(function (x) { return x.want === v; })) { logDone(v, 'other', null); var mm = momentAt(new Date()), r = mm.ranked.filter(function (x) { return x.want === v; })[0]; var last = S.done[S.done.length - 1]; if (r && r.score >= 2) { last.how = 'caught'; last.planet = r.planet; last.word = word(r.planet); } save(); toast('Recorded in your almanac'); render(); }
+    case 'suit': { if (NOW_OFF === 0 && S.goals.some(function (x) { return x.want === v; })) { logDone(v, 'other', null); toast('Recorded in your almanac'); render(); }
       else { var pg = (plan() || { goals: [] }).goals.filter(function (x) { return x.want === v; })[0]; if (pg) { var nx = pg.windows.filter(function (x2) { return +new Date(x2.end) > Date.now(); })[0]; if (nx) waveSheet(nx); } else toast('Add it under You to get waves for it'); } break; }
     case 'wk-goal': WEEK_GOAL = v; render(); break;
     case 'wk-mode': WEEK_MODE = v; render(); break;
@@ -1975,7 +2016,7 @@ document.addEventListener('click', function (ev) {
       closeSheet(); addToCalendar(ch, null, null); break;
     }
     case 'logsheet': logSheet(); break;
-    case 'lognow': { var gl = S.goals[+el.getAttribute('data-i')], mm2 = momentAt(new Date()), r2 = mm2.ranked.filter(function (x) { return x.want === gl.want; })[0]; logDone(gl.want, r2 && r2.score >= 2 ? 'caught' : 'other', null); var l2 = S.done[S.done.length - 1]; if (r2 && r2.score >= 2) { l2.planet = r2.planet; l2.word = word(r2.planet, gl); } save(); closeSheet(); toast(logLine(gl, l2.how)); render(); break; }
+    case 'lognow': { var gl = S.goals[+el.getAttribute('data-i')]; logDone(gl.want, 'other', null); closeSheet(); toast(logLine(gl, 'other')); render(); break; }
     case 'export': { var data = JSON.stringify({ exported: new Date().toISOString(), goals: S.goals, done: S.done }, null, 1); if (HOST) { host('export', { text: data }); break; } try { navigator.clipboard.writeText(data).then(function () { toast('Copied your record'); }, function () { sheet('<h2>Your record</h2><textarea style="min-height:240px">' + esc(data) + '</textarea>'); }); } catch (e) { sheet('<h2>Your record</h2><textarea style="min-height:240px">' + esc(data) + '</textarea>'); } break; }
     case 'editgoal': goalSheet(+el.getAttribute('data-i')); break;
     case 'addgoal': hintDone('second'); goalSheet(null); break;

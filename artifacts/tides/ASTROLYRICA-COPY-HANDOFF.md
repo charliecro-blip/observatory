@@ -240,6 +240,23 @@ Sent to Scriptable to schedule a reminder
 Sent to Scriptable to add to your calendar
 ```
 
+### Returning to the same activity · astrowaves/web/app.html
+
+```text
+{activity} · {day} at {time}
+I did it at another time
+I skipped it
+Would it have happened without Astrowaves?
+Leave unanswered
+{activity} · {count} today
+{activity} · {count} this week
+{activity} · {count} this month
+{activity} · Logged for {date}
+Skipped for {date}
+See {weekday} at {time}
+Logged separately · {count}
+```
+
 ### Voluntary reporting · astrowaves/web/app.html and static/waves/stats.html
 
 ```text

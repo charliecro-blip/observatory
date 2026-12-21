@@ -21,7 +21,14 @@ interface WaveLog {
   label?: string;
   planet?: string | null;
   word?: string | null;
-  via?: "compass";
+  via?: "compass" | "manual";
+  forWaveAt?: string;
+}
+
+// A next-morning response to yesterday's question cannot count for
+// today. Its timestamp still records when the person actually replied.
+function activityTime(entry: WaveLog) {
+  return entry.forWaveAt ?? entry.at;
 }
 
 interface Settings {
@@ -63,7 +70,8 @@ export function readWaveSource(value: string | null): WaveSource {
           (g.precision != null && typeof g.precision !== "string")) ||
         new Set(s.goals.map((g: Activity) => g.want)).size !== s.goals.length ||
         s.done.some((d: WaveLog) => !d || typeof d.want !== "string" ||
-          typeof d.at !== "string" || !Number.isFinite(Date.parse(d.at)))) return { state: "invalid" };
+          typeof d.at !== "string" || !Number.isFinite(Date.parse(d.at)) ||
+          (d.forWaveAt !== undefined && (typeof d.forWaveAt !== "string" || !Number.isFinite(Date.parse(d.forWaveAt)))))) return { state: "invalid" };
     return { state: "ready", settings: s };
   } catch { return { state: "invalid" }; }
 }
@@ -76,7 +84,7 @@ export type WaveLogAction = "other" | "skip" | "undo";
 // skips never add to a count. Use Compass's local date for the whole view.
 export function waveProgress(s: Settings, date: string, groups: WaveGroup[] = []) {
   const monday = addDaysLocal(date, -((new Date(date + "T12:00").getDay() + 6) % 7));
-  const logs = s.done.map(entry => ({ entry, day: localDateStr(new Date(entry.at)) }));
+  const logs = s.done.map(entry => ({ entry, day: localDateStr(new Date(activityTime(entry))) }));
   return activeGoals(s).map(goal => {
     const title = goal.label?.trim() || groups.find(g => g.want === goal.want)?.name || goal.want;
     const period = goal.per === "day" || goal.per === "month" ? goal.per : "week";
@@ -104,7 +112,7 @@ export function updateWaveLog(s: Settings, date: string, now: Date, want: string
   const done = s.done.slice();
   if (action === "undo") {
     if (!item.canUndo) return null;
-    const index = done.findLastIndex(entry => entry.want === want && localDateStr(new Date(entry.at)) === date);
+    const index = done.findLastIndex(entry => entry.want === want && localDateStr(new Date(activityTime(entry))) === date);
     done.splice(index, 1);
   } else {
     if (!item.canLog || (action === "skip" && item.logged)) return null;
@@ -248,7 +256,7 @@ export function waveChoices(date: string, now: number, settings: Settings,
     const goal = settings.goals.find(g => g.want === pg.want);
     if (!goal) continue;
     const title = goal.label?.trim() || pg.name;
-    const log = settings.done.filter(d => d.want === pg.want && onDay(Date.parse(d.at)));
+    const log = settings.done.filter(d => d.want === pg.want && onDay(Date.parse(activityTime(d))));
     // A partial daily count can still have another opening. Keep the
     // one-pick preference and never repeat a wave already marked caught.
     const count = log.filter(d => d.how !== "skip").length;

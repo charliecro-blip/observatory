@@ -242,6 +242,17 @@ describe("Astrowaves progress in Compass", () => {
     expect(updateWaveLog(original, date, today, "read", "other")).toBeNull();
   });
 
+  it("keeps a late answer on its original day without blocking a new pick or its own undo", () => {
+    const answer = { want: "write", at: date + "T06:00", how: "other", wave: "write:123", forWaveAt: "2026-12-27T18:42" };
+    const history = settings({ done: [answer] });
+    expect(waveProgress(history, date)[0]).toMatchObject({ count: 0, logged: false, canLog: true });
+    expect(waveProgress(history, "2026-12-27")[0]).toMatchObject({ count: 1, logged: true, canUndo: false });
+    expect(waveChoices(date, ms("06:30"), history, [writing], [], []).picks[0]?.start).toBe(ms("07:21"));
+    const now = updateWaveLog(history, date, today, "write", "other")!;
+    expect(updateWaveLog(now, date, today, "write", "undo")).toEqual(history);
+    expect(readWaveSource(JSON.stringify({ ...base, done: [{ ...answer, forWaveAt: "bad" }] }))).toEqual({ state: "invalid" });
+  });
+
   it("allows both entries toward a twice-daily goal and only undoes the latest", () => {
     const original = settings({ goals: [{ want: "write", times: 2, per: "day" }] });
     const once = updateWaveLog(original, date, today, "write", "other")!;
