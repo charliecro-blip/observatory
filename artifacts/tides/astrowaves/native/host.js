@@ -3,8 +3,8 @@
 // The web app (../web/app.html) already knows how to talk to a host through window.AW_HOST.post(action, data).
 // Scriptable answers through aw:// links; here the answers come from Capacitor plugins instead:
 //   save    -> keep the state, then reschedule notifications from a fresh plan
-//   ping    -> a reminder for one wave the person asked for
-//   cal     -> a calendar event (with an alert at the activity's lead time)
+//   requestReminder -> a reminder for one wave the person asked for
+//   addEvent -> a calendar event (with an alert at the activity's lead time)
 //   export  -> the share sheet
 // State stays in the web view's localStorage (the app reads it there because AW_HOST carries no state).
 // Busy times come from the calendar after the person allows access, and are handed to the app through AW.setBusy.
@@ -23,64 +23,137 @@
   function clock(d, tz) { return new Date(d).toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).toLowerCase(); }
   function dkey(d, tz) { return new Date(d).toLocaleDateString('en-US', { timeZone: tz }); }
 
-  var allowed = null;
-  function askNotes() {
-    if (allowed !== null) return Promise.resolve(allowed);
-    return Notes.requestPermissions().then(function (r) { allowed = r.display === 'granted'; return allowed; }, function () { allowed = false; return false; });
+  // Refreshing the plan must never raise a permission dialog. Recheck on
+  // each pass so changing the switch in Settings works without a restart.
+  async function noteAccess(request) {
+    var r = await Notes.checkPermissions();
+    if (request && r.display === 'prompt') r = await Notes.requestPermissions();
+    return r.display;
+  }
+  function complete(S, key) {
+    return (S.done || []).some(function (entry) { return entry.wave === key; });
+  }
+  function reminderBody(word, reason, start, tz, step) {
+    return (word ? word + ' · ' : '') + (reason ? reason + ' · ' : '') + clock(start, tz) +
+      (step ? '. To start, ' + step + '.' : '');
   }
 
   // The same rules as the Scriptable app: gentle sends at most one unasked-for reminder a day (the strongest
   // wave), saved sends only what was asked for, all sends one before every wave. Asked-for waves always come.
-  function plan(S) {
-    var P = window.StarswellPlan; if (!P || !S || !S.loc || !S.goals || !S.goals.length) return [];
+  function plan(S, pending, extra) {
+    var P = window.StarswellPlan; if (!P || !S || !S.loc) return [];
     var tz = S.loc.tz, natal = S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null;
-    var p = P.plan({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz, wake: S.wake, sleep: S.sleep, max: S.plus && !S.freeView ? 12 : 2, natal: natal, busy: read(BUSY, []),
-      goals: S.goals.map(function (g) { return { want: g.want, act: P.actFor(g.want, g.flavor), times: g.times, per: g.per, precision: g.precision }; }) });
+    var p = S.goals.length ? P.plan({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz, wake: S.wake, sleep: S.sleep, max: S.plus && !S.freeView ? 12 : 2, natal: natal, busy: read(BUSY, []),
+      goals: S.goals.map(function (g) { return { want: g.want, act: P.actFor(g.want, g.flavor), times: 1, per: 'day', precision: g.precision }; }) }) : { goals: [] };
     var saved = S.saved || [], mode = S.ping || 'gentle', out = [], words = S.words || {};
     p.goals.forEach(function (pg, i) {
       var mine = S.goals[i], label = mine.label || pg.name;
       pg.windows.forEach(function (w) {
         var id = pg.want + ':' + (+new Date(w.start)), asked = saved.indexOf(id) >= 0;
-        // Unasked-for reminders never go out for a wave the calendar already holds.
-        if (!asked && w.clash) return;
+        if (complete(S, id) || (!asked && w.clash)) return;
         if (!(asked || mode === 'all' || (mode === 'gentle' && w.tier === 'strong'))) return;
-        var lead = pg.lead || 10, start = w.kind === 'crossing' && w.at ? +new Date(w.at) - 5 * 60000 : +new Date(w.start);
-        var at = new Date(start - lead * 60000); if (+at <= Date.now() + 60000) return;
-        var word = words[w.planet] || w.word || '';
+        var lead = mine.lead || pg.lead || 10, start = Math.floor(+new Date(w.at || w.start) / 60000) * 60000;
+        var at = new Date(start - lead * 60000); if (+at <= Date.now()) return;
+        var word = (mine.words || {})[w.planet] || words[w.planet] || w.word || '';
         out.push({ key: id, asked: asked, score: w.score || 0, at: at, end: +new Date(w.end), label: label, title: label + ' in ' + leadText(lead),
-          body: (word ? word + ': ' : '') + (w.reason || '') + ', ' + clock(start, tz) + ' to ' + clock(w.end, tz) + (pg.step ? '. To start, ' + pg.step + '.' : '') });
+          body: reminderBody(word, w.reason, start, tz, pg.step) });
       });
+    });
+    // One-off searches need not be in the fresh seven-day plan. Prefer
+    // the exact time the person chose and never duplicate that reminder.
+    extra.forEach(function (x) {
+      if (complete(S, x.key) || (x.want && !S.goals.some(function (g) { return g.want === x.want; }))) return;
+      out = out.filter(function (y) { return y.key !== x.key; });
+      out.push(Object.assign({}, x, { at: new Date(x.at), asked: true }));
     });
     if (mode === 'gentle') {
       var best = {};
       out.forEach(function (x) { if (x.asked) return; var d = dkey(x.at, tz); if (!best[d] || x.score > best[d].score) best[d] = x; });
       out = out.filter(function (x) { return x.asked || best[dkey(x.at, tz)] === x; });
     }
-    // One check-in a day at most, a quarter hour after the first wave it reminded you of, so marking a catch takes
-    // one tap from the lock screen instead of remembering to open the app.
-    var asked = {};
-    out.slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (x) {
-      if (!x.end) return; var d = dkey(x.at, tz), t = new Date(x.end + 15 * 60000); if (asked[d] || +t <= Date.now() + 60000) return; asked[d] = 1;
-      out.push({ key: 'check:' + x.key, at: t, title: 'How did it go?', body: 'Your ' + String(x.label).toLowerCase() + ' wave just passed. Open Astrowaves to mark it in one tap.' });
+    var checked = {};
+    // The alert leaves iOS's pending list when it fires. Keep its check-in
+    // until the end of the wave even if the app is reopened in between.
+    pending.forEach(function (n) {
+      var x = n.extra, key = x && x.follow;
+      if (!key || x.before > Date.now() || x.at <= Date.now() || complete(S, key)) return;
+      if (!S.goals.some(function (g) { return g.want === x.want; })) return;
+      checked[dkey(x.before, tz)] = true;
+      out.push({ key: 'check:' + key, at: new Date(x.at), title: n.title, body: n.body, extra: x, keep: true });
     });
-    read(EXTRA, []).filter(function (x) { return x.at > Date.now(); }).forEach(function (x) { if (!out.some(function (y) { return y.key === x.key; })) out.push({ key: x.key, at: new Date(x.at), title: x.title, body: x.body }); });
-    return out.sort(function (a, b) { return a.at - b.at; }).slice(0, 60);   // iOS keeps 64 pending at most
+    out.slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (x) {
+      if (!x.end) return;
+      var d = dkey(x.at, tz), t = x.end + 15 * 60000;
+      if (checked[d] || t <= Date.now()) return;
+      checked[d] = true;
+      out.push({ key: 'check:' + x.key, at: new Date(t), title: 'How did it go?',
+        body: 'Did you make time for ' + String(x.label).toLowerCase() + '?',
+        extra: { follow: x.key, before: +x.at, at: t, want: x.want || x.key.split(':')[0] } });
+    });
+    // Leave room for explicit requests and an in-progress check-in first.
+    return out.sort(function (a, b) { return Number(!!(b.asked || b.keep)) - Number(!!(a.asked || a.keep)) || a.at - b.at; }).slice(0, 60);
   }
 
-  var busyScheduling = false, again = false;
-  function reschedule(S) {
-    if (busyScheduling) { again = true; return; } busyScheduling = true;
-    var list = plan(S || read(KEY, null));
-    askNotes().then(function (ok) {
-      if (!ok) return;
-      return Notes.getPending().then(function (r) {
-        var old = (r.notifications || []).map(function (n) { return { id: n.id }; });
-        return old.length ? Notes.cancel({ notifications: old }) : null;
-      }).then(function () {
-        if (!list.length) return;
-        return Notes.schedule({ notifications: list.map(function (x) { return { id: idOf(x.key), title: x.title, body: x.body, schedule: { at: x.at, allowWhileIdle: true } }; }) });
+  // Serialize saves, foreground refreshes and explicit requests. Never
+  // cancel the whole queue while trying to add a single new reminder.
+  var queue = Promise.resolve();
+  function reschedule(request) {
+    queue = queue.then(async function () {
+      var S = read(KEY, null);
+      // The first suggestion already has a Remind me button before
+      // the person decides whether to connect their calendar.
+      if (!S || (!S.onboarded && !request)) return { state: 'unavailable' };
+      if (request && request.at <= Date.now()) return { state: 'late' };
+      var permission = await noteAccess(!!request);
+      if (permission !== 'granted') return { state: permission };
+      var pending = (await Notes.getPending()).notifications || [];
+      var extra = read(EXTRA, []).filter(function (x) { return x.at > Date.now() && (!request || x.key !== request.key); });
+      if (request) {
+        if (request.at <= Date.now()) return { state: 'late' };
+        extra.push(request);
+      }
+      var list = plan(S, pending, extra);
+      if (request && !list.some(function (x) { return x.key === request.key; })) return { state: 'unavailable' };
+      var updates = list.filter(function (x) { return !x.keep; }).map(function (x) {
+        return { id: idOf(x.key), title: x.title, body: x.body, extra: x.extra || { at: +x.at },
+          schedule: { at: x.at, allowWhileIdle: true } };
+      }).filter(function (x) {
+        return !pending.some(function (n) { return n.id === x.id && n.title === x.title && n.body === x.body &&
+          n.extra && n.extra.at === x.extra.at && n.extra.before === x.extra.before; });
       });
-    }).catch(function (e) { console.log('Astrowaves notifications: ' + e); }).then(function () { busyScheduling = false; if (again) { again = false; reschedule(); } });
+      if (updates.length) await Notes.schedule({ notifications: updates });
+      if (request) {
+        // The iOS plugin resolves schedule() before the OS completion
+        // handler. Check the returned time too, in case an old id survived.
+        var found = false;
+        for (var attempt = 0; attempt < 3 && !found; attempt++) {
+          if (attempt) await new Promise(function (resolve) { setTimeout(resolve, 125); });
+          found = (await Notes.getPending()).notifications.some(function (n) {
+            return n.id === idOf(request.key) && n.extra && n.extra.at === request.at;
+          });
+        }
+        if (!found) return { state: 'unconfirmed' };
+      }
+      write(EXTRA, extra);
+      var stale = pending.filter(function (n) { return !list.some(function (x) { return idOf(x.key) === n.id; }); });
+      if (stale.length) await Notes.cancel({ notifications: stale.map(function (n) { return { id: n.id }; }) });
+      return { state: 'scheduled', at: request && request.at };
+    }).catch(function () { return { state: 'unconfirmed' }; });
+    return queue;
+  }
+  function requestReminder(d) {
+    var lead = d.lead || 10, at = +new Date(d.start) - lead * 60000;
+    return reschedule({ key: d.id, at: at, end: d.oneOff ? null : +new Date(d.end), label: d.title, want: d.oneOff ? null : d.want,
+      title: d.title + ' in ' + leadText(lead), body: reminderBody(d.word, d.reason, d.start, d.tz, d.step) });
+  }
+  async function addEvent(d) {
+    try {
+      if (!(await askCal())) return { state: 'denied' };
+      var start = +new Date(d.start), end = d.allDay ? +new Date(d.end) : start + (d.mins || 30) * 60000;
+      var event = await Cal.createEvent({ title: d.title, startDate: start, endDate: end, isAllDay: !!d.allDay,
+        description: d.notes || '(Astrowaves)', alerts: d.lead ? [-d.lead] : [], commit: true });
+      return { state: event && event.id ? 'added' : 'unconfirmed' };
+    } catch (e) { return { state: 'unconfirmed' }; }
   }
 
   var calOk = null;
@@ -94,7 +167,15 @@
     var S = read(KEY, null); if (!S || !S.onboarded || S.calSkip) return;
     askCal().then(function (ok) {
       // Tell the app what it can see, so You can say which calendars are read, or that access is off.
-      if (!ok) { calStatus({ state: 'off' }); return; }
+      if (!ok) {
+        calStatus({ state: 'off' });
+        if (read(BUSY, []).length) {
+          write(BUSY, []);
+          if (window.AW && window.AW.setBusy) window.AW.setBusy([]);
+          reschedule();
+        }
+        return;
+      }
       // The phone's calendars, so the person can choose which ones Astrowaves reads.
       Cal.listCalendars().then(function (r) {
         var cals = (r.result || []).map(function (c) { return { id: c.id, title: c.title || 'Calendar', source: (c.source && c.source.title) || '' }; });
@@ -118,24 +199,14 @@
 
   window.AW_HOST = {
     native: true,
+    requestReminder: requestReminder,
+    addEvent: addEvent,
+    allowReminders: function () { return noteAccess(true).catch(function () { return 'unconfirmed'; }); },
     base: 'https://compass.day',
     busy: read(BUSY, []),
     cal: read('aw-native-cal', null),
     post: function (a, d) {
-      if (a === 'save') { reschedule(d); if (d && d.onboarded) setTimeout(loadBusy, 400); return; }
-      if (a === 'ping') {
-        var lead = d.lead || 10, at = +new Date(d.at) - 5 * 60000 - lead * 60000, ex = read(EXTRA, []).filter(function (x) { return x.at > Date.now() && x.key !== d.id; });
-        ex.push({ key: d.id, at: at, title: d.title + ' in ' + leadText(lead), body: (d.word ? d.word + ': ' : '') + (d.reason || '') });
-        write(EXTRA, ex); reschedule(); return;
-      }
-      if (a === 'cal') {
-        askCal().then(function (ok) {
-          if (!ok) return;
-          var start = +new Date(d.start), end = d.allDay ? +new Date(d.end) : start + (d.mins || 30) * 60000;
-          return Cal.createEvent({ title: d.title, startDate: start, endDate: end, isAllDay: !!d.allDay, description: d.notes || '(Astrowaves)', alerts: d.lead ? [-d.lead] : [], commit: true });
-        }).catch(function (e) { console.log('Astrowaves calendar: ' + e); });
-        return;
-      }
+      if (a === 'save') { if (d && d.onboarded) { reschedule(); setTimeout(loadBusy, 400); } return; }
       // iOS never asks twice: once calendar access is declined, the only way back is the app's page in Settings.
       if (a === 'settings') { Launcher.openUrl({ url: 'app-settings:' }).catch(function (e) { console.log('Astrowaves settings: ' + e); }); return; }
       if (a === 'export') { Share.share({ title: 'My Astrowaves record', text: d.text }).catch(function () {}); return; }
@@ -144,5 +215,5 @@
 
   // Keep reminders fresh: whenever the app comes back to the front, plan again and refresh busy times.
   App.addListener('appStateChange', function (s) { if (s.isActive) { calOk = null; reschedule(); loadBusy(); } });
-  window.addEventListener('load', function () { setTimeout(function () { var S = read(KEY, null); if (S && S.onboarded) { reschedule(S); loadBusy(); } }, 800); });
+  window.addEventListener('load', function () { setTimeout(function () { var S = read(KEY, null); if (S && S.onboarded) { reschedule(); loadBusy(); } }, 800); });
 })();

@@ -322,7 +322,7 @@ function compassStart(w) {
 // Freeze the offered minute while a sheet is open. If the peak has
 // passed, the person can still begin while the wave is in progress.
 function updateWaveOffer(w) {
-  if (COMPASS_WEB) {
+  if (COMPASS_WEB || (HOST && HOST.native)) {
     var peak = Math.floor(+new Date(w.at || w.start) / 60000) * 60000;
     var now = Math.ceil(Date.now() / 60000) * 60000;
     var end = +new Date(w.end);
@@ -494,7 +494,7 @@ function newsCard() {
 function oftenWord(gl) { if (gl.per === 'any') return 'no set goal'; var o = OFTEN.filter(function (x) { return oftenIs(x, gl.times, gl.per); })[0]; return o ? o[2].toLowerCase() : gl.times + ' a ' + gl.per; }
 
 // ---------- state ----------
-function blank() { return { v: 1, goals: [], loc: null, wake: 7, sleep: 22.5, done: [], saved: [], words: {}, look: 'sun', glyphs: true, ping: 'gentle', plus: true, freeView: false, birth: null, onboarded: false }; }
+function blank() { return { v: 1, goals: [], loc: null, wake: 7, sleep: 22.5, done: [], saved: [], words: {}, look: 'sun', glyphs: true, ping: HOST && HOST.native ? 'saved' : 'gentle', plus: true, freeView: false, birth: null, onboarded: false }; }
 var S = (function () {
   var s = null;
   if (HOST && HOST.state) s = HOST.state;
@@ -637,7 +637,7 @@ function alsoOn(w) { return overlaps(w).filter(function (e) { return e.free; })[
 function bestOf(xs) { return xs.slice().sort(function (a, b) { return (b.score - a.score) || (new Date(a.start) - new Date(b.start)); })[0] || null; }
 // Every screen that names "the best time" (setup, Today, Now, Week, Plan my week) asks these two, so they agree.
 function ahead(pg) {
-  var now = COMPASS_WEB ? Math.ceil(Date.now() / 60000) * 60000 : Date.now();
+  var now = COMPASS_WEB || (HOST && HOST.native) ? Math.ceil(Date.now() / 60000) * 60000 : Date.now();
   return pg.windows.filter(function (w) {
     return +new Date(w.end) > now && !w.clash && !w.tooLate && shows(pg.mine, w) &&
       !S.done.some(function (d) { return d.wave === w.id; });
@@ -751,7 +751,7 @@ function useCity(place) {
   if (quickSearch()) {
     render(); openFromCompass(); return;
   }
-  save(); OB.step = COMPASS_WEB ? 3 : 5; render();
+  save(); OB.step = COMPASS_WEB || (HOST && HOST.native) ? 3 : 5; render();
 }
 function finishSetup() {
   S.onboarded = true; S.onboardedAt = Date.now();
@@ -818,7 +818,7 @@ function onboarding() {
   return '<div class="onb">' + obBack() + planetArc(true) + obSteps(3) + '<div class="eyebrow">Step 3 of 3</div><h1>Your first suggestion</h1>' +
     S.goals.map(function (gl) { var t = sayBack(gl); return t ? '<p class="small" style="margin:0">' + t + ' <button class="chip" data-act="editgoal" data-i="' + S.goals.indexOf(gl) + '">Change</button></p>' : ''; }).join('') +
     (w ? heroCard(w, true) : '<div class="card">No time stands out around your plans and waking hours this week.</div>') +
-    (COMPASS_WEB && !VISIT && !S.birth ? '<button class="chip" data-act="ob-chart">Add my birth chart (optional)</button>' : '') +
+    ((COMPASS_WEB || (HOST && HOST.native)) && !VISIT && !S.birth ? '<button class="chip" data-act="ob-chart">Add my birth chart (optional)</button>' : '') +
     '<div class="card"><strong>Your waking hours</strong>' + dayHours() + '</div>' +
     '<div style="flex:1"></div>' + (VISIT && VISIT.destination.view === 'setup'
       ? '<button class="btn wide" data-act="ob-done" data-v="compass">Show my times on Compass Today</button>' +
@@ -1103,7 +1103,7 @@ function week() {
       if (status) return status.booked ? bookedButton(status.booked, true) : '<span class="small muted">' + status.label + '</span>';
       var w = dayBest(pg, key);
       if (!w) return '';
-      var at = COMPASS_WEB ? compassStart(w) : w.at || w.start;
+      var at = COMPASS_WEB ? compassStart(w) : w.offered || w.at || w.start;
       return '<button class="chip" data-act="wave" data-id="' + w.id + '">' +
         esc(dayName(at) === 'Today' ? 'Today' : parts(at, { weekday: 'short' })) + ' <span>' + tm(at) + '</span></button>';
     }).join('');
@@ -1642,6 +1642,85 @@ function shareSheet(w) {
 }
 
 // ---------- calendar ----------
+// Native requests return a result. A queued Scriptable link and a
+// downloaded calendar file cannot attest that iOS accepted anything.
+var phoneBusy = false;
+function phoneProblem(what, state, detail) {
+  var calendar = what === 'calendar', denied = state === 'denied';
+  var title = calendar ? 'Check your calendar' : 'Check your reminder';
+  var note = calendar ? 'Check Calendar before trying again so you don’t add the same event twice.' :
+    'Astrowaves couldn’t confirm a reminder on this iPhone. You can try again or add the time to your calendar.';
+  if (denied) {
+    title = calendar ? 'Calendar access is off' : 'Notifications are off';
+    note = (calendar ? 'To add this event, give Astrowaves full calendar access in Settings' :
+      'To get reminders, allow notifications for Astrowaves in Settings') + ', then come back and try again.';
+  } else if (state === 'late') {
+    title = 'The reminder time has passed';
+    note = 'Choose a later time or use this one without a reminder.';
+  }
+  sheet('<h2>' + title + '</h2>' + (detail || '') + '<p>' + note + '</p>' +
+    (denied ? '<button class="btn wide" data-act="cal-settings">Open Settings</button>' : ''));
+}
+async function phoneReminder(w) {
+  if (phoneBusy) return;
+  phoneBusy = true;
+  try {
+    var g = w.goal, result = await HOST.requestReminder({
+      id: w.id, start: compassStart(w), end: w.end, tz: tz(), lead: g.mine.lead || g.lead, title: goalName(g.mine),
+      word: word(w.planet, g.mine), reason: w.reason, step: (P.GOALS[g.want] || {}).step, want: g.want, oneOff: w.oneOff
+    });
+    if (result.state !== 'scheduled') { phoneProblem('reminder', result.state); return; }
+    if (!w.oneOff) {
+      if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id);
+      remember(w); save();
+    }
+    var day = dayName(result.at);
+    toast('Reminder scheduled for ' + (/^(Today|Tomorrow)$/.test(day) ? day.toLowerCase() : day) + ' at ' + tm(result.at));
+  } catch (e) { phoneProblem('reminder', 'unconfirmed'); }
+  finally { phoneBusy = false; }
+}
+async function phoneMode(mode) {
+  if (phoneBusy) return;
+  phoneBusy = true;
+  try {
+    if (mode !== 'saved') {
+      var state = await HOST.allowReminders();
+      if (state !== 'granted') { phoneProblem('reminder', state); return; }
+    }
+    S.ping = mode; save(); render();
+  } finally { phoneBusy = false; }
+}
+async function phoneCalendar(ws, mins, lead) {
+  if (phoneBusy) return;
+  phoneBusy = true;
+  var failed = [], denied = false;
+  try {
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i], span = w.kind === 'span', g = w.goal, step = (P.GOALS[g.want] || {}).step;
+      var result;
+      try {
+        result = denied ? { state: 'denied' } : await HOST.addEvent({
+          title: goalName(g.mine) + ' · ' + word(w.planet, g.mine), start: span ? w.start : compassStart(w),
+          mins: span ? null : mins || g.dur, allDay: span, end: w.end,
+          notes: (step ? 'To start, ' + step + '. ' : '') + (w.why || []).join('; ') + ' (Astrowaves)',
+          lead: span ? 0 : lead || g.mine.lead || g.lead || 10
+        });
+      } catch (e) { result = { state: 'unconfirmed' }; }
+      if (result.state !== 'added') {
+        denied = result.state === 'denied';
+        failed.push(esc(goalName(g.mine)) + ' · ' + dayName(w.start) + (span ? '' : ' ' + tm(compassStart(w))));
+      } else if (!span && !w.oneOff) remember(w);
+    }
+    if (failed.length) {
+      var count = (ws.length - failed.length) + ' of ' + ws.length + ' added';
+      phoneProblem('calendar', denied ? 'denied' : 'unconfirmed',
+        '<p><strong>' + count + '</strong></p><p>Still unconfirmed</p><ul><li>' + failed.join('</li><li>') + '</li></ul>');
+    } else {
+      toast(ws.length > 1 ? 'Added ' + ws.length + ' to your calendar' : 'Added to your calendar');
+    }
+  } finally { phoneBusy = false; }
+}
+
 function icsText(value) {
   return String(value).replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/[,;]/g, '\\$&');
 }
@@ -1653,7 +1732,8 @@ function icsEvent(w, mins, lead) {
     lead ? 'BEGIN:VALARM\r\nTRIGGER:-PT' + lead + 'M\r\nACTION:DISPLAY\r\nDESCRIPTION:' + title + '\r\nEND:VALARM' : '', 'END:VEVENT'].filter(Boolean).join('\r\n');
 }
 function addToCalendar(ws, mins, lead) {
-  if (HOST) { ws.forEach(function (w) { host('cal', { title: goalName(w.goal.mine) + ' · ' + word(w.planet, w.goal.mine), start: w.kind === 'span' ? w.start : new Date(+new Date(w.at || w.start) - 5 * 60000), mins: w.kind === 'span' ? null : mins || w.goal.dur, allDay: w.kind === 'span', end: w.end, notes: (w.why || []).join('; ') + ' (Astrowaves)', lead: lead || 0 }); }); toast(ws.length > 1 ? 'Added ' + ws.length + ' to your calendar' : 'Added to your calendar'); return; }
+  if (HOST && HOST.addEvent) return phoneCalendar(ws, mins, lead);
+  if (HOST) { ws.forEach(function (w) { host('cal', { title: goalName(w.goal.mine) + ' · ' + word(w.planet, w.goal.mine), start: w.kind === 'span' ? w.start : new Date(+new Date(w.at || w.start) - 5 * 60000), mins: w.kind === 'span' ? null : mins || w.goal.dur, allDay: w.kind === 'span', end: w.end, notes: (w.why || []).join('; ') + ' (Astrowaves)', lead: lead || 0 }); }); toast('Sent to Scriptable to add to your calendar'); return; }
   if (isArtifact()) { toast('Calendar files download at compass.day/waves'); return; }
   // On the web the calendar is the only way a reminder can reach the person, so every timed event carries
   // its activity's alert. Android's Google Calendar imports these files (since its October 2025 update).
@@ -1813,8 +1893,8 @@ document.addEventListener('click', function (ev) {
       var refill = function () { var lg = S.goals.pop(); OB.text = lg.label; OB.times = lg.times; OB.per = lg.per; OB.show = showOf(lg); OB.pick = lg.want; OB.flavor = lg.flavor; };
       if (OB.step === 1) { if (S.goals.length && !OB.text) refill(); else OB.step = 0; }
       else if (OB.step === 2) { OB.step = 1; if (S.goals.length) refill(); }
-      else if (OB.step === 5) OB.step = COMPASS_WEB ? 3 : 2;
-      else if (OB.step === 3) OB.step = COMPASS_WEB ? 2 : 5;
+      else if (OB.step === 5) OB.step = COMPASS_WEB || (HOST && HOST.native) ? 3 : 2;
+      else if (OB.step === 3) OB.step = COMPASS_WEB || (HOST && HOST.native) ? 2 : 5;
       else OB.step = Math.max(0, OB.step - 1);
       save(); render(); break; }
     case 'ob-starter': OB.text = v; OB.pick = null; OB.keepOne = false; render(); break;
@@ -1852,11 +1932,12 @@ document.addEventListener('click', function (ev) {
     case 'wave': if (w) waveSheet(w); break;
     case 'calendar-options': if (COMPASS_WEB && w) calendarSheet(w); break;
     case 'remind': if (!w) break;
+      if (HOST && HOST.requestReminder) { phoneReminder(w); break; }
       if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id); remember(w); save();
-      if (HOST) { host('ping', { id: w.id, at: w.at || w.start, lead: w.goal.mine.lead || w.goal.lead, title: goalName(w.goal.mine), word: word(w.planet, w.goal.mine), reason: w.reason }); toast('You will get a nudge ' + leadText(w.goal.mine.lead || w.goal.lead) + ' before'); }
+      if (HOST) { host('ping', { id: w.id, at: w.at || w.start, lead: w.goal.mine.lead || w.goal.lead, title: goalName(w.goal.mine), word: word(w.planet, w.goal.mine), reason: w.reason }); toast('Sent to Scriptable to schedule a reminder'); }
       else addToCalendar([w], (document.getElementById('dur') || {}).value ? +document.getElementById('dur').value : w.goal.dur, w.goal.mine.lead || w.goal.lead);
       break;
-    case 'cal': if (w) { if (!quickSearch()) {
+    case 'cal': if (w) { if (!quickSearch() && !(HOST && HOST.addEvent)) {
         if (COMPASS_WEB && !S.onboarded && S.goals.length && S.loc) finishSetup();
         if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id);
         save();
@@ -1887,8 +1968,11 @@ document.addEventListener('click', function (ev) {
       var ch = selectedWeek();
       if (COMPASS_WEB && checkWeek(ch)) { weekActions(); break; }
       if (!ch.length) { toast('Choose at least one time.'); break; }
-      ch.forEach(function (x) { if (S.saved.indexOf(x.id) < 0) S.saved.push(x.id); });
-      save(); closeSheet(); addToCalendar(ch, null, null); break;
+      if (!(HOST && HOST.addEvent)) {
+        ch.forEach(function (x) { if (S.saved.indexOf(x.id) < 0) S.saved.push(x.id); });
+        save();
+      }
+      closeSheet(); addToCalendar(ch, null, null); break;
     }
     case 'logsheet': logSheet(); break;
     case 'lognow': { var gl = S.goals[+el.getAttribute('data-i')], mm2 = momentAt(new Date()), r2 = mm2.ranked.filter(function (x) { return x.want === gl.want; })[0]; logDone(gl.want, r2 && r2.score >= 2 ? 'caught' : 'other', null); var l2 = S.done[S.done.length - 1]; if (r2 && r2.score >= 2) { l2.planet = r2.planet; l2.word = word(r2.planet, gl); } save(); closeSheet(); toast(logLine(gl, l2.how)); render(); break; }
@@ -1912,7 +1996,7 @@ document.addEventListener('click', function (ev) {
       if (WEEK_GOAL !== 'all') WEEK_GOAL = want2;
       save(); closeSheet(); render(); break; }
     case 'goal-del': S.goals.splice(+el.getAttribute('data-i'), 1); WEEK_GOAL = 'all'; save(); closeSheet(); render(); break;
-    case 'ping': S.ping = v; save(); render(); break;
+    case 'ping': if (HOST && HOST.allowReminders) phoneMode(v); else { S.ping = v; save(); render(); } break;
     case 'remind-all': { var rw = reminderWaves(); if (!rw.length) toast(S.ping === 'saved' ? 'Ask for a reminder on a wave first' : 'No waves to remind you of this week'); else addToCalendar(rw, null, null); break; }
     case 'look': S.look = v; save(); render(); break;
     case 'birth': {

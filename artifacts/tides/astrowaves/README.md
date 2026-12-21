@@ -163,7 +163,9 @@ Still worth taking from Compass: the house layer of the activity table for natal
 
 ## The iPhone app (`native/`)
 
-A Capacitor shell around the same web app, for TestFlight and later the App Store. `host.js` gives the app a native host: notifications are scheduled on the phone from a fresh plan whenever the app opens or the state changes, with the same gentle, saved and every-wave rules as Scriptable. Busy times come from the calendar once the person allows access, chosen waves become calendar events with an alert at the activity's lead time, and the record exports through the share sheet. State stays in the web view's storage. App id `day.compass.astrowaves`.
+A Capacitor shell around the same web app, for TestFlight and later the App Store. `host.js` gives the app a native host: notifications are scheduled on the phone from a fresh plan whenever the app opens or the state changes, with gentle, saved and every-wave settings. New installs start with My plans only. Permission is requested when someone asks for a reminder or turns on an automatic mode. Existing choices stay in place. Busy times come from the calendar once the person allows access, chosen waves become calendar events with an alert at the activity's lead time, and the record exports through the share sheet. State stays in the web view's storage. App id `day.compass.astrowaves`.
+
+Before TestFlight, try the first reminder before finishing setup. Decline access, open Settings, grant it and retry. Check the offered minute and lead time on the lock screen. Reopen between the alert and the end of the wave, then verify the check-in still arrives and disappears after a response. Try a single event and a week with permission off and on. Calendar saves require a returned event ID. A reminder confirmation means iOS listed the request as pending. The app does not measure delivery. The simulated bridge in `tests/waves-phone.test.ts` covers denial, retries, unconfirmed requests and partially saved weeks.
 
 ```sh
 cd native

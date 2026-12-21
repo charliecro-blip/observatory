@@ -216,6 +216,30 @@ Use my chart
 The beta is free. In the free preview you can still use your chart, see the week ahead, set reminders and keep your full activity record.
 ```
 
+### iPhone calendar and reminders · astrowaves/native/host.js and astrowaves/web/app.html
+
+```text
+{activity} in {lead}
+{planet word} · {reason} · {time}. To start, {first step}.
+Did you make time for {activity}?
+Reminder scheduled for {day} at {time}
+The reminder time has passed
+Choose a later time or use this one without a reminder.
+Notifications are off
+To get reminders, allow notifications for Astrowaves in Settings, then come back and try again.
+Calendar access is off
+To add this event, give Astrowaves full calendar access in Settings, then come back and try again.
+Open Settings
+Check your calendar
+{count} of {total} added
+Still unconfirmed
+Check Calendar before trying again so you don’t add the same event twice.
+Check your reminder
+Astrowaves couldn’t confirm a reminder on this iPhone. You can try again or add the time to your calendar.
+Sent to Scriptable to schedule a reminder
+Sent to Scriptable to add to your calendar
+```
+
 ### Voluntary reporting · astrowaves/web/app.html and static/waves/stats.html
 
 ```text
