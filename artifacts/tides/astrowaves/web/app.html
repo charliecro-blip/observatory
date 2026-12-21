@@ -509,8 +509,13 @@ if (!HOST) {
   var refreshLog = function () {
     var fresh;
     try { fresh = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return; }
-    if (!fresh || fresh.v !== S.v || !Array.isArray(fresh.done) ||
-        JSON.stringify(fresh.done) === JSON.stringify(S.done)) return;
+    if (fresh && fresh.v !== S.v) return;
+    // Another tab can opt out while this tab is waiting to send a batch.
+    if ((!fresh || fresh.stats !== true || fresh.sid !== S.sid) && S.stats === true) {
+      S.stats = false; S.statHold = []; STATQ = []; clearTimeout(STAT_T);
+      if (TAB === 'you') render();
+    }
+    if (!fresh || !Array.isArray(fresh.done) || JSON.stringify(fresh.done) === JSON.stringify(S.done)) return;
     S.done = fresh.done;
     PLAN = null;
     if (!layer.innerHTML && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) render();
@@ -1300,7 +1305,7 @@ function you() {
   h += '<div class="card"><strong>Reminders</strong><div class="seg" style="margin-top:10px">' + [['gentle', 'Gentle'], ['saved', 'My plans only'], ['all', 'Every wave']].map(function (x) { return '<button class="' + (S.ping === x[0] ? 'on' : '') + '" data-act="ping" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><p class="small muted" style="margin:8px 0 0">' + ({ gentle: 'At most one unasked-for reminder a day, for the strongest wave, plus any you ask for.', saved: 'Only the waves you ask to be reminded of.', all: 'A reminder before every wave. For enthusiasts.' })[S.ping] + (HOST ? '' : ' On the web, reminders come through your calendar.') + '</p>' + (HOST ? '' : '<button class="btn soft wide" style="margin-top:10px" data-act="remind-all">Add this week\u2019s reminders to my calendar</button>') + '</div>';
   h += '<div class="card"><strong>Look</strong><div class="seg" style="margin-top:10px">' + [['sun', 'With the sun'], ['day', 'Always day'], ['night', 'Always night']].map(function (x) { return '<button class="' + (S.look === x[0] ? 'on' : '') + '" data-act="look" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><label class="between" style="margin-top:12px"><span>Show planet glyphs</span><input type="checkbox" id="glyphs"' + (S.glyphs ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:var(--accent)"></label></div>';
   h += '<details class="more"><summary>Your words for the planets</summary><p class="small muted" style="margin:4px 0 6px">The single words Astrowaves shows. Change any of them.</p>' + Object.keys(GL).map(function (pl) { return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="g" style="width:24px;color:var(--accent);font-size:18px;text-align:center">' + GL[pl] + V + '</span><span style="flex:1">' + pl + '</span><input type="text" data-word="' + pl + '" id="w-' + pl + '" value="' + esc(word(pl)) + '" style="width:130px;padding:7px 10px"></div>'; }).join('') + '</details>';
-  h += '<div class="card"><label class="between"><span><strong>Help Charlie improve Astrowaves</strong><br><span class="small muted">Anonymous counts of the screens you open and the waves you catch. Never what you type.</span></span><input type="checkbox" id="statson"' + (S.stats === true ? ' checked' : '') + ' style="width:22px;height:22px;flex:none"></label>' + (S.stats === true && S.sid ? '<p class="small muted" style="margin:8px 0 0">Your random number is <span class="num">' + esc(S.sid) + '</span>. To have its counts deleted, send it to Charlie.</p>' : '') + '</div>';
+  h += '<div class="card"><label class="between"><span><strong>Help Charlie improve Astrowaves</strong><br><span class="small muted">' + sharingCopy() + '</span></span><input type="checkbox" id="statson"' + (S.stats === true ? ' checked' : '') + ' style="width:22px;height:22px;flex:none"></label>' + (S.sid ? '<p class="small muted" style="margin:8px 0 0">To have Charlie delete past reports, send him this ID · <span class="num">' + esc(S.sid) + '</span></p>' : '') + '</div>';
   if (COMPASS_WEB) h += '<a class="compass-entry" href="./privacy.html" target="_blank" rel="noopener noreferrer">Astrowaves privacy</a>';
   h += plusCard();
   h += '<div class="card"><strong>Tell Charlie</strong><p class="small muted" style="margin:4px 0 8px">Something confusing, wrong, broken, or something you liked. It goes straight to him.</p><button class="btn soft" data-act="fb" data-kind="">Write a note</button></div>';
@@ -1685,13 +1690,20 @@ function stat(e, p) {
 function statsUrl() { return HOST && HOST.base ? HOST.base + '/api/waves/stats' : /compass\.day$|localhost|127\.0\.0\.1/.test(location.hostname) ? '/api/waves/stats' : 'https://compass.day/api/waves/stats'; }
 function flushStats() {
   if (S.stats !== true || !STATQ.length) return;
+  if (!HOST) {
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!saved || saved.stats !== true || saved.sid !== S.sid) { STATQ = []; return; }
+    } catch (e) { STATQ = []; return; }
+  }
   var batch = STATQ.splice(0, 50);
+  if (STATQ.length) STAT_T = setTimeout(flushStats, 0);
   try { fetch(statsUrl(), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: S.sid, events: batch.map(function (x) { x.p.surface = HOST ? 'phone' : 'web'; return x; }) }) }).catch(function () {}); } catch (e) {}
 }
 function setStats(on) {
   S.stats = on;
   if (on) { if (!S.sid) S.sid = 'aw_' + Array.from(crypto.getRandomValues(new Uint8Array(12)), function (b) { return (b % 36).toString(36); }).join(''); STATQ = (S.statHold || []).concat(STATQ); S.statHold = []; stat('open'); }
-  else { STATQ = []; S.statHold = []; }
+  else { clearTimeout(STAT_T); STATQ = []; S.statHold = []; }
   save(); render();
 }
 // ---------- the first week: one idea at a time ----------
@@ -1734,19 +1746,20 @@ function tuneCard() {
   return '<div class="card"><strong>Two more choices, whenever you like</strong><p class="small" style="margin:6px 0 10px">You can set a goal for ' + esc(goalName(gl).toLowerCase()) + ' and choose whether to see only the best wave each day or every good one. Until then it shows only the best, with no goal set.</p>' +
     '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="tune" data-v="set">Set these</button><button class="btn soft" data-act="tune" data-v="later">Not now</button></div></div>';
 }
+function sharingCopy() {
+  return 'Share setup steps, screen use, activity categories, reminder requests and check-ins, including the answer about whether you’d have done it anyway. A random ID links reports from this device. Your wording, calendar events, location and birth details stay out of the reports.';
+}
 function statsAsk() {
   if (S.stats === true || S.stats === false || !S.onboarded || Date.now() - (S.onboardedAt || 0) < 20 * 3600e3) return '';
-  return '<div class="card"><strong>Help Charlie improve Astrowaves?</strong><p class="small" style="margin:6px 0 10px">With this on, the app sends Charlie counts of which screens you open and which waves you catch or skip, under a random number instead of your name. It never sends what you typed, your calendar, your location or your birth details. You can turn it off under You.</p>' +
+  return '<div class="card"><strong>Help Charlie improve Astrowaves?</strong><p class="small" style="margin:6px 0 10px">' + sharingCopy() + ' You can turn sharing off under You.</p>' +
     '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="stats" data-v="1">Turn it on</button><button class="btn soft" data-act="stats" data-v="0">No thanks</button></div></div>';
 }
 function statClick(a, el, id, v) {
   if (el.hasAttribute('data-tab') && !a) return stat('tab', { view: el.getAttribute('data-tab') });
   var w = id ? findWave(id) || seenWave(id) : null, want = w && w.goal ? w.goal.want : undefined;
   if (a === 'remind') stat('remind', { want: want, tier: w && w.tier });
-  else if (a === 'log' || a === 'lognow') stat('log', { want: want, how: el.getAttribute('data-how') });
   else if (a === 'find-go') stat('find', { want: FIND.want });
   else if (a === 'explain' || a === 'explain-meet') stat('explain');
-  else if (a === 'goal-save' && GS) stat('goal', { want: GS.gl.want, op: GS.i == null || GS.i < 0 ? 'add' : 'edit' });
   else if (a === 'goal-del' && GS) stat('goal', { want: GS.gl.want, op: 'remove' });
   else if (a === 'ob-cal') stat('calendar', { state: v === 'yes' ? 'on' : 'off' });
   else if (a === 'cal-on') stat('calendar', { state: 'on' });
@@ -1759,6 +1772,9 @@ function logDone(want, how, w) {
   var gl = S.goals.filter(function (x) { return x.want === want; })[0] || {};
   S.done.push({ want: want, label: gl.label, at: (w && how === 'caught' ? new Date(w.at || w.start) : new Date()).toISOString(), how: how, wave: w ? w.id : null, planet: w ? w.planet : null, word: w ? word(w.planet, gl) : null });
   save();
+  // Now and Almanac can infer a planet from the current hour. Only an
+  // explicit check-in can say that someone followed a particular pick.
+  stat('log', { want: want, how: w ? how : 'manual' });
 }
 document.addEventListener('click', function (ev) {
   var el = ev.target.closest('[data-act],[data-tab]'); if (!el) return;
@@ -1845,7 +1861,7 @@ document.addEventListener('click', function (ev) {
       } addToCalendar([w], +(document.getElementById('dur') || {}).value || w.goal.dur, 0); } break;
     case 'share': if (w) shareSheet(w); break;
     case 'log': if (w) { var how = el.getAttribute('data-how'); logDone(w.goal.want, how, w); if (how === 'caught') S.askAnyway = w.id; save(); toast(logLine(w.goal.mine, how)); render(); } break;
-    case 'anyway': { var ad = S.done.filter(function (d) { return d.wave === S.askAnyway; })[0]; if (ad) { ad.anyway = v; stat('anyway', { want: ad.want, how: v }); } S.askAnyway = null; save(); render(); toast('Thank you, that helps Charlie a lot.'); break; }
+    case 'anyway': { var ad = S.askAnyway && S.done.filter(function (d) { return d.wave === S.askAnyway; })[0]; if (ad) { ad.anyway = v; stat('anyway', { want: ad.want, how: v }); } S.askAnyway = null; save(); render(); if (ad) toast('Answer saved on this device'); break; }
     case 'now-off': NOW_OFF = +v; render(); break;
     case 'suit': { if (NOW_OFF === 0 && S.goals.some(function (x) { return x.want === v; })) { logDone(v, 'other', null); var mm = momentAt(new Date()), r = mm.ranked.filter(function (x) { return x.want === v; })[0]; var last = S.done[S.done.length - 1]; if (r && r.score >= 2) { last.how = 'caught'; last.planet = r.planet; last.word = word(r.planet); } save(); toast('Recorded in your almanac'); render(); }
       else { var pg = (plan() || { goals: [] }).goals.filter(function (x) { return x.want === v; })[0]; if (pg) { var nx = pg.windows.filter(function (x2) { return +new Date(x2.end) > Date.now(); })[0]; if (nx) waveSheet(nx); } else toast('Add it under You to get waves for it'); } break; }
@@ -1890,6 +1906,7 @@ document.addEventListener('click', function (ev) {
       if (alreadyTracking(el, want2, gi === '' ? -1 : +gi)) return;
       var obj = { want: want2, flavor: GS && GS.gl.want === want2 ? GS.gl.flavor || null : null, label: label || P.GOALS[want2].name, times: readOften('g-often').times, per: readOften('g-often').per, show: GS ? showOf(GS.gl) : 'best' };
       if (gi === '') S.goals.push(obj); else S.goals[+gi] = Object.assign(S.goals[+gi], obj);
+      stat('goal', { want: want2, op: gi === '' ? 'add' : 'edit' });
       if (WEEK_GOAL !== 'all') WEEK_GOAL = want2;
       save(); closeSheet(); render(); break; }
     case 'goal-del': S.goals.splice(+el.getAttribute('data-i'), 1); WEEK_GOAL = 'all'; save(); closeSheet(); render(); break;

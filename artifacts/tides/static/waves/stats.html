@@ -5,14 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Astrowaves stats</title>
+<link rel="stylesheet" href="../fonts/astrowaves/faces.css">
 <style>
 :root { --bg: #F3EEE4; --surface: #FFFFFF; --ink: #10233A; --muted: #5B6B7C; --accent: #1E6E8C; --warm: #D9663F; --line: rgba(16,35,58,.12); color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root { --bg: #0E1B33; --surface: #16264A; --ink: #EFE9DC; --muted: #9AA7C0; --accent: #5FE0CC; --warm: #F08A5D; --line: rgba(239,233,220,.14); color-scheme: dark; } }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.5 Newsreader, Georgia, serif; font-optical-sizing: auto; overflow-wrap: anywhere; }
 main { max-width: 760px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-left, 0px)) 48px; display: flex; flex-direction: column; gap: 14px; }
-h1 { font-size: 26px; margin: 0; text-wrap: balance; }
-h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+h1, h2, .big b { font-family: Gloock, Georgia, serif; font-weight: 400; line-height: 1.25; margin: 0; text-wrap: balance; }
+h1 { font-size: 34px; }
+h2 { font-size: 22px; margin-bottom: 8px; }
+p { text-wrap: pretty; }
+.card p { margin: 8px 0 0; }
+.card p, .tag { font-size: 16px; }
+.card dl { margin: 12px 0; }
+.card dl div { display: flex; gap: 12px; justify-content: space-between; border-top: 1px solid var(--line); padding: 6px 0; }
+.card dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#out { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media (prefers-color-scheme: light) { :root { --muted: #4D6073; } }
 .card { background: var(--surface); border-radius: 16px; padding: 14px 16px; }
 .muted { color: var(--muted); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -26,19 +37,20 @@ input, select, button { font: inherit; padding: 8px 10px; border-radius: 10px; b
 button { background: var(--accent); color: var(--bg); border: 0; font-weight: 600; cursor: pointer; }
 .note { border-top: 1px solid var(--line); padding: 10px 0; }
 .note:first-of-type { border-top: 0; }
-.tag { font-size: 13px; color: var(--muted); }
+.tag { color: var(--muted); }
 </style>
 </head>
 <body>
 <main>
 <h1>Astrowaves stats</h1>
-<p class="muted" style="margin:0">Counts from testers who turned on "Help Charlie improve Astrowaves," and the notes testers sent with Tell Charlie.</p>
-<div class="card row">
+<p class="muted" style="margin:0">Usage counts come from people who turned on sharing. Each browser or phone counts as a separate install, and a tester can use both.</p>
+<form class="card row" id="filters">
   <label for="tok" class="muted">Admin token</label>
   <input id="tok" type="password" autocomplete="off" style="flex:1;min-width:12em">
   <select id="days" aria-label="Period"><option value="1">Last day</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
-  <button id="go">Show</button>
-</div>
+  <button type="submit" id="go">Show</button>
+</form>
+<div id="status" role="status"></div>
 <div id="out"></div>
 </main>
 <script>
@@ -47,43 +59,64 @@ button { background: var(--accent); color: var(--bg); border: 0; font-weight: 60
   try { tok.value = localStorage.getItem('aw-admin') || ''; } catch (e) {}
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function bars(title, rows, label, val, names) {
-    if (!rows || !rows.length) return '<div class="card"><h2>' + title + '</h2><p class="muted" style="margin:0">Nothing yet.</p></div>';
+    if (!rows || !rows.length) return '<div class="card"><h2>' + title + '</h2><p class="muted" style="margin:0">No reports in this period.</p></div>';
     var max = Math.max.apply(null, rows.map(function (r) { return r[val]; }));
     return '<div class="card"><h2>' + title + '</h2>' + rows.map(function (r) {
       var k = r[label] == null ? 'unknown' : r[label];
       return '<div class="bar"><span>' + esc((names && names[k]) || k) + '</span><span><i style="width:' + Math.max(1, 100 * r[val] / max) + '%"></i></span><span>' + r[val] + '</span></div>';
     }).join('') + '</div>';
   }
-  var HOW = { caught: 'Caught the wave', other: 'Did it another time', skip: 'Not today' };
-  var STEP = { s0: 'Opened setup', s1: 'Named an activity', s2: 'Picked a place', s3: 'Saw their first wave', s4: 'Calendar question', s5: 'Birthday question', nobirth: 'Skipped the birthday', done: 'Finished setup' };
+  var HOW = { caught: 'At the suggested time', other: 'At another time', manual: 'Logged separately', skip: 'Skipped', unknown: 'Unclassified' };
+  function firstWeeks(f) {
+    if (!f) return '';
+    var panel = '<section class="card"><h2>The first two weeks</h2>';
+    if (f.complete) {
+      panel += '<p>These installs finished their first 14 days of reporting during the selected period.</p><dl>' +
+        [['Logged an activity in week one', f.first], ['Logged an activity in week two', f.second],
+         ['Logged in both weeks', f.both], ['Same activity category in both weeks', f.same]].map(function (row) {
+          return '<div><dt>' + row[0] + '</dt><dd>' + esc(row[1]) + ' of ' + esc(f.complete) + '</dd></div>';
+        }).join('') + '</dl>';
+    } else panel += '<p>No install finished its first 14 days of reporting in this period.</p>';
+    return panel + '<p><strong>Still in their first two weeks · ' + esc(f.inProgress) + '</strong></p>' +
+      '<p class="muted">The first report after someone opts in starts the clock. We count two seven-day periods and leave out setup steps and skips. Someone may do an activity without recording it.</p></section>';
+  }
+  var STEP = { s0: 'Opened setup', s1: 'Activity question', s2: 'Place question', s3: 'First results screen', s4: 'Calendar question', s5: 'Birthday question', nobirth: 'Skipped the birthday', done: 'Finished setup' };
   function get(path) {
     return fetch('/api/' + path, { headers: { 'x-admin-token': tok.value } }).then(function (r) { if (r.status === 404) throw new Error('nf'); if (!r.ok) throw new Error(r.status); return r.json(); });
   }
+  var status = document.getElementById('status'), request = 0;
   function show() {
+    var current = ++request;
     try { localStorage.setItem('aw-admin', tok.value); } catch (e) {}
     var days = document.getElementById('days').value;
-    out.innerHTML = '<p class="muted">Loading…</p>';
-    Promise.all([get('waves/stats/summary?days=' + days), get('feedback?limit=100').catch(function () { return { entries: [] }; })]).then(function (r) {
-      var s = r[0], fb = (r[1].entries || []).filter(function (e) { return /^astrowaves/.test(e.surface || ''); });
+    status.textContent = 'Loading…'; out.innerHTML = '';
+    Promise.all([get('waves/stats/summary?days=' + days), get('feedback?limit=100').catch(function () { return null; })]).then(function (r) {
+      if (current !== request) return;
+      var s = r[0], fb = ((r[1] && r[1].entries) || []).filter(function (e) { return /^astrowaves/.test(e.surface || ''); });
       // Lead with behavior, not app use: the Headspace finding was that more opens did not mean more meditation.
-      var caught = 0; (s.logs || []).forEach(function (e) { if (e.how === 'caught' || e.how === 'other') caught += e.n; });
-      var h = '<div class="big"><div><b>' + caught + '</b><span class="muted">times someone did the thing they named</span></div><div><b>' + (s.active.period || 0) + '</b><span class="muted">people in this period</span></div><div><b>' + (s.active.today || 0) + '</b><span class="muted">people in the last day</span></div></div>';
-      h += bars('How waves went', s.logs, 'how', 'n', HOW);
-      h += bars('Would they have done it anyway?', s.anyway || [], 'how', 'n', { yes: 'Yes, anyway', no: 'No, the wave got them there', unsure: 'Not sure' });
-      h += bars('People each day', s.daily, 'day', 'installs');
-      h += bars('Screens opened', s.views, 'view', 'n');
-      h += bars('How far people got in setup', s.setup, 'step', 'installs', STEP);
-      h += bars('Kinds of activity added', s.wants, 'want', 'installs');
-      h += bars('Everything counted', s.byEvent, 'event', 'n');
-      h += '<div class="card"><h2>Tell Charlie notes</h2>' + (fb.length ? fb.map(function (e) {
+      var caught = 0; (s.logs || []).forEach(function (e) { if (['caught', 'other', 'manual'].includes(e.how)) caught += e.n; });
+      var h = '<div class="big"><div><b>' + caught + '</b><span class="muted">activities logged</span></div><div><b>' + (s.active.period || 0) + '</b><span class="muted">installs reporting this period</span></div><div><b>' + (s.active.today || 0) + '</b><span class="muted">installs reporting in 24 hours</span></div></div>';
+      h += firstWeeks(s.fortnight);
+      h += bars('Activity check-ins', s.logs, 'how', 'n', HOW);
+      h += Array.isArray(s.anyway)
+        ? bars('Would it have happened without Astrowaves?', s.anyway, 'how', 'n', { yes: 'Yes, anyway', no: 'Probably not', unsure: 'Not sure' })
+        : '<div class="card"><h2>Would it have happened without Astrowaves?</h2><p>The server didn’t return the answer breakdown. Check the event totals below.</p></div>';
+      h += bars('Installs by day in Chicago', s.daily, 'day', 'installs');
+      h += bars('Tab selections', s.views, 'view', 'n');
+      h += bars('Installs that reached each setup step', s.setup, 'step', 'installs', STEP);
+      h += bars('Installs that added each activity', s.wants, 'want', 'installs');
+      h += bars('Event totals', s.byEvent, 'event', 'n', { remind: 'Reminder requests', calendar: 'Calendar choices', anyway: 'Follow-up answers', open: 'App openings' });
+      h += '<div class="card"><h2>Tell Charlie notes</h2><p class="muted">Astrowaves notes from the latest 100 feedback entries, across all dates and sharing settings.</p>' + (fb.length ? fb.map(function (e) {
         return '<div class="note"><div class="tag">' + (e.from ? '<strong>' + esc(e.from) + '</strong> · ' : e.install ? 'unnamed ' + esc(String(e.install).slice(-4)) + ' · ' : '') + esc(new Date(e.at).toLocaleString()) + ' · ' + esc(e.kind) + ' · ' + esc(e.view || '') + (e.surface ? ' · ' + esc(e.surface) : '') + '</div><div>' + esc(e.note || '(no words)') + '</div></div>';
-      }).join('') : '<p class="muted" style="margin:0">No notes yet.</p>') + '</div>';
+      }).join('') : '<p class="muted">' + (r[1] ? 'No Astrowaves notes in these entries.' : 'Couldn’t load the notes. Choose Show to try again.') + '</p>') + '</div>';
+      status.textContent = days === '1' ? 'Last 24 hours' : 'Last ' + days + ' days';
       out.innerHTML = h;
     }).catch(function (e) {
-      out.innerHTML = '<div class="card">' + (e.message === 'nf' ? 'The server didn’t accept that token, or ADMIN_TOKEN isn’t set on Railway yet.' : 'Couldn’t load the numbers just now (' + esc(e.message) + ').') + '</div>';
+      if (current !== request) return;
+      status.textContent = e.message === 'nf' ? 'Check your admin token and try again.' : 'Couldn’t load usage counts. Choose Show to try again.';
     });
   }
-  document.getElementById('go').addEventListener('click', show);
+  document.getElementById('filters').addEventListener('submit', function (e) { e.preventDefault(); show(); });
   if (tok.value) show();
 })();
 </script>

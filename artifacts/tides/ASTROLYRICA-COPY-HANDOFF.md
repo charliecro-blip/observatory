@@ -193,6 +193,31 @@ Restore picks
 Logged in Compass · {count}
 ```
 
+### Voluntary reporting · astrowaves/web/app.html and static/waves/stats.html
+
+```text
+Help Charlie improve Astrowaves
+Share setup steps, screen use, activity categories, reminder requests and check-ins, including the answer about whether you’d have done it anyway. A random ID links reports from this device. Your wording, calendar events, location and birth details stay out of the reports.
+You can turn sharing off under You.
+To have Charlie delete past reports, send him this ID · {ID}
+Answer saved on this device
+The first two weeks
+Logged an activity in week one
+Logged an activity in week two
+Logged in both weeks
+Same activity category in both weeks
+Still in their first two weeks · {count}
+At the suggested time
+At another time
+Logged separately
+Skipped
+Unclassified
+Would it have happened without Astrowaves?
+Yes, anyway
+Probably not
+Not sure
+```
+
 ### Review · src/components/DaySchedule.tsx and src/pages/CompassHome.tsx
 
 ```text

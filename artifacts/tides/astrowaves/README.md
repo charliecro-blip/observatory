@@ -220,6 +220,8 @@ During the beta, Plus is open to everyone. "Preview the free version" under You 
 
 ## Beta
 
+- **Reporting.** View `/waves/stats.html` as admin. The summary uses voluntary reports. Different browsers and the phone are separate installs. A “log” comes from a check-in or a manual entry in Now or Almanac. Taps that fail, skips, and manual logs that an older build left unclassified do not count as completed activities. Compass task completions and local Compass logs send no Astrowaves stats.
+- **First two weeks.** The first non-setup report starts the clock. The selected period determines which installs just finished 336 hours of reporting. We look for an activity in each half and count each install once, even if it sent many logs. “Same category” means a catalog match, so two different writing projects can match. The separate pending count includes all younger installs. This measures reporting, not whether a particular tester acted, updated the app, used a reminder, or needed help.
 - `compass.day/waves/beta.html` is the guide for testers: the two ways in, the two-week ask, and what stays on the device.
 - The web app installs to the Home Screen (`manifest.json`, icons from `web/icon.svg`; regenerate the PNGs with `node web/mkicons.js` from a folder that has Playwright).
 - **Tell Charlie** (under You, and "This doesn't fit" on any wave) posts to Compass's existing `/api/feedback` with kind, note, screen, viewport, build and the wave's id. Read them with `GET /api/feedback` as admin, filtering on `surface` starting `astrowaves`.
