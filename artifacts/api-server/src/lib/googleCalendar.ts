@@ -89,8 +89,13 @@ async function readEvents(source: Source, options: Options) {
   const reference = !source.primary && mode === "reference";
   const path = "calendars/" + encodeURIComponent(source.id) + "/events";
   const info = availabilityOnly ? "" : ",summary,colorId,htmlLink,location,organizer(email,self)";
+  // Google excludes events whose end is exactly timeMin and ignores
+  // milliseconds. Include the first instant for display, then trim any
+  // appointment that finished at the boundary. Busy reads need no padding.
+  const from = Date.parse(start);
+  const timeMin = availabilityOnly ? start : new Date(from - 1000).toISOString();
   const params: Record<string, string> = {
-    timeMin: start, timeMax: end, singleEvents: "true", orderBy: "startTime", maxResults: "500",
+    timeMin, timeMax: end, singleEvents: "true", orderBy: "startTime", maxResults: "500",
     fields: "nextPageToken,timeZone,items(id,iCalUID,status,start,end,transparency,attendees(self,responseStatus)" + info + ")",
   };
   const entries = [];
@@ -103,13 +108,25 @@ async function readEvents(source: Source, options: Options) {
       if (item.status === "cancelled" || item.attendees?.some(a => a.self && a.responseStatus === "declined")) continue;
       const start = item.start?.dateTime ?? item.start?.date;
       const end = item.end?.dateTime ?? item.end?.date;
-      if (!item.id || !start || !end || !Number.isFinite(Date.parse(start)) || !Number.isFinite(Date.parse(end))) {
+      if (!item.id || !start || !end || !!item.start?.dateTime !== !!item.end?.dateTime) {
         throw new CalendarReadError("fetch_failed");
       }
+      const startMs = Date.parse(start), endMs = Date.parse(end);
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
+        throw new CalendarReadError("fetch_failed");
+      }
+      const allDay = !item.start?.dateTime;
+      const instant = startMs === endMs;
+      // A floating reminder belongs to its written date, even when the
+      // source calendar is in another zone. The viewer groups it by date.
+      if (!availabilityOnly && (!allDay || (!instant && page.timeZone))) {
+        const finish = allDay ? toInstant(end, true, page.timeZone) : endMs;
+        if (instant ? finish < from : finish <= from) continue;
+      }
       const event = {
-        id: prefix + item.id, start, end, allDay: !item.start?.dateTime,
+        id: prefix + item.id, start, end, allDay,
         title: item.summary?.trim() || "Untitled event", reference,
-        busy: !reference && item.transparency !== "transparent",
+        busy: !instant && !reference && item.transparency !== "transparent",
         color: item.colorId ? COLORS[item.colorId] : null,
         htmlLink: item.htmlLink, location: item.location,
         organizer: item.organizer?.self ? "self" : item.organizer?.email,
@@ -117,7 +134,7 @@ async function readEvents(source: Source, options: Options) {
       };
       // Copies of an invitation may exist in several calendars. The primary
       // copy wins, including its free/busy choice. Preserve recurring dates.
-      const key = JSON.stringify([item.iCalUID || event.id, Date.parse(start), Date.parse(end), event.allDay]);
+      const key = JSON.stringify([item.iCalUID || event.id, startMs, endMs, event.allDay]);
       entries.push({ key, event, zone: page.timeZone });
     }
     params.pageToken = page.nextPageToken ?? "";

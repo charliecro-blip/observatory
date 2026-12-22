@@ -25,6 +25,9 @@ function CalendarItem({ item, day, open }: { item: Commitment; day: CompassDayDa
   const finished = tasks.length ? tasks.every(t => t.done === "true")
     : habitId ? habit && habit.doneToday : !!plan?.completedAt;
   const active = !item.allDay && item.start <= day.now && item.end > day.now;
+  const instant = item.start === item.end;
+  const googleNote = event?.reference ? " · For reference" : instant ? " · No time reserved"
+    : event?.busy === false ? " · Marked free" : "";
   const before = item.start < day.schedule.bounds.start;
   const after = item.end > day.schedule.bounds.end;
   // Only the task list tells us whether a calendar entry owns a task.
@@ -35,9 +38,9 @@ function CalendarItem({ item, day, open }: { item: Commitment; day: CompassDayDa
   return (
     <li className="cd-entry" id={item.key} data-current={active} data-editable={editable}>
       <div className="cd-hour">
-        {item.allDay ? "All day" :
+        {item.allDay ? (instant ? "Date only" : "All day") :
           <><time dateTime={new Date(item.start).toISOString()}>{before ? "Yesterday" : fmt(new Date(item.start))}</time>
-            {item.end !== item.start && <small>{after ? "Tomorrow" : fmt(new Date(item.end))}</small>}
+            {!instant && <small>{after ? "Tomorrow" : fmt(new Date(item.end))}</small>}
             {active && <span className="cd-current">Now</span>}</>}
         {editable &&
           <button type="button" className="cd-icon cd-edit" onClick={() => open({ kind: "edit", item })}
@@ -74,7 +77,7 @@ function CalendarItem({ item, day, open }: { item: Commitment; day: CompassDayDa
                 ? <a className="cd-title" href={event.htmlLink} target="_blank" rel="noopener noreferrer">
                     {item.title} <FiArrowUpRight aria-label="Open in Google Calendar" /></a>
                 : <span className="cd-title">{item.title}</span>}
-              <small>{event ? (event.calendarName || "Google Calendar") + (event.reference ? " · For reference" : event.busy === false ? " · Marked free" : "")
+              <small>{event ? (event.calendarName || "Google Calendar") + googleNote
                 : plan?.adHoc ? "Logged in Compass" : plan && !!day.waves.links[plan.id] ? "Saved from Astrowaves" : "Compass"}
                 {event?.location && " · " + event.location}
               </small>
@@ -331,7 +334,7 @@ export default function DayAgenda({ day, onCalendar, open, compare, onCompare }:
         </div>
       )}
       {schedule.allDay.length > 0 && (
-        <ol aria-label="All day">{schedule.allDay.map(item => <CalendarItem key={item.key} item={item} day={day} open={open} />)}</ol>
+        <ol aria-label="Events without a start time">{schedule.allDay.map(item => <CalendarItem key={item.key} item={item} day={day} open={open} />)}</ol>
       )}
       {earlier.length > 0 && (
         <details className="cd-earlier">
