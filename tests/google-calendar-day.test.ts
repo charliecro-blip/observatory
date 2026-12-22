@@ -38,7 +38,7 @@ describe("the calendars on Today", () => {
     expect(calls).toHaveLength(2);
     expect(calls.every(url => url.pathname.endsWith("/primary/events"))).toBe(true);
     expect(calls[1].searchParams.get("pageToken")).toBe("next");
-    expect(calls[1].searchParams.get("timeMin")).toBe(options.start);
+    expect(Date.parse(calls[1].searchParams.get("timeMin")!)).toBe(Date.parse(options.start) - 1000);
     expect(result.entries.map(e => e.event.title)).toEqual(["Closed", "Book club"]);
     expect(busyTimes(result)).toEqual([{ startMs: +new Date(options.start), endMs: +new Date("2026-03-09T05:00:00Z") }]);
     expect(daySchedule("2026-03-08", [], [], result.entries.map(e => e.event)).allDay).toHaveLength(1);
@@ -69,6 +69,74 @@ describe("the calendars on Today", () => {
     const week = weekAvailability("2026-03-09", [], events);
     expect(JSON.stringify(week)).not.toContain("club");
     expect(JSON.stringify(week)).toContain(String(Date.parse(event.start.dateTime)));
+  });
+
+  it.each(["reference", "busy"] as const)("keeps a date and nine times without a duration in %s mode, without reserving time", async mode => {
+    const date = "2026-03-09";
+    const reminders = Array.from({ length: 9 }, (_, i) => {
+      const dateTime = new Date(date + "T0" + i + ":00").toISOString();
+      return { id: "time-" + i, start: { dateTime }, end: { dateTime } };
+    });
+    provider(u => u.pathname.endsWith("/calendarList") ? { items: [selected] }
+      : u.pathname.endsWith("/primary/events") ? { items: [event] }
+      : { items: [{ id: "anniversary", start: { date }, end: { date } }, ...reminders] });
+    const result = await readGoogleCalendars({ ...options, mode });
+    const events = result.entries.map(e => e.event);
+    const dates = ["2026-03-08", date, "2026-03-10"];
+    const schedule = daySchedule(date, [], [], events);
+    expect(schedule.invalid).toBe(false);
+    expect(schedule.allDay).toHaveLength(1);
+    expect(schedule.timed).toHaveLength(10);
+    expect(schedule.timed[0].start).toEqual(schedule.bounds.start);
+    expect([...calendarGoogleDays(dates, events).values()].map(rows => rows.length)).toEqual([0, 11, 0]);
+    expect(events.filter(e => e.busy)).toEqual([expect.objectContaining({ id: "one" })]);
+    expect(schedule.busy).toHaveLength(1);
+    expect(busyTimes(result)).toEqual([{ startMs: Date.parse(event.start.dateTime), endMs: Date.parse(event.end.dateTime) }]);
+    expect(weekAvailability(date, [], events)?.busy).toEqual([{ start: Date.parse(event.start.dateTime), end: Date.parse(event.end.dateTime) }]);
+  });
+
+  it("includes a reminder right at the lower boundary without carrying over an appointment ending then", async () => {
+    const boundary = { dateTime: options.start };
+    const items = [
+      { id: "yesterday", start: { dateTime: "2026-03-08T05:00:00Z" }, end: boundary },
+      { id: "midnight", start: boundary, end: boundary },
+    ];
+    // Google applies an exclusive lower bound to END times, to the second.
+    provider(u => {
+      const min = Math.floor(Date.parse(u.searchParams.get("timeMin")!) / 1000);
+      return { items: items.filter(item => Date.parse(item.end.dateTime) / 1000 > min) };
+    });
+    const result = await readGoogleCalendars(options);
+    expect(result.entries.map(e => e.event.id)).toEqual(["midnight"]);
+    expect(busyTimes(result)).toEqual([]);
+    const availability = await readGoogleCalendars({ ...options, availabilityOnly: true });
+    expect(calls[1].searchParams.get("timeMin")).toBe(options.start);
+    expect(busyTimes(availability)).toEqual([]);
+  });
+
+  it("accepts equivalent offsets from a cached response and still rejects reversed or unreadable events", () => {
+    const date = "2026-03-09";
+    const point = { id: "p", title: "Reminder", start: "2026-03-09T09:00:00-05:00", end: "2026-03-09T14:00:00Z", allDay: false, busy: true, color: null };
+    const schedule = daySchedule(date, [], [], [point]);
+    expect(schedule.invalid).toBe(false);
+    expect(schedule.timed).toHaveLength(1);
+    expect(schedule.busy).toEqual([]);
+    for (const end of ["2026-03-09T13:59:00Z", "unreadable"]) {
+      const events = [{ ...point, end }];
+      expect(daySchedule(date, [], [], events).invalid).toBe(true);
+      expect(calendarGoogleDays([date], events).get(date)).toEqual([]);
+      expect(weekAvailability(date, [], events)).toBeNull();
+    }
+  });
+
+  it("preserves a floating date from another zone and rejects a reversed interval from the provider", async () => {
+    const date = { date: "2026-03-08" };
+    provider(() => ({ timeZone: "Asia/Kolkata", items: [{ id: "date", start: date, end: date }] }));
+    const result = await readGoogleCalendars(options);
+    expect(result.entries[0].event).toMatchObject({ allDay: true, busy: false });
+    expect(daySchedule(date.date, [], [], result.entries.map(e => e.event)).allDay).toHaveLength(1);
+    provider(() => ({ items: [{ ...event, start: event.end, end: event.start }] }));
+    await expect(readGoogleCalendars(options)).rejects.toMatchObject({ reason: "fetch_failed" });
   });
 
   it("does not need the secondary calendar list to calculate availability in reference mode", async () => {

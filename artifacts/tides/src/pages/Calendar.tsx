@@ -1,5 +1,5 @@
 import Action from "@/components/Action";
-import { calendarGoogleDays, eventGridMinutes } from "@/lib/compassDay";
+import { calendarGoogleDays, eventGridMinutes, googleIsInstant } from "@/lib/compassDay";
 import { useCalendarConnection } from "@/hooks/useCalendarConnection";
 import { previewHours } from "@/lib/calendarPreview";
 export type CalendarOpening = { id: string; start: string; end: string; label: string };
@@ -532,7 +532,7 @@ function TimeGrid({ dates, dataMap, windowsMap, eventsMap, vocSpans, gcalMap, ca
   // The astro strip's 32px leaves the header with the strip, or the gutter
   // corner floats above misaligned rows.
   const extraRows = (date: string) => (gcalMap.get(date) ?? []).filter(ev => {
-    if (ev.allDay) return true;
+    if (ev.allDay || googleIsInstant(ev)) return true;
     const minutes = eventGridMinutes(ev, date);
     return minutes.end <= HOUR_START * 60 || minutes.start >= HOUR_END * 60;
   });
@@ -663,7 +663,7 @@ function TimeGrid({ dates, dataMap, windowsMap, eventsMap, vocSpans, gcalMap, ca
                   {extraRows(dateStr).map(ev => (
                     <div key={ev.id} title={ev.title + " · " + (ev.calendarName || "Google Calendar")}
                       style={{ height: 24, lineHeight: "24px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>
-                      {ev.allDay ? "All day" : fmtTime(new Date(ev.start))} · {ev.title}
+                      {ev.allDay ? (googleIsInstant(ev) ? "Date only" : "All day") : fmtTime(new Date(ev.start))} · {ev.title}
                     </div>
                   ))}
                 </div>}
@@ -854,7 +854,7 @@ function TimeGrid({ dates, dataMap, windowsMap, eventsMap, vocSpans, gcalMap, ca
                   })}
 
                   {/* GCal events */}
-                  {(gcalMap.get(dateStr) ?? []).filter(ev => !ev.allDay).map(ev => {
+                  {(gcalMap.get(dateStr) ?? []).filter(ev => !ev.allDay && !googleIsInstant(ev)).map(ev => {
                     const minutes = eventGridMinutes(ev, dateStr);
                     const start = Math.max(HOUR_START * 60, minutes.start);
                     const end = Math.min(HOUR_END * 60, minutes.end);
@@ -950,6 +950,7 @@ function MonthCell({ dateStr, dayData, isToday, isSelected, isPast, showSignName
   // (phase, sign, ruler, VOC, aspects, element tint) all fold away.
   const { level: cellLevel } = useAstroDetail();
   const cellQuiet = cellLevel === "minimal";
+  const hiddenCount = Math.max(0, gcalEvents.length - 2) + Math.max(0, wins.length - 3);
   const dayNum = parseInt(dateStr.split("-")[2]);
   const elem = dayData?.element ?? "";
   const phase = cellQuiet ? "" : (dayData?.moonPhase ?? "");
@@ -1071,7 +1072,7 @@ function MonthCell({ dateStr, dayData, isToday, isSelected, isPast, showSignName
             </div>
           );
         })}
-        {(wins.length + gcalEvents.length)>5 && <div style={{ fontSize: 10.5,color:"var(--text-3)" }}>+{wins.length+gcalEvents.length-5} more</div>}
+        {hiddenCount > 0 && <div style={{ fontSize: 10.5,color:"var(--text-3)" }}>+{hiddenCount} more</div>}
       </div>
     </button>
   );
@@ -1434,7 +1435,7 @@ function AgendaView({ dateStr, today, dayData, nowIllumination, events, vocRange
     moments.push({ min: minOf(s), time: fmtTime(s), glyph: "▦", label: w.title, sub: "your block", color: ELEMENT_COLORS.water, onDelete: () => onDeleteWindow(w.id) });
   }
   for (const ev of gcalEvents) {
-    if (ev.allDay) { moments.push({ min: -1, time: "all day", glyph: "◷", label: ev.title, sub: (ev.calendarName || "Google Calendar") + (ev.reference ? " · For reference" : ""), color: "#4a7a4a" }); continue; }
+    if (ev.allDay) { moments.push({ min: -1, time: googleIsInstant(ev) ? "date only" : "all day", glyph: "◷", label: ev.title, sub: (ev.calendarName || "Google Calendar") + (ev.reference ? " · For reference" : ""), color: "#4a7a4a" }); continue; }
     const s = new Date(Math.max(Date.parse(ev.start), Date.parse(localDayRange(dateStr).from)));
     moments.push({ min: minOf(s), time: fmtTime(s), glyph: "◷", label: ev.title, sub: (ev.calendarName || "Google Calendar") + (ev.reference ? " · For reference" : ""), color: "#4a7a4a" });
   }
@@ -1714,7 +1715,7 @@ export default function Calendar({ testerId, now, lat, lon, locationKnown = true
   const gcalData = gcalConnected ? gcal.data : undefined;
   const gcalFailed = gcalConnected && gcal.isError;
   const retryGcal = gcal.refetch;
-  const auditEvents = (gcalData?.events ?? []).filter(event => !event.reference);
+  const auditEvents = (gcalData?.events ?? []).filter(event => !event.reference && !googleIsInstant(event));
 
   // THE DAY'S OWN LIST. Agenda had every sky moment and every block, and not
   // one thing the person had written down — so it answered "what is the sky

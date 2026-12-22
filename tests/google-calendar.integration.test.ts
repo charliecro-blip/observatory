@@ -148,7 +148,7 @@ describe.skipIf(!dbUrl)("Google Calendar on a signed-in day", () => {
     response = "other-calendar-down";
     for (const mode of ["busy", "reference"]) {
       await call("/preferences", "PATCH", { mode });
-      const result = await (await call("/events")).json();
+      const result = await (await call("/events?start=2026-12-21T06:00:00Z&end=2026-12-22T06:00:00Z")).json();
       expect(result.otherCalendarsUnavailable).toBe("fetch_failed");
       expect(result.events.map((e: any) => e.title)).toEqual(["Lunch"]);
       expect(result.error).toBe(mode === "busy" ? "fetch_failed" : undefined);

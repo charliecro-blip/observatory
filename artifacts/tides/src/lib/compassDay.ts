@@ -97,6 +97,18 @@ function googleTime(value: string) {
   return Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + "T00:00:00" : value);
 }
 
+export function googleIsInstant(event: Pick<GCalEvent, "start" | "end">) {
+  return googleTime(event.start) === googleTime(event.end);
+}
+
+// A reminder can have a time or just a date and take up no minutes.
+// At midnight it belongs to the new day, never to both days.
+function occursOnDay(bounds: Interval, entry: Interval) {
+  return entry.start === entry.end
+    ? entry.start >= bounds.start && entry.start < bounds.end
+    : entry.start < entry.end && overlaps(bounds, entry);
+}
+
 /** Month and week use the same half-open local days as Today. Only visit
  * dates on screen, even for a multi-year subscription or all-day event. */
 export function calendarGoogleDays(dates: string[], events: GCalEvent[]) {
@@ -106,7 +118,7 @@ export function calendarGoogleDays(dates: string[], events: GCalEvent[]) {
   }));
   for (const date of dates) {
     const range = dayBounds(date);
-    map.set(date, spans.filter(e => overlaps(range, e)).map(e => e.event));
+    map.set(date, spans.filter(e => occursOnDay(range, e)).map(e => e.event));
   }
   return map;
 }
@@ -140,17 +152,18 @@ export function daySchedule(date: string, tasks: DayTask[], plans: DayPlan[], ev
     });
   }
   for (const event of events) {
+    const start = googleTime(event.start), end = googleTime(event.end);
     commitments.push({
       key: "google-" + event.id, title: event.title, kind: "google", event,
-      busy: event.busy !== false, allDay: event.allDay,
-      start: googleTime(event.start), end: googleTime(event.end),
+      busy: !event.reference && event.busy !== false && start < end,
+      allDay: event.allDay, start, end,
     });
   }
-  // Log Done accepts an entry without a duration. Include that instant
-  // on its local day, even at midnight, without reserving calendar time.
+  // Google reminders and Log Done can have no duration. A Compass
+  // reservation still needs an end later than its start.
   let invalid = false;
   const valid = commitments.filter(c => {
-    if (c.start < c.end || (c.kind === "plan" && c.plan.adHoc && c.start === c.end)) return true;
+    if (c.start < c.end || (c.start === c.end && (c.kind === "google" || c.plan.adHoc))) return true;
     // The full calendar can include old zero-length reservations. Never
     // treat a broken interval as free time, or let a different day's
     // mistake disable all scheduling forever.
@@ -158,8 +171,7 @@ export function daySchedule(date: string, tasks: DayTask[], plans: DayPlan[], ev
         (c.start >= bounds.start && c.end < bounds.end)) invalid = true;
     return false;
   });
-  const agenda = valid.filter(c => c.start === c.end ? c.start >= bounds.start && c.start < bounds.end
-    : overlaps(bounds, c)).sort((a, b) => a.start - b.start);
+  const agenda = valid.filter(c => occursOnDay(bounds, c)).sort((a, b) => a.start - b.start);
   const inAgenda = new Set(agenda.flatMap(c => c.kind === "plan" ? c.tasks.map(t => t.id) : []));
   // An actual foreign key joins a task to its block. A matching title never
   // does. Keep a deadline in sight if its block is on a different day.
