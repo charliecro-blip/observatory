@@ -198,8 +198,14 @@ export function daySchedule(date: string, tasks: DayTask[], plans: DayPlan[], ev
   // Keep a way to undo a check-off from the undated or past-due list.
   const finished = tasks.filter(t => t.done === "true" && !!t.completedAt &&
     localDateStr(new Date(t.completedAt)) === date && t.dueDate !== date && !inAgenda.has(t.id));
+  // Keep a short list visible when it would otherwise look as if there
+  // were no tasks at all. Its original dates and group labels stay put.
+  const openCount = previous.length + backlog.overdue.length + backlog.undated.length;
+  const hasTimedTasks = inAgenda.size > 0;
+  const expandOpenTasks = !hasTimedTasks && !due.length && openCount > 0 && openCount <= 3;
   return {
     blocks, bounds, due, backlog, unscheduled, finished, previous, movable,
+    hasTimedTasks, expandOpenTasks,
     allDay: agenda.filter(c => c.allDay),
     timed: agenda.filter(c => !c.allDay),
     busy: agenda.filter(c => c.busy),

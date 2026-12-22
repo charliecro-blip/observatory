@@ -229,8 +229,13 @@ export class GoogleReadError extends Error {
 }
 
 export async function loadGCalEvents(testerId: string | null, start: string, end: string, signal?: AbortSignal) {
+  // The written date of a reminder can start before our local midnight
+  // on a shared calendar. Timed appointments still use the exact range.
+  const query = new URLSearchParams({ start, end });
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (zone) query.set("viewerZone", zone);
   const data = await fetchJson<GoogleEvents & { error?: string; connected?: boolean }>(
-    `/api/integrations/google-cal/events?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`,
+    `/api/integrations/google-cal/events?${query}`,
     { headers: authHeaders(testerId), signal }
   );
   // The route answers 200 with `error` set when Google itself failed or the

@@ -59,6 +59,31 @@ describe("Today in Compass", () => {
     const day = daySchedule(date, [], [], []);
     expect([day.due, day.finished, day.timed, day.allDay, day.busy].flat()).toEqual([]);
     expect(day.invalid).toBe(false);
+    expect(day.expandOpenTasks).toBe(false);
+  });
+
+  it("reveals a short list on a quiet day without assigning anything a deadline", () => {
+    const undated = { ...task, dueDate: null };
+    const late = { ...task, id: 2, dueDate: "2026-12-27" };
+    const future = { ...task, id: 3, dueDate: "2026-12-29" };
+    const before = { ...task, id: 4, dueDate: null, planningWindowId: block.id };
+    const old = { ...block, startTime: "2026-12-27T08:00", endTime: "2026-12-27T09:00" };
+    const day = daySchedule(date, [undated, late, future, before], [old], [event]);
+    expect(day.expandOpenTasks).toBe(true);
+    expect(day.backlog).toEqual({ overdue: [late], undated: [undated] });
+    expect(day.previous).toEqual([before]);
+    expect(day.due).toEqual([]);
+    expect(undated.dueDate).toBeNull();
+    expect(daySchedule(date, [undated], [], []).expandOpenTasks).toBe(true);
+    expect(daySchedule(date, [future], [], []).expandOpenTasks).toBe(false);
+  });
+
+  it("keeps longer lists or a day with its own tasks folded by default", () => {
+    const open = Array.from({ length: 4 }, (_, i) => ({ ...task, id: i + 2, dueDate: null }));
+    expect(daySchedule(date, open, [], []).expandOpenTasks).toBe(false);
+    expect(daySchedule(date, [open[0], task], [], []).expandOpenTasks).toBe(false);
+    const timed = { ...task, dueDate: null, planningWindowId: block.id };
+    expect(daySchedule(date, [open[0], timed], [block], []).expandOpenTasks).toBe(false);
   });
 
   it("joins by id once, keeps a same-named task, and shows today's deadline for a task scheduled tomorrow", () => {

@@ -6,7 +6,7 @@ import type { CompassDayData } from "@/hooks/useCompassDay";
 import type { Interval } from "@/lib/compassDay";
 import type { ScheduleInput } from "@/lib/waveVisit";
 import AstrowavesLink, { VisitStatus } from "./AstrowavesLink";
-import { waveReason } from "@/lib/dayWaves";
+import { waveReason, windDownHours } from "@/lib/dayWaves";
 import { rescheduleSearch, runWaveJob, taskSearch, type ActivityOption, type SavedActivity, type TaskTime } from "@/lib/dayWaveSearch";
 
 const notes = {
@@ -14,6 +14,11 @@ const notes = {
   asleep: "This activity won’t fit within today’s waking hours.",
   busy: "Your calendar has no opening that long today.",
   quiet: "No time stands out for this activity today.",
+};
+const windDownNotes = {
+  ...notes,
+  asleep: "Astrowaves suggests this activity only if it ends at least two hours before bed.",
+  busy: "Astrowaves couldn’t find a free time that ends at least two hours before bed.",
 };
 
 export default function DayTaskTime({ day, minutes, selected, choose, editor, initialWant, blocked, activity }: {
@@ -30,6 +35,7 @@ export default function DayTaskTime({ day, minutes, selected, choose, editor, in
   const [activities, setActivities] = useState<ActivityOption[] | null>();
   const [chosen, setWant] = useState(initialWant ?? "");
   const want = activity?.want ?? chosen;
+  const messages = windDownHours(want) ? windDownNotes : notes;
   const [retry, setRetry] = useState(0);
   const [answer, setAnswer] = useState<{ request: object; result: TaskTime | null }>();
   const canCheck = open && day.calendarReady;
@@ -76,7 +82,7 @@ export default function DayTaskTime({ day, minutes, selected, choose, editor, in
           {(!activity && activities === null) || result === null ? (
             <p>Couldn’t check Astrowaves. <button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button></p>
           ) : (!activity && !activities) || (request && !result) ? <p>Checking times…</p>
-            : result && "note" in result ? <p>{notes[result.note]}</p>
+            : result && "note" in result ? <p>{messages[result.note]}</p>
             : pick && (
               <>
                 <p>{fmt(pick.start)} to {fmt(pick.end)}{city && " · " + city}</p>
