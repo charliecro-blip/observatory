@@ -157,9 +157,8 @@ export function DayTasks({ day, onOpen, onSchedule }: {
   day: CompassDayData; onOpen: () => void; onSchedule: (task: DayTask) => void;
 }) {
   const { tasks, schedule } = day;
-  const { due, backlog, finished, previous } = schedule;
+  const { due, backlog, finished, previous, hasTimedTasks, expandOpenTasks } = schedule;
   const loose = [...backlog.overdue, ...backlog.undated];
-  const timed = schedule.timed.flatMap(c => c.kind === "plan" ? c.tasks : []);
   return (
     <section id="day-tasks" className="cd-section" aria-labelledby="day-tasks-title">
       <div className="cd-heading">
@@ -170,7 +169,7 @@ export function DayTasks({ day, onOpen, onSchedule }: {
       {tasks.isPending && <p role="status">Loading tasks…</p>}
       {tasks.isError && <p role="alert">Couldn’t refresh tasks. <button onClick={() => tasks.refetch()}>Try again</button></p>}
       {tasks.isSuccess && !due.length && (
-        <p className="cd-note">{timed.length ? "Scheduled tasks are on the calendar." : "No tasks due today."}</p>
+        <p className="cd-note">{hasTimedTasks ? "Scheduled tasks are on the calendar." : "No tasks due today."}</p>
       )}
       {due.map(t => <TaskLine key={t.id} day={day} task={t} onSchedule={onSchedule} />)}
       {finished.length > 0 && (
@@ -180,13 +179,13 @@ export function DayTasks({ day, onOpen, onSchedule }: {
         </details>
       )}
       {previous.length > 0 && (
-        <details className="cd-backlog">
+        <details className="cd-backlog" open={expandOpenTasks}>
           <summary>Open tasks from earlier days · {previous.length}</summary>
           {previous.map(t => <TaskLine key={t.id} day={day} task={t} onSchedule={onSchedule} />)}
         </details>
       )}
       {loose.length > 0 && (
-        <details className="cd-backlog">
+        <details className="cd-backlog" open={expandOpenTasks}>
           <summary>{backlog.overdue.length && backlog.undated.length ? "Past due and undated" :
             backlog.overdue.length ? "Past due" : "No due date"} · {loose.length}</summary>
           {loose.map(t => <TaskLine key={t.id} day={day} task={t} onSchedule={onSchedule} />)}

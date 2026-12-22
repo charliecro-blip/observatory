@@ -107,6 +107,25 @@ For `passed`, use “The suggested times have passed.” For `late`, use “Ther
 }
 ```
 
+For exercise, running, deep work and admin, the suggestion must finish
+at least two hours before bed. People can still choose their own time.
+Use these two lines for those activities.
+
+```ts
+{
+  asleep: "Astrowaves suggests this activity only if it ends at least two hours before bed.",
+  busy: "Astrowaves couldn’t find a free time that ends at least two hours before bed.",
+}
+```
+
+### Calendar entries · src/components/DayAgenda.tsx and src/pages/Calendar.tsx
+
+“Date only” means an entry with a date and no duration. “All day” spans
+at least one day. A reminder with a clock time shows one time. Keep
+“For reference” for other calendars shown by choice, “No time reserved”
+for entries without a duration and “Marked free” for a calendar event
+that explicitly leaves the time available.
+
 ### Sample day and sign-in · src/components/WelcomeDay.tsx and src/App.tsx
 
 Keep the example separate from the person’s real account. The two starter

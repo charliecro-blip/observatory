@@ -139,6 +139,41 @@ describe("the calendars on Today", () => {
     await expect(readGoogleCalendars(options)).rejects.toMatchObject({ reason: "fetch_failed" });
   });
 
+  it("finds a UTC subscription’s Tuesday date on Tuesday in Chicago and keeps timed events on local time", async () => {
+    const dates = ["2026-12-21", "2026-12-22", "2026-12-23"];
+    const pin = { id: "pin", start: { date: dates[1] }, end: { date: dates[1] } };
+    const night = { id: "evening", start: { dateTime: dates[1] + "T03:00Z" }, end: { dateTime: dates[1] + "T04:00Z" } };
+    const closed = { id: "closed", start: { date: dates[0] }, end: { date: dates[1] } };
+    provider(u => {
+      if (u.pathname.endsWith("/calendarList")) return { items: [{ ...selected, timeZone: "UTC" }] };
+      if (u.pathname.endsWith("/primary/events")) return { items: [] };
+      const min = Date.parse(u.searchParams.get("timeMin")!), max = Date.parse(u.searchParams.get("timeMax")!);
+      return { timeZone: "UTC", items: [pin, night, closed].filter(e =>
+        Date.parse("date" in e.end ? e.end.date : e.end.dateTime) > min &&
+        Date.parse("date" in e.start ? e.start.date : e.start.dateTime) < max) };
+    });
+    const readDay = async (i: number) => {
+      const data = await readGoogleCalendars({ ...options, mode: "reference", viewerZone: "America/Chicago",
+        start: dates[i] + "T06:00:00Z", end: dates[i+1] + "T06:00:00Z" });
+      return data.entries.map(e => e.event.start).sort();
+    };
+    expect(await readDay(0)).toEqual([dates[0], night.start.dateTime]);
+    expect(await readDay(1)).toEqual([dates[1]]);
+  });
+
+  it("covers the same written date across the date line without returning other appointments", async () => {
+    // A July 2 marker at midnight in UTC-11 is later than July 2 ends in UTC+14.
+    const date = "2026-07-02";
+    const point = { id: "pin", start: { date }, end: { date } };
+    const outside = { id: "other", start: { dateTime: date + "T10:00Z" }, end: { dateTime: date + "T11:00Z" } };
+    provider(u => ({ timeZone: "Pacific/Pago_Pago", items:
+      Date.parse(u.searchParams.get("timeMax")!) > Date.parse(date + "T11:00Z") ? [point, outside] : [] }));
+    const result = await readGoogleCalendars({ ...options, viewerZone: "Pacific/Kiritimati",
+      start: "2026-07-01T10:00Z", end: date + "T10:00Z" });
+    expect(result.entries.map(e => e.event.id)).toEqual(["pin"]);
+    expect(busyTimes(result)).toEqual([]);
+  });
+
   it("does not need the secondary calendar list to calculate availability in reference mode", async () => {
     provider(() => ({ items: [event] }));
     const result = await readGoogleCalendars({ ...options, mode: "reference", availabilityOnly: true });

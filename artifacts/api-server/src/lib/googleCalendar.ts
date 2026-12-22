@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { civilMidnightUTC } from "./localClock.js";
+import { civilMidnightUTC, dayKeyInZone } from "./localClock.js";
 
 // Primary is the entire pre-existing contract. Other calendars checked in
 // Google can be shown as context or included in the availability calculation.
@@ -10,6 +10,7 @@ export const isCalendarMode = (v: unknown): v is CalendarMode =>
 const BASE = "https://www.googleapis.com/calendar/v3/";
 interface Source {
   id: string;
+  timeZone?: string;
   summary?: string;
   summaryOverride?: string;
   accessRole?: string;
@@ -57,7 +58,7 @@ async function sources(token: string, signal: AbortSignal): Promise<Source[]> {
   const checked: Source[] = [];
   const params: Record<string, string> = {
     maxResults: "250",
-    fields: "nextPageToken,items(id,summary,summaryOverride,accessRole,selected,primary,deleted,hidden)",
+    fields: "nextPageToken,items(id,summary,summaryOverride,accessRole,selected,primary,deleted,hidden,timeZone)",
   };
   do {
     const page = await read<Page<Source>>("users/me/calendarList", params, token, signal);
@@ -81,21 +82,40 @@ const COLORS: Record<string, string> = {
 };
 type Options = {
   token: string; start: string; end: string; mode: CalendarMode;
-  signal: AbortSignal; availabilityOnly?: boolean;
+  signal: AbortSignal; availabilityOnly?: boolean; viewerZone?: string;
 };
+
+// Google filters an all-day entry at midnight in the source calendar.
+// A UTC calendar's Tuesday can therefore be returned on Monday in Chicago.
+// Fetch both boundary midnights, then return only the requested local dates.
+function displayRange(source: Source, { start, end, viewerZone, availabilityOnly }: Options) {
+  const from = Date.parse(start), until = Date.parse(end);
+  if (availabilityOnly) return { from, until, timeMin: start, timeMax: end };
+  const first = viewerZone && dayKeyInZone(new Date(from), viewerZone);
+  const last = viewerZone && dayKeyInZone(new Date(until - 1), viewerZone);
+  let min = from, max = until;
+  if (first && last) {
+    // The primary calendar is read directly, without a calendar-list
+    // request. Bound an unknown zone by the possible offsets from UTC.
+    const limit = 14 * 60 * 60 * 1000;
+    const earliest = source.timeZone ? toInstant(first, true, source.timeZone) : Date.parse(first) - limit;
+    const latest = source.timeZone ? toInstant(last, true, source.timeZone) : Date.parse(last) + limit;
+    min = Math.min(from, earliest);
+    max = Math.max(until, latest + 1000);
+  }
+  // The lower bound excludes end times equal to it, to the second.
+  return { from, until, first, last, timeMin: new Date(min - 1000).toISOString(), timeMax: new Date(max).toISOString() };
+}
+
 async function readEvents(source: Source, options: Options) {
-  const { start, end, token, signal, mode, availabilityOnly } = options;
+  const { token, signal, mode, availabilityOnly } = options;
   const prefix = source.primary ? "" : createHash("sha256").update(source.id).digest("hex").slice(0, 20) + "-";
   const reference = !source.primary && mode === "reference";
   const path = "calendars/" + encodeURIComponent(source.id) + "/events";
   const info = availabilityOnly ? "" : ",summary,colorId,htmlLink,location,organizer(email,self)";
-  // Google excludes events whose end is exactly timeMin and ignores
-  // milliseconds. Include the first instant for display, then trim any
-  // appointment that finished at the boundary. Busy reads need no padding.
-  const from = Date.parse(start);
-  const timeMin = availabilityOnly ? start : new Date(from - 1000).toISOString();
+  const { from, until, first, last, timeMin, timeMax } = displayRange(source, options);
   const params: Record<string, string> = {
-    timeMin, timeMax: end, singleEvents: "true", orderBy: "startTime", maxResults: "500",
+    timeMin, timeMax, singleEvents: "true", orderBy: "startTime", maxResults: "500",
     fields: "nextPageToken,timeZone,items(id,iCalUID,status,start,end,transparency,attendees(self,responseStatus)" + info + ")",
   };
   const entries = [];
@@ -117,11 +137,12 @@ async function readEvents(source: Source, options: Options) {
       }
       const allDay = !item.start?.dateTime;
       const instant = startMs === endMs;
-      // A floating reminder belongs to its written date, even when the
-      // source calendar is in another zone. The viewer groups it by date.
-      if (!availabilityOnly && (!allDay || (!instant && page.timeZone))) {
-        const finish = allDay ? toInstant(end, true, page.timeZone) : endMs;
-        if (instant ? finish < from : finish <= from) continue;
+      if (allDay && first && last) {
+        if (start > last || (instant ? start < first : end <= first)) continue;
+      } else if (!availabilityOnly && !allDay) {
+        if (startMs >= until || (instant ? startMs < from : endMs <= from)) continue;
+      } else if (!availabilityOnly && !instant && page.timeZone && toInstant(end, true, page.timeZone) <= from) {
+        continue;
       }
       const event = {
         id: prefix + item.id, start, end, allDay,

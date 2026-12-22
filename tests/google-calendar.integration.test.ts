@@ -16,7 +16,7 @@ let fetchBusy: typeof import("../artifacts/api-server/src/routes/googleCal").fet
 let base: string;
 let session = "";
 let exchanges = 0;
-let response: "ok" | "no-refresh" | "outage" | "other-calendar-down" | "revoked" = "ok";
+let response: "ok" | "no-refresh" | "outage" | "other-calendar-down" | "revoked" | "floating-date" = "ok";
 
 function call(path: string, method = "GET", body?: object, token = session) {
   return realFetch(base + prefix + path, {
@@ -81,8 +81,14 @@ describe.skipIf(!dbUrl)("Google Calendar on a signed-in day", () => {
       expect(u.origin).toBe("https://www.googleapis.com");
       if (u.pathname.endsWith("/calendars/primary")) return Response.json({ id: "test@example.com" });
       if (response === "other-calendar-down" && u.pathname.endsWith("/club/events")) return new Response(null, { status: 503 });
-      if (u.pathname.endsWith("/calendarList")) return Response.json({ items: [{ id: "club", selected: true, summary: "Club" }] });
+      if (u.pathname.endsWith("/calendarList")) return Response.json({ items: [{ id: "club", selected: true, summary: "Club", timeZone: "UTC" }] });
       const primary = u.pathname.endsWith("/primary/events");
+      if (response === "floating-date" && !primary) {
+        const point = { date: "2026-12-22" };
+        const included = Date.parse(u.searchParams.get("timeMin")!) < Date.parse(point.date) &&
+          Date.parse(u.searchParams.get("timeMax")!) > Date.parse(point.date);
+        return Response.json({ timeZone: "UTC", items: included ? [{ id: "day", summary: "Anniversary", start: point, end: point }] : [] });
+      }
       return Response.json({
         timeZone: "America/Chicago", items: [{ id: "123", summary: primary ? "Lunch" : "Class",
           start: { dateTime: primary ? "2026-12-21T18:00:00Z" : "2026-12-21T19:00:00Z" },
@@ -141,6 +147,19 @@ describe.skipIf(!dbUrl)("Google Calendar on a signed-in day", () => {
     expect(await (await call("/status")).json()).toMatchObject({ connected: true, mode: "busy", needsReconnect: false });
     expect((await call("/disconnect", "DELETE")).status).toBe(200);
     expect(await (await call("/events")).json()).toEqual({ connected: false, events: [] });
+  });
+
+  it("returns a date-only entry once on its written day across a zone change", async () => {
+    await finish(await start());
+    await call("/preferences", "PATCH", { mode: "reference" });
+    response = "floating-date";
+    const events = (d: number) => "/events?start=2026-12-" + d + "T06:00:00Z&end=2026-12-" + (d+1) + "T06:00:00Z&viewerZone=";
+    const chicago = encodeURIComponent("America/Chicago");
+    expect((await call(events(21) + "invalid")).status).toBe(400);
+    const monday = await (await call(events(21) + chicago)).json();
+    const tuesday = await (await call(events(22) + chicago)).json();
+    expect(monday.events.map((e: any) => e.title)).toEqual(["Lunch"]);
+    expect(tuesday.events).toEqual([expect.objectContaining({ title: "Anniversary", allDay: true, reference: true, busy: false })]);
   });
 
   it("always returns the primary appointment when a secondary calendar fails and gates availability by the chosen mode", async () => {

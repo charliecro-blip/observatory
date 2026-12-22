@@ -4,6 +4,7 @@ import { db } from "@workspace/db";
 import { accountSessions, googleCalTokens } from "@workspace/db/schema";
 import { and, eq } from "drizzle-orm";
 import { hashSessionToken, verifySession } from "../lib/accountAuth.js";
+import { isValidTimeZone } from "../lib/localday.js";
 import {
   busyTimes, CalendarReadError, isCalendarMode, primaryEmail, readGoogleCalendars,
 } from "../lib/googleCalendar.js";
@@ -192,12 +193,16 @@ router.get("/integrations/google-cal/events", async (req, res) => {
   if (typeof start !== "string" || typeof end !== "string" || !(Date.parse(start) < Date.parse(end))) {
     res.status(400).json({ error: "invalid_dates" }); return;
   }
+  const viewerZone = req.query.viewerZone;
+  if (viewerZone !== undefined && (typeof viewerZone !== "string" || viewerZone.length > 100 || !isValidTimeZone(viewerZone))) {
+    res.status(400).json({ error: "invalid_time_zone" }); return;
+  }
   const signal = AbortSignal.timeout(12000);
   try {
     const token = await refreshAccessToken(row, signal);
     if (!token) { res.json({ events: [], error: "token_refresh_failed" }); return; }
     const mode = row.calendarMode ?? "primary";
-    const { entries, calendarCount, problem } = await readGoogleCalendars({ start, end, token, signal, mode });
+    const { entries, calendarCount, problem } = await readGoogleCalendars({ start, end, token, signal, mode, viewerZone });
     res.json({
       connected: true, calendarCount, mode, events: entries.map(e => e.event),
       otherCalendarsUnavailable: problem, error: mode === "busy" ? problem : undefined,
