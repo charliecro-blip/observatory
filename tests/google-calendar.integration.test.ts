@@ -1,0 +1,175 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AddressInfo } from "node:net";
+import { randomUUID } from "node:crypto";
+
+// Real Compass sessions, preferences and token refresh against the scratch
+// store. Provider requests are entirely local doubles, including denial.
+const dbUrl = process.env.TEST_DATABASE_URL;
+const owner = "obs_cal_test_" + randomUUID();
+const prefix = "/api/integrations/google-cal";
+const callback = prefix + "/callback";
+const origin = "http://127.0.0.1:3000";
+const realFetch = globalThis.fetch;
+let pool: typeof import("@workspace/db").pool;
+let server: import("node:http").Server;
+let fetchBusy: typeof import("../artifacts/api-server/src/routes/googleCal").fetchGcalBusy;
+let base: string;
+let session = "";
+let exchanges = 0;
+let response: "ok" | "no-refresh" | "outage" | "other-calendar-down" | "revoked" = "ok";
+
+function call(path: string, method = "GET", body?: object, token = session) {
+  return realFetch(base + prefix + path, {
+    method, headers: { "x-tester-id": owner, "x-session-token": token, "Content-Type": "application/json" },
+    body: body && JSON.stringify(body), redirect: "manual",
+  });
+}
+async function start() {
+  const r = await call("/auth", "POST");
+  expect(r.status).toBe(200);
+  const cookie = r.headers.get("set-cookie")!;
+  expect(cookie).toContain("HttpOnly");
+  expect(cookie).toContain("SameSite=Lax");
+  const url = new URL((await r.json()).url);
+  expect(url.origin).toBe("https://accounts.google.com");
+  expect(url.searchParams.get("redirect_uri")).toBe(origin + callback);
+  expect(url.searchParams.get("scope")).toBe("https://www.googleapis.com/auth/calendar.readonly");
+  expect(url.toString()).not.toContain(owner);
+  return { state: url.searchParams.get("state")!, cookie: cookie.split(";")[0] };
+}
+async function finish(link: Awaited<ReturnType<typeof start>>, result = "code=example") {
+  const r = await realFetch(base + callback + "?" + result + "&state=" + link.state,
+    { redirect: "manual", headers: { cookie: link.cookie } });
+  expect(r.status).toBe(303);
+  expect(r.headers.get("cache-control")).toContain("no-store");
+  return r.headers.get("location");
+}
+
+describe.skipIf(!dbUrl)("Google Calendar on a signed-in day", () => {
+  beforeAll(async () => {
+    vi.stubEnv("DATABASE_URL", dbUrl!);
+    vi.stubEnv("GOOGLE_CLIENT_ID", "fixture");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", randomUUID());
+    vi.stubEnv("GOOGLE_CAL_REDIRECT_URI", origin + callback);
+    pool = (await import("@workspace/db")).pool;
+    const express = (await import("../artifacts/api-server/node_modules/express/index.js" as any)).default;
+    const app = express();
+    app.use(express.json());
+    app.use("/api", (await import("../artifacts/api-server/src/middlewares/session.js")).requireValidSession);
+    app.use("/api", (await import("../artifacts/api-server/src/routes/account.js")).default);
+    const routes = await import("../artifacts/api-server/src/routes/googleCal.js");
+    fetchBusy = routes.fetchGcalBusy;
+    app.use("/api", routes.default);
+    server = app.listen(0, "127.0.0.1");
+    if (!server.listening) await new Promise<void>(resolve => server.once("listening", resolve));
+    base = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
+    const profile = await realFetch(base + "/api/account/sync", {
+      method: "POST", headers: { "x-tester-id": owner, "Content-Type": "application/json" },
+      body: JSON.stringify({ displayName: "Calendar test" }),
+    });
+    session = (await profile.json()).sessionToken;
+    expect(session).toBeTruthy();
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const u = new URL(url);
+      if (u.origin === "https://oauth2.googleapis.com") {
+        exchanges++;
+        if (response === "outage") return Response.json({ error: "server_error" }, { status: 500 });
+        if (response === "revoked") return Response.json({ error: "invalid_grant" }, { status: 400 });
+        return Response.json({ access_token: "access", refresh_token: response === "no-refresh" ? undefined : "refresh" });
+      }
+      expect(init.headers).toHaveProperty("Authorization", "Bearer access");
+      expect(u.origin).toBe("https://www.googleapis.com");
+      if (u.pathname.endsWith("/calendars/primary")) return Response.json({ id: "test@example.com" });
+      if (response === "other-calendar-down" && u.pathname.endsWith("/club/events")) return new Response(null, { status: 503 });
+      if (u.pathname.endsWith("/calendarList")) return Response.json({ items: [{ id: "club", selected: true, summary: "Club" }] });
+      const primary = u.pathname.endsWith("/primary/events");
+      return Response.json({
+        timeZone: "America/Chicago", items: [{ id: "123", summary: primary ? "Lunch" : "Class",
+          start: { dateTime: primary ? "2026-12-21T18:00:00Z" : "2026-12-21T19:00:00Z" },
+          end: { dateTime: primary ? "2026-12-21T18:30:00Z" : "2026-12-21T19:30:00Z" } }],
+      });
+    });
+  });
+  beforeEach(async () => {
+    response = "ok"; exchanges = 0;
+    await pool.query("DELETE FROM google_cal_tokens WHERE tester_id = $1", [owner]);
+  });
+  afterAll(async () => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    server?.close();
+    if (pool) {
+      await pool.query("DELETE FROM google_cal_tokens WHERE tester_id = $1", [owner]);
+      await pool.query("DELETE FROM account_sessions WHERE tester_id = $1", [owner]);
+      await pool.query("DELETE FROM tester_profiles WHERE tester_id = $1", [owner]);
+    }
+  });
+
+  it("requires an active Compass session, the initiating browser and consent", async () => {
+    expect((await call("/auth?testerId=" + owner)).status).toBe(410);
+    expect((await call("/auth", "POST", undefined, "")).status).toBe(401);
+    const first = await start(), second = await start();
+    expect(await finish({ ...first, cookie: "" })).toContain("expired");
+    expect(await finish({ ...first, cookie: second.cookie })).toContain("expired");
+    expect(await finish(second, "error=access_denied")).toContain("cancelled");
+    expect(exchanges).toBe(0);
+    expect(await (await call("/status")).json()).toEqual({ connected: false });
+  });
+
+  it("keeps consent tied to the session even when the device is removed during setup", async () => {
+    const link = await start();
+    const sessionRow = await pool.query("DELETE FROM account_sessions WHERE tester_id = $1 RETURNING token_hash", [owner]);
+    try { expect(await finish(link)).toContain("expired"); expect(exchanges).toBe(0); }
+    finally {
+      await pool.query("INSERT INTO account_sessions (tester_id, token_hash) VALUES ($1, $2)", [owner, sessionRow.rows[0].token_hash]);
+    }
+  });
+
+  it("keeps working access after an incomplete connection, applies each choice to planner and display, and disconnects", async () => {
+    expect(await finish(await start())).toBe("/?calendarResult=updated#day-calendar");
+    expect((await call("/preferences", "PATCH", { mode: "unknown" })).status).toBe(400);
+    for (const mode of ["primary", "reference", "busy"]) {
+      expect(await (await call("/preferences", "PATCH", { mode })).json()).toEqual({ mode });
+      const result = await (await call("/events?start=2026-12-21T06:00:00Z&end=2026-12-22T06:00:00Z")).json();
+      expect(result.calendarCount).toBe(mode === "primary" ? 1 : 2);
+      expect(result.events.map((e: any) => e.busy)).toEqual(mode === "primary" ? [true] : [true, mode === "busy"]);
+      const slots = await fetchBusy(owner, "2026-12-21T06:00:00Z", "2026-12-22T06:00:00Z");
+      expect(slots.busy).toHaveLength(mode === "busy" ? 2 : 1);
+    }
+    response = "no-refresh";
+    expect(await finish(await start())).toContain("failed");
+    expect(await (await call("/status")).json()).toMatchObject({ connected: true, mode: "busy", needsReconnect: false });
+    expect((await call("/disconnect", "DELETE")).status).toBe(200);
+    expect(await (await call("/events")).json()).toEqual({ connected: false, events: [] });
+  });
+
+  it("always returns the primary appointment when a secondary calendar fails and gates availability by the chosen mode", async () => {
+    await finish(await start());
+    response = "other-calendar-down";
+    for (const mode of ["busy", "reference"]) {
+      await call("/preferences", "PATCH", { mode });
+      const result = await (await call("/events")).json();
+      expect(result.otherCalendarsUnavailable).toBe("fetch_failed");
+      expect(result.events.map((e: any) => e.title)).toEqual(["Lunch"]);
+      expect(result.error).toBe(mode === "busy" ? "fetch_failed" : undefined);
+      const slots = await fetchBusy(owner, "2026-12-21T06:00:00Z", "2026-12-22T06:00:00Z");
+      expect(slots.ok).toBe(mode === "reference");
+    }
+  });
+
+  it("distinguishes an outage from a revoked grant and a successful refresh", async () => {
+    await finish(await start());
+    await pool.query("UPDATE google_cal_tokens SET expires_at = now() WHERE tester_id = $1", [owner]);
+    response = "outage";
+    expect((await call("/status")).status).toBe(503);
+    expect((await (await call("/events")).json()).error).toBe("fetch_failed");
+    response = "revoked";
+    expect((await (await call("/status")).json()).needsReconnect).toBe(true);
+    expect((await (await call("/events")).json()).error).toBe("token_refresh_failed");
+    response = "ok";
+    expect((await (await call("/status")).json()).needsReconnect).toBe(false);
+    const cached = exchanges;
+    expect((await (await call("/status")).json()).needsReconnect).toBe(false);
+    expect(exchanges).toBe(cached);
+  });
+});

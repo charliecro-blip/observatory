@@ -1,15 +1,15 @@
 <title>Astrowaves</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F3EEE4">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&amp;text=%E2%AF%93&amp;display=swap">
+<link rel="preload" href="/fonts/notosanssymbols2-symbols0.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/astrowaves/faces.css">
 <style>
 /* Layout: one phone-width column that the sky colors. Today leads with the next wave; Now asks what this moment is for. */
 :root {
   --bg: #F7F2EA; --surface: #FFFFFF; --surface2: #E9E1D2; --ink: #10233A; --muted: #5B6B7C; --line: #E2D8C6;
   --accent: #1E6E8C; --accent-ink: #F7F3EA; --warm: #E26D4F; --sea: #80ACA9; --hero: #1E6E8C; --hero-ink: #F7F3EA; --hero-line: transparent;
-  --display: 'Gloock', 'Noto Sans Symbols 2', Georgia, 'Times New Roman', serif; --text: 'Newsreader', 'Noto Sans Symbols 2', Georgia, 'Times New Roman', serif;
+  --symbols: 'Noto Sans Symbols 2', 'Noto Sans Symbols', 'Apple Symbols', 'Segoe UI Symbol';
+  --display: 'Gloock', var(--symbols), Georgia, 'Times New Roman', serif; --text: 'Newsreader', var(--symbols), Georgia, 'Times New Roman', serif;
   color-scheme: light;
   --p-sun: #C98712; --p-moon: #6F74B8; --p-mercury: #D5661F; --p-venus: #2A8A60; --p-mars: #C93B29; --p-jupiter: #3156C2; --p-saturn: #463A82; --p-uranus: #1696A8; --p-neptune: #2B7FA3; --p-pluto: #8D2D63;
 }
@@ -29,6 +29,41 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.compass-return { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; max-width: 460px; margin: 0 auto; padding-inline: 16px; background: var(--bg); }
+.compass-return a { color: var(--ink); display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; text-underline-offset: 3px; }
+.compass-return strong { font: 400 18px/1.2 var(--display); }
+.compass-return small { color: var(--muted); display: block; border-bottom: 1px solid var(--line); padding-bottom: 6px; font-size: 14px; }
+body:has(.compass-return:not([hidden])) { min-height: 100%; height: auto; }
+.compass-return:not([hidden]) + .app .stars { display: none; }
+.sheet .compass-choice { display: grid; gap: 8px; }
+.sheet .compass-choice .row { flex-wrap: wrap; }
+.sheet .compass-choice button { min-height: 44px; }
+.sheet .compass-choice p { margin: 0; text-wrap: pretty; }
+.week-list .item { grid-template-columns: 26px minmax(0,1fr) auto; cursor: pointer; }
+.week-list input { width: 20px; height: 20px; accent-color: var(--accent); }
+.week-list small { display: block; font-size: 15px; color: var(--muted); }
+.week-actions {
+  position: sticky; bottom: 0; background: var(--bg); padding: 6px 0 0; border-top: 1px solid var(--line);
+  box-shadow: 0 64px var(--bg);
+}
+.week-list input { scroll-margin-block: 60px 190px; }
+.week-actions .review-one:empty { display: none; }
+.week-actions .review-one button { width: 100%; }
+.week-actions [data-act="week-clear"] {
+  flex: none; min-height: 40px; background: transparent; padding: 0 2px; color: var(--ink);
+  font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; border: none;
+}
+.week-actions [role=status] { min-height: 1.5em; }
+.week-actions .btn:disabled, [data-act="find-go"]:disabled { opacity: .6; cursor: default; }
+.sheet button[data-act^="find-"]:is(.chip), .sheet button.sheet-x { min-height: 40px; }
+@media (pointer: coarse) { .sheet button[data-act^="find-"]:is(.chip), .sheet button.sheet-x { min-height: 44px; } }
+.sheet form, .sheet > *, .pick, .wpick > * { min-width: 0; overflow-wrap: anywhere; }
+.sheet .field { min-height: max-content; }
+.sheet .eyebrow:first-of-type { padding-right: 72px; }
+.compass-entry { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
+dialog#layer { position: fixed; inset: 0; max-width: none; max-height: none; width: 100%; height: 100%; margin: 0; padding: 0; border: none; background: transparent; color: inherit; }
+dialog#layer::backdrop { background: transparent; }
+body:has(dialog#layer[open]) { overflow: hidden; }
 .app { max-width: 460px; margin: 0 auto; min-height: 100%; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px calc(128px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; position: relative; }
 .stars { position: absolute; left: 0; top: 0; width: 100%; height: 150px; pointer-events: none; display: none; }
 :root[data-phase="night"] .stars { display: block; }
@@ -42,7 +77,7 @@ h2 { font-size: 20px; }
 .small { font-size: 16px; }
 .row { display: flex; align-items: center; gap: 10px; }
 .between { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.g { font-family: 'Apple Symbols', 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Noto Sans Symbols', 'DejaVu Sans', sans-serif; font-variant-emoji: text; }
+.g { font-family: var(--symbols), sans-serif; font-variant-emoji: text; font-synthesis: none; line-height: 1; }
 .num { font-family: var(--display); font-variant-numeric: tabular-nums; }
 .card { background: var(--surface); border-radius: 18px; padding: 14px 16px; }
 .hero { background: var(--hero); color: var(--hero-ink); border: 1px solid var(--hero-line); border-radius: 24px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 4px; }
@@ -103,6 +138,12 @@ h2 { font-size: 20px; }
 .pick .acts { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .wpick { display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr); gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .wpick:first-of-type { border-top: 0; }
+.wpick button.chip { min-height: 40px; overflow-wrap: normal; line-height: 1.25; }
+.wpick button.chip span { white-space: nowrap; }
+@media (max-width: 390px) {
+  .wpick { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .wpick button.chip { min-height: 44px; }
+}
 details.more { background: var(--surface); border-radius: 18px; padding: 12px 16px; }
 details.more summary { cursor: pointer; font-weight: 600; list-style-position: inside; }
 .item .t { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -174,6 +215,10 @@ textarea { min-height: 84px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) { body { transition: none; } }
 </style>
 
+<header hidden class="compass-return">
+  <div class="between"><a href="/">← Back to Compass</a><strong>Astrowaves</strong></div>
+  <small></small>
+</header>
 <div class="app" id="app" aria-live="polite"></div>
 <nav class="tabs" id="tabs" hidden><div class="in">
   <button data-tab="today"><span class="g">&#9737;&#xFE0E;</span>Today</button>
@@ -189,6 +234,197 @@ textarea { min-height: 84px; resize: vertical; }
 (function () {
 'use strict';
 var P = window.StarswellPlan, HOST = window.AW_HOST || null, KEY = 'astrowaves-web';
+// The Compass web visit lives for one tab. Neither the handoff nor the
+// back link names an activity in the URL. The native host owns its calendar.
+var COMPASS_WEB = !HOST && /^(?:compass\.day|www\.compass\.day|localhost|127\.0\.0\.1)$/.test(location.hostname);
+var FROM_SAMPLE = COMPASS_WEB && new URLSearchParams(location.search).get('from') === 'sample';
+var FROM_COMPASS = COMPASS_WEB && new URLSearchParams(location.search).get('from') === 'compass';
+function compassOwner() {
+  try { return localStorage.getItem('obs_tester_id'); } catch (e) { return null; }
+}
+function compassVisit() {
+  if (!FROM_COMPASS) return null;
+  try {
+    var v = JSON.parse(sessionStorage.getItem('compass:astrowaves:visit'));
+    if (!v || !v.owner || v.owner !== compassOwner() || !v.destination ||
+        !Number.isFinite(v.sent) || v.sent > Date.now() || Date.now() - v.sent >= 7200000) return null;
+    return v;
+  } catch (e) { return null; }
+}
+var VISIT = compassVisit();
+function compassCalendar() {
+  var c = VISIT && VISIT.calendar;
+  if (!c || Date.now() - VISIT.sent >= 600000 || !Array.isArray(c.busy) ||
+      !Number.isFinite(c.from) || !Number.isFinite(c.until) || c.until <= c.from ||
+      !c.busy.every(function (b) { return b && b.start >= c.from && b.end <= c.until &&
+        Number.isFinite(b.start) && Number.isFinite(b.end) && b.end > b.start; })) return null;
+  return c;
+}
+function compassBlocks() {
+  var c = compassCalendar();
+  return c ? c.busy.map(function (b) {
+    return { title: 'Busy in Compass', start: new Date(b.start), end: new Date(b.end), free: false };
+  }) : [];
+}
+// Only the times and activity keys for intentionally linked reservations
+// cross this boundary. Compass rechecks the actual record on return.
+function compassBookings(want) {
+  var c = compassCalendar();
+  if (!c || !Array.isArray(c.booked)) return [];
+  return c.booked.filter(function (b) {
+    return b && b.want === want && Number.isFinite(b.start) && Number.isFinite(b.end) &&
+      b.start >= c.from && b.end <= c.until && b.end > b.start &&
+      c.busy.some(function (e) { return e.start <= b.start && e.end >= b.end; });
+  });
+}
+// A response after midnight belongs to the suggested day. Keep the time
+// of the response separately so an "other" log never claims the peak.
+function activityStamp(d) { return d.forWaveAt || d.at; }
+function dayStatus(gl, key) {
+  if (!COMPASS_WEB && !(HOST && HOST.native)) return null;
+  var entries = S.done.filter(function (d) { return d.want === gl.want && ymd(activityStamp(d)) === key; });
+  var count = entries.filter(function (d) { return d.how !== 'skip'; }).length;
+  var repeat = showOf(gl) === 'all' && gl.per === 'day' && count > 0 && count < gl.times && count === entries.length;
+  var bookings = compassBookings(gl.want).filter(function (b) {
+    return ymd(b.start) === key && (!repeat || b.end > Date.now());
+  });
+  var booking = bookings.find(function (b) { return b.end > Date.now(); }) || bookings[bookings.length - 1];
+  var status = booking ? { booked: booking } : null;
+  if (entries.length && !repeat) {
+    status = status || {};
+    status.label = count ? 'Logged today' : 'Skipped today';
+  }
+  return status;
+}
+function bookedButton(b, short) {
+  var text = short ? parts(b.start, { weekday: 'short' }) + ' <span>' + tm(b.start) + '</span> <span>In Compass</span>' : 'View in Compass';
+  return '<button class="' + (short ? 'chip on' : 'btn soft') + '" data-act="compass-booked" data-v="' +
+    esc(b.want) + '" data-start="' + b.start + '">' + text + '</button>';
+}
+function compassHeader() {
+  if (!FROM_COMPASS) return;
+  var bar = document.querySelector('.compass-return'), c = compassCalendar();
+  bar.hidden = false;
+  bar.querySelector('small').textContent = c
+    ? 'Busy times from Compass through ' + new Date(c.until - 1).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+    : 'Return to Compass to check availability before saving.';
+}
+function refreshVisit() {
+  if (!FROM_COMPASS) return;
+  var v = compassVisit();
+  if (VISIT && (!v || VISIT.sent !== v.sent)) {
+    VISIT = null; BUSY = []; PLAN = null;
+    closeSheet(); render(); compassHeader();
+  } else if (VISIT && VISIT.calendar && !compassCalendar()) {
+    VISIT.calendar = null; BUSY = []; PLAN = null;
+    compassHeader();
+    if (!layer.innerHTML) render();
+  }
+}
+// Search results show the start of the requested session. A timed wave
+// shows the peak. Keep that minute, including the second 1:30 in the fall.
+function compassStart(w) {
+  var at = w.id.indexOf('find:') === 0 ? w.start : w.at || w.start;
+  return w.offered || Math.floor(+new Date(at) / 60000) * 60000;
+}
+// Freeze the offered minute while a sheet is open. If the peak has
+// passed, the person can still begin while the wave is in progress.
+function updateWaveOffer(w) {
+  if (COMPASS_WEB || (HOST && HOST.native)) {
+    var peak = Math.floor(+new Date(w.at || w.start) / 60000) * 60000;
+    var now = Math.ceil(Date.now() / 60000) * 60000;
+    var end = +new Date(w.end);
+    w.offered = end > now ? Math.max(now, peak) : peak;
+    var until = w.offered + w.goal.dur * 60000;
+    w.tooLate = (P.fitsSession && !P.fitsSession(w.goal.want, w.offered, until, tz(), S.wake, S.sleep)) ||
+      (VISIT && new Date(w.offered).toDateString() !== new Date(until - 1).toDateString());
+  }
+  w.clash = clash(w);
+}
+function compassButton(w, primary) {
+  if (!COMPASS_WEB || w.kind === 'span' || +new Date(w.end) <= Date.now() || compassStart(w) < Date.now() - 60000) return '';
+  return '<button class="btn' + (primary ? '' : ' soft') + '" data-act="compass-review" data-id="' + esc(w.id) +
+    '" data-start="' + compassStart(w) + '">Review in Compass</button>';
+}
+function goToCompass(w, minutes, start, enable, booked) {
+  if (!COMPASS_WEB) return;
+  var visit = VISIT && compassVisit(), owner = compassOwner();
+  if (VISIT && (!visit || visit.sent !== VISIT.sent)) {
+    refreshVisit(); toast('Reopen Astrowaves from your current Compass account.'); return;
+  }
+  var proposal = null;
+  if (w) {
+    var goal = w.goal;
+    if (!goal || w.kind === 'span' || start !== compassStart(w)) {
+      toast('Choose the time again to continue.'); return;
+    }
+    proposal = { title: goalName(goal.mine), want: goal.want, start: start, minutes: minutes || goal.dur,
+      sourceZone: tz(), reason: w.reason || '', step: (P.GOALS[goal.want] || {}).step || '' };
+    if (w.oneOff) proposal.oneOff = true;
+  }
+  try {
+    sessionStorage.setItem('compass:astrowaves:review', JSON.stringify({
+      owner: owner, sent: Date.now(), visit: visit && visit.sent, proposal: proposal, booked: booked, enable: !!enable,
+      planet: !owner && w ? w.planet : undefined
+    }));
+  } catch (e) {
+    if (!w) { location.assign('/'); return; }
+    var msg = document.getElementById('compass-error');
+    if (!msg) { msg = document.createElement('p'); msg.id = 'compass-error'; msg.setAttribute('role', 'alert'); }
+    msg.textContent = 'This tab couldn’t keep your selection. You can still download a calendar file.';
+    document.activeElement.after(msg); return;
+  }
+  location.assign('/?from=astrowaves');
+}
+// If a guest leaves the sign-in form, reopen the very same clock time.
+// This is a one-use return, independent of any Compass account or calendar.
+function takeGuestChoice() {
+  if (!COMPASS_WEB || new URLSearchParams(location.search).get('from') !== 'review' || compassOwner()) return null;
+  try {
+    var key = 'compass:astrowaves:review', r = JSON.parse(sessionStorage.getItem(key));
+    if (!r || r.owner !== null || r.visit || !r.proposal) return null;
+    sessionStorage.removeItem(key);
+    var p = r.proposal;
+    if (!Number.isFinite(r.sent) || r.sent > Date.now() || Date.now() - r.sent >= 7200000 ||
+        !Object.prototype.hasOwnProperty.call(P.GOALS, p.want) ||
+        typeof p.title !== 'string' || !p.title.trim() || p.title.length > 500 ||
+        !Number.isSafeInteger(p.start) || p.start % 60000 || p.start < Date.now() - 60000 ||
+        p.start > Date.now() + 93 * 86400000 || p.sourceZone !== tz() ||
+        !Number.isInteger(p.minutes) || p.minutes < 1 || p.minutes > 1440) return null;
+    return { id: 'find:' + p.want + ':' + p.start, start: p.start, end: p.start + p.minutes * 60000,
+      kind: 'crossing', oneOff: p.oneOff === true, reason: typeof p.reason === 'string' ? p.reason : '',
+      planet: typeof r.planet === 'string' ? r.planet : null, why: p.reason ? [String(p.reason)] : [],
+      goal: { want: p.want, dur: p.minutes, lead: P.GOALS[p.want].lead, mine: { want: p.want, label: p.title } } };
+  } catch (e) { return null; }
+}
+// The strongest suggestion for two activities may be the same hour.
+// Keep both visible, and preselect only compatible full-length sessions.
+function weekOverlap(a, b) {
+  return compassStart(a) < compassStart(b) + b.goal.dur * 60000 &&
+    compassStart(b) < compassStart(a) + a.goal.dur * 60000;
+}
+function initialWeekSelection(picks) {
+  var chosen = [];
+  picks.slice().sort(function (a, b) {
+    return b.score - a.score || compassStart(a) - compassStart(b);
+  }).forEach(function (w) {
+    if (w.goal.mine.per === 'any') return;
+    if (!chosen.some(function (other) { return weekOverlap(w, other); })) chosen.push(w);
+  });
+  return chosen;
+}
+function checkWeek(chosen) {
+  if (!chosen.length) return 'Choose at least one time.';
+  for (var i = 0; i < chosen.length; i++) {
+    var w = chosen[i], title = goalName(w.goal.mine);
+    if (compassStart(w) < Date.now() - 60000) return 'Uncheck the time for ' + title + ' because it has passed.';
+    for (var j = i + 1; j < chosen.length; j++) {
+      if (weekOverlap(w, chosen[j])) return 'Choose one of the overlapping times for “' + title + '” and “' + goalName(chosen[j].goal.mine) + '”.';
+    }
+  }
+  return '';
+}
+// End Compass web visit.
 var V = '︎', GL = { Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃', Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '⯓' };
 var SG = { Aries: '♈', Taurus: '♉', Gemini: '♊', Cancer: '♋', Leo: '♌', Virgo: '♍', Libra: '♎', Scorpio: '♏', Sagittarius: '♐', Capricorn: '♑', Aquarius: '♒', Pisces: '♓' };
 var CITIES = [
@@ -218,7 +454,7 @@ function showChoice(forWhat, val) {
 function showOf(gl) { return gl.show === 'all' ? 'all' : 'best'; }
 // "Only the best" is the single best time of each day for that activity, so there is something every day; the
 // day's best is judged over the whole day, so it doesn't change as earlier waves pass.
-function dayTop(w) { var pg = w.goal; return bestOf(pg.windows.filter(function (x) { return ymd(x.start) === ymd(w.start) && !x.clash; })) === w; }
+function dayTop(w) { var pg = w.goal; return bestOf(pg.windows.filter(function (x) { return ymd(x.start) === ymd(w.start) && !x.clash && !x.tooLate; })) === w; }
 function shows(gl, w) { return showOf(gl) === 'all' || (w.goal ? dayTop(w) : w.tier === 'strong'); }
 function readOften(id) { var v = document.getElementById(id).value.split('|'); return { per: v[0], times: +v[1] }; }
 function splitCard(text, act, i) {
@@ -233,18 +469,50 @@ function splitGoals(text, times, per) {
 }
 // What the calendar card says: what is read, from where, or why nothing is.
 function calLine() {
-  var add = ' To add Google or Outlook, open Settings, then Calendar, then Calendar Accounts, add the account and turn on Calendars.';
-  if (S.calSkip) return 'Astrowaves is not checking your calendar, so some waves may land on times you are busy.';
-  if (!CAL) return 'Astrowaves will check the calendars on this iPhone once you allow it.' + add;
-  if (CAL.state === 'off') return 'Astrowaves doesn\u2019t have calendar access. iPhone only asks once, so open Settings, tap Calendars and choose Full Access, then come back here.';
-  var n = BUSY.length, src = (CAL.sources || []).filter(function (x) { return !/birthday|holiday|siri/i.test(x); });
-  return 'Reading ' + n + ' event' + (n === 1 ? '' : 's') + ' this week' + (src.length ? ' from ' + listAnd(src) : '') + '.' + add;
+  if (S.calSkip) return 'Astrowaves is using your waking hours without checking a calendar.';
+  if (!CAL) return 'Checking your calendars…';
+  if (CAL.state === 'off') return 'To check for conflicts, give Astrowaves full calendar access in Settings.';
+  if (CAL.state === 'error') return 'Astrowaves couldn’t check your calendar.';
+  if (CAL.state === 'missing') return 'This iPhone can no longer find one of the calendars you chose.';
+  var n = CAL.selected.length;
+  if (!n) return 'No calendars are selected, so Astrowaves uses your waking hours.';
+  var source = CAL.sources.length ? ' from ' + listAnd(CAL.sources) : '';
+  return 'Astrowaves checks ' + n + (n === 1 ? ' calendar' : ' calendars') + source + ' for busy times.';
 }
-// Which of the phone's calendars to read. Holidays, birthdays and Siri suggestions start unticked.
+function calendarPaused() {
+  return HOST && HOST.native && S.calAsked && !S.calSkip && (!CAL || CAL.state !== 'on') &&
+    !(S.calPicked && S.calIds && !S.calIds.length);
+}
+function calendarPanel() {
+  var buttons = '';
+  function button(action, label) {
+    return '<button class="btn soft wide" style="margin-top:8px" data-act="' + action + '">' + label + '</button>';
+  }
+  if (S.calSkip) buttons = button('cal-on', 'Check my calendar');
+  else if (CAL) {
+    if (CAL.state === 'off') buttons = button('cal-settings', 'Open Settings');
+    if ((CAL.calendars || []).length) buttons += button('cal-pick', 'Choose calendars');
+    if (CAL.state === 'error' || CAL.state === 'missing' || (CAL.state === 'on' && !CAL.calendars.length))
+      buttons += button('cal-retry', 'Try again');
+  }
+  if (calendarPaused()) buttons += button('cal-without', 'Continue without a calendar');
+  return '<div class="card"><strong>Calendar</strong><p class="small muted" style="margin:6px 0 0" role="status">' +
+    esc(calLine()) + '</p>' + buttons + '</div>';
+}
+function checkCalendarsAgain() {
+  CAL = null; BUSY = []; PLAN = null;
+  render();
+  HOST.refreshCalendar();
+}
+function calendarsUnavailable() {
+  var question = TAB === 'today' ? reflectCard().html : '';
+  return '<h1>' + (TAB === 'today' ? wd(new Date()) : TAB === 'week' ? 'Week' : 'Now') + '</h1>' + question + calendarPanel();
+}
+// Use the same selection the native planner applied, including an empty list.
 function calPickSheet() {
-  var cals = (CAL && CAL.calendars) || [], on = S.calIds && S.calIds.length ? S.calIds : cals.filter(function (c) { return !/birthday|holiday|siri|found in/i.test(c.title + ' ' + c.source); }).map(function (c) { return c.id; });
-  var groups = {}; cals.forEach(function (c) { (groups[c.source || 'On this iPhone'] = groups[c.source || 'On this iPhone'] || []).push(c); });
-  sheet('<h2>Which calendars should Astrowaves read?</h2><p class="small muted">It looks for times you are busy and leaves them out. Nothing leaves your phone.</p>' +
+  var cals = (CAL && CAL.calendars) || [], on = (CAL && CAL.selected) || [];
+  var groups = Object.create(null); cals.forEach(function (c) { (groups[c.source || 'On this iPhone'] = groups[c.source || 'On this iPhone'] || []).push(c); });
+  sheet('<h2>Which calendars should Astrowaves use?</h2><p class="small muted">Choose the calendars you want to plan around, or clear every box to use your waking hours alone.</p>' +
     Object.keys(groups).map(function (g) { return '<div class="eyebrow" style="margin-top:12px">' + esc(g) + '</div>' + groups[g].map(function (c) {
       return '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" class="calpick" value="' + esc(c.id) + '"' + (on.indexOf(c.id) >= 0 ? ' checked' : '') + ' style="width:22px;height:22px"> ' + esc(c.title) + '</label>'; }).join(''); }).join('') +
     '<p class="small muted" style="margin-top:12px">Don\u2019t see Google or Outlook? On your iPhone, open Settings, then Calendar, then Calendar Accounts, add the account and turn on Calendars. It shows up here after that.</p>' +
@@ -253,7 +521,7 @@ function calPickSheet() {
 function listAnd(a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]; }
 // What's new, shown once on Today after each update that brings something to notice, newest first. Bump the id to show it.
 var NEWS = [
-  { id: 4, items: ['Tap one of your things at the top of Today to change it, or add another.', 'Your calendar shows as grey bars on the day chart, and You lists which calendars are read.', 'Find a time now takes your own words, like \u201ca long walk with the dog.\u201d'] },
+  { id: 4, items: ['Tap one of your things at the top of Today to change it, or add another.', 'You can choose which calendars Astrowaves uses under You.', 'Find a time now takes your own words, like \u201ca long walk with the dog.\u201d'] },
   { id: 3, items: ['Time with friends is a new thing you can ask for.', 'Events marked free on your calendar no longer block a wave.'] }
 ];
 function newsCard() {
@@ -267,7 +535,7 @@ function newsCard() {
 function oftenWord(gl) { if (gl.per === 'any') return 'no set goal'; var o = OFTEN.filter(function (x) { return oftenIs(x, gl.times, gl.per); })[0]; return o ? o[2].toLowerCase() : gl.times + ' a ' + gl.per; }
 
 // ---------- state ----------
-function blank() { return { v: 1, goals: [], loc: null, wake: 7, sleep: 22.5, done: [], saved: [], words: {}, look: 'sun', glyphs: true, ping: 'gentle', plus: true, freeView: false, birth: null, onboarded: false }; }
+function blank() { return { v: 1, goals: [], loc: null, wake: 7, sleep: 22.5, done: [], saved: [], words: {}, look: 'sun', glyphs: true, ping: HOST && HOST.native ? 'saved' : 'gentle', plus: true, freeView: false, birth: null, onboarded: false }; }
 var S = (function () {
   var s = null;
   if (HOST && HOST.state) s = HOST.state;
@@ -276,7 +544,98 @@ var S = (function () {
   (o.goals || []).forEach(function (g) { if (!g.show) g.show = 'best'; });
   return o;
 })();
+function resetSheet() {
+  var where = HOST && HOST.native ? 'on this iPhone' : HOST ? 'in Scriptable' : 'in this browser';
+  var keep = HOST && !HOST.native ? 'Check Scriptable separately for reminders and location settings.' : '';
+  sheet('<h2>Start over ' + where + '?</h2>' +
+    '<p>This clears your Astrowaves activities, log, chart and preferences ' + where + '.' +
+    (HOST && HOST.native ? ' It also cancels Astrowaves notifications on this iPhone.' : '') + '</p>' +
+    (!HOST ? '<p>It also removes activity links and turns off suggestions on Today for every Compass account in this browser.</p>' : '') +
+    '<p class="small muted">Events you saved in Compass or Calendar stay in place, along with feedback and reports you already sent. ' + keep + '</p>' +
+    (S.sid ? '<p class="small">If you plan to request deletion of past reports, keep this ID first · <span class="num">' + esc(S.sid) + '</span></p>' : '') +
+    '<button class="btn wide" data-act="close">Keep my data</button>' +
+    '<button class="btn soft wide" data-act="confirm-reset">Clear Astrowaves ' + where + '</button>');
+}
+function forgetBrowserLinks() {
+  // The browser has one Astrowaves profile, even when people switch
+  // Compass accounts. Keep the calendar gaps and the unfinished form.
+  if (HOST) return;
+  if (VISIT && VISIT.calendar) VISIT.calendar.booked = [];
+  try {
+    var key = 'compass:astrowaves:visit', saved = JSON.parse(sessionStorage.getItem(key));
+    if (saved && saved.calendar && saved.calendar.booked) {
+      saved.calendar.booked = [];
+      sessionStorage.setItem(key, JSON.stringify(saved));
+    }
+  } catch (e) { /* A visit is optional when tab storage isn't available. */ }
+}
+function resetSession(replacement) {
+  clearTimeout(STAT_T); STATQ = []; hostQ = [];
+  forgetBrowserLinks();
+  S = Object.assign(blank(), replacement || {});
+  OB = { step: 0, text: '', guess: [], pick: null, flavor: null, times: 2, per: 'any', show: 'best' };
+  FIND = { want: null, minutes: null, when: null, text: '', oneOff: false }; FOUND = {};
+  CAL = null; BUSY = VISIT ? compassBlocks() : []; PLAN = null; PICKS = []; GS = null;
+  MCACHE = {}; MEET = null; RARE = null; SUN = null; SKYEV = null;
+  TAB = 'today'; WEEK_GOAL = 'all'; NOW_OFF = 0; LONG = 0;
+  phoneCheckIn = null; offeredCalendars = false; visitPrompt = null;
+  closeSheet(); render();
+}
+async function removePhoneAlerts() {
+  if (!(HOST && HOST.native)) return;
+  if (HOST.clearReminders && await HOST.clearReminders()) return;
+  sheet('<h2>Check your notifications</h2><p>This iPhone couldn’t confirm that it cleared all Astrowaves notifications. Try again or turn off notifications for Astrowaves in Settings.</p>' +
+    '<button class="btn wide" data-act="clear-alerts">Try again</button>' +
+    '<button class="btn soft wide" data-act="cal-settings">Open Settings</button>');
+}
+function startOver() {
+  if (phoneBusy) { toast('Wait for the current request to finish before starting over.'); return; }
+  try {
+    for (var i = localStorage.length - 1; i >= 0; i--) {
+      var key = localStorage.key(i);
+      if (key && (key.indexOf('aw-rare-') === 0 ||
+          (!HOST && /^(?:compass-wave-links|compass-show-waves):/.test(key)))) localStorage.removeItem(key);
+    }
+    localStorage.removeItem(KEY);
+  } catch (e) {
+    toast('Astrowaves couldn’t clear the data on this device.');
+    return;
+  }
+  resetSession();
+  if (HOST && !HOST.native) save();
+  removePhoneAlerts();
+}
+// Compass Today can add or undo a web activity while this tab is open.
+// Share the log without replacing a half-written activity or phone state.
+if (!HOST) {
+  var refreshLog = function (cleared) {
+    var fresh;
+    try { fresh = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return; }
+    if (fresh && fresh.v !== S.v) return;
+    // A page in the back-forward cache may have missed the removal.
+    // A replacement profile must not inherit this page's chart or log.
+    if (cleared || (S.onboarded && (!fresh || !fresh.onboarded || fresh.onboardedAt !== S.onboardedAt))) {
+      resetSession(fresh);
+      return;
+    }
+    // Another tab can opt out while this tab is waiting to send a batch.
+    if ((!fresh || fresh.stats !== true || fresh.sid !== S.sid) && S.stats === true) {
+      S.stats = false; S.statHold = []; STATQ = []; clearTimeout(STAT_T);
+      if (TAB === 'you') render();
+    }
+    if (!fresh || !Array.isArray(fresh.done) || JSON.stringify(fresh.done) === JSON.stringify(S.done)) return;
+    S.done = fresh.done;
+    PLAN = null;
+    if (!layer.innerHTML && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) render();
+  };
+  window.addEventListener('storage', function (e) {
+    if (e.key === KEY || e.key === null) refreshLog(e.newValue === null);
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) refreshLog(); });
+}
 function save() {
+  // Changing a search or dismissing a hint must not persist a one-off city.
+  if (quickSearch()) return;
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   if (HOST) host('save', S);
   PLAN = null;
@@ -285,7 +644,7 @@ var hostQ = [];
 function host(a, d) { hostQ.push({ a: a, d: d }); if (hostQ.length === 1) setTimeout(flushHost, 0); }
 function flushHost() { if (!hostQ.length) return; var m = hostQ.shift(); if (HOST.post) { HOST.post(m.a, m.d); if (hostQ.length) setTimeout(flushHost, 0); return; } location.href = 'aw://x?a=' + m.a + '&d=' + encodeURIComponent(JSON.stringify(m.d)); if (hostQ.length) setTimeout(flushHost, 120); }
 var CAL = HOST && HOST.cal || null;
-var BUSY = (HOST && HOST.busy || []).map(function (b) { return { title: b.title, start: new Date(b.start), end: new Date(b.end), free: !!b.free }; });
+var BUSY = VISIT ? compassBlocks() : (HOST && HOST.busy || []).map(function (b) { return { title: b.title, start: new Date(b.start), end: new Date(b.end), free: !!b.free }; });
 
 // ---------- helpers ----------
 var tz = function () { return (S.loc && S.loc.tz) || Intl.DateTimeFormat().resolvedOptions().timeZone; };
@@ -296,7 +655,7 @@ function g(pl) { return S.glyphs && GL[pl] ? '<span class="g" style="color:' + p
 function planetArc(small) {
   var ps = Object.keys(GL), n = ps.length, W = 346, H = small ? 56 : 92;
   return '<svg class="parc" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><path d="M8 ' + (H - 4) + ' Q ' + W / 2 + ' ' + (small ? -24 : -40) + ' ' + (W - 8) + ' ' + (H - 4) + '" fill="none" stroke="var(--line)" stroke-width="1.4" stroke-dasharray="2 5"/>' +
-    ps.map(function (p, i) { var t = (i + .5) / n, x = 8 + (W - 16) * t, y = (1 - t) * (1 - t) * (H - 4) + 2 * (1 - t) * t * (small ? -24 : -40) + t * t * (H - 4); return '<text x="' + x.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" font-size="' + (small ? 17 : 22) + '" text-anchor="middle" class="g" fill="' + pc(p) + '">' + GL[p] + '</text>'; }).join('') + '</svg>';
+    ps.map(function (p, i) { var t = (i + .5) / n, x = 8 + (W - 16) * t, y = (1 - t) * (1 - t) * (H - 4) + 2 * (1 - t) * t * (small ? -24 : -40) + t * t * (H - 4); return '<text x="' + x.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" font-size="' + (small ? 17 : 22) + '" text-anchor="middle" class="g" fill="' + pc(p) + '">' + GL[p] + V + '</text>'; }).join('') + '</svg>';
 }
 function obSteps(k) { return '<div class="steps" aria-hidden="true">' + [1, 2, 3].map(function (i) { return '<i' + (i <= k ? ' class="on"' : '') + '></i>'; }).join('') + '</div>'; }
 function gs(sign) { return S.glyphs && SG[sign] ? '<span class="g">' + SG[sign] + V + '</span> ' : ''; }
@@ -308,7 +667,11 @@ function tm(d) { return hm(d) + ' ' + ap(d); }
 function range(a, b) { return ap(a) === ap(b) ? hm(a) + ' to ' + hm(b) + ' ' + ap(b) : tm(a) + ' to ' + tm(b); }
 function wd(d) { return parts(d, { weekday: 'long' }); }
 function ymd(d) { return parts(d, { year: 'numeric', month: '2-digit', day: '2-digit' }); }
-function dayName(d) { var n = new Date(); if (ymd(d) === ymd(n)) return 'Today'; if (ymd(d) === ymd(+n + 864e5)) return 'Tomorrow'; return wd(d); }
+function atHour(d, h) {
+  // The previous engine can still be cached after an update.
+  return Sky.localAt ? Sky.localAt(d, tz(), h) : new Date(+d + (h - localHour(d)) * 3600e3);
+}
+function dayName(d) { var n = new Date(); if (ymd(d) === ymd(n)) return 'Today'; if (ymd(d) === ymd(atHour(n, 36))) return 'Tomorrow'; return wd(d); }
 function localHour(d) { var p = parts(d, { hour: 'numeric', minute: '2-digit', hour12: false }).split(':'); return (+p[0] % 24) + (+p[1]) / 60; }
 function hhmm(h) { var H = Math.floor(h), M = Math.round((h - H) * 60), d = new Date(2000, 0, 1, H, M); return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase(); }
 function inMin(d) { var m = Math.round((+d - Date.now()) / 60000); if (m < 1) return 'now'; if (m < 60) return 'in ' + m + ' min'; var h = Math.floor(m / 60); if (h < 24) return 'in ' + h + ' h' + (m % 60 ? ' ' + (m % 60) : ''); return dayName(d); }
@@ -318,17 +681,18 @@ function feelOf(gl) { var f = P.flavorOf(gl.want, actOf(gl)); return f ? f.feel 
 // Say it back, so the person and the app agree on what this intention is before any wave is suggested.
 function sayBack(gl) {
   var feel = feelOf(gl), leads = P.leadsOf(actOf(gl)); if (!feel) return '';
-  return 'For you, ' + esc(goalName(gl)).toLowerCase() + ' is ' + esc(feel.toLowerCase()) + ', so ' + leads.map(function (p) { return g(p) + ' ' + (p === 'Moon' || p === 'Sun' ? 'the ' + p : p); }).join(' and ') + ' lead.';
+  return 'Astrowaves uses “' + esc(feel) + '” for ' + esc(goalName(gl)) + ', which puts more weight on ' +
+    leads.map(function (p) { return g(p) + ' ' + (p === 'Moon' || p === 'Sun' ? 'the ' + p : p); }).join(' and ') + '.';
 }
 function flavorChips(want, current, act) {
   var F = P.FLAVORS[want]; if (!F) return '';
   return '<div class="field"><label>Which of these is closest?</label><div class="row" style="flex-wrap:wrap;gap:6px">' + F.map(function (f, i) {
     var on = current ? current === f[0] : i === 0;
-    return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + f[0] + '">' + P.leadsOf(f[2]).map(function (p) { return S.glyphs ? '<span class="g">' + GL[p] + V + '</span>' : ''; }).join('') + ' ' + esc(f[1]) + '</button>';
+    return '<button class="chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="' + act + '" data-v="' + f[0] + '">' + P.leadsOf(f[2]).map(function (p) { return S.glyphs ? '<span class="g">' + GL[p] + V + '</span>' : ''; }).join('') + ' ' + esc(f[1]) + '</button>';
   }).join('') + '</div></div>';
 }
 function goalName(gl) { return gl.label || (P.GOALS[gl.want] || {}).name || gl.want; }
-function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
+function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; (layer && layer.open ? layer : document.body).appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
 function isArtifact() { return !HOST && !/compass\.day$|localhost|127\.0\.0\.1/.test(location.hostname); }
 
 // ---------- sky color follows the local sun ----------
@@ -364,50 +728,93 @@ function paint() {
 
 // ---------- the plan ----------
 var PLAN = null, PLAN_AT = 0;
-function natal() { return plusOn() && S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null; }
+function natal() { return S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null; }
 function plan() {
   if (!S.loc || !S.goals.length) return null;
   if (PLAN && Date.now() - PLAN_AT < 10 * 60000) return PLAN;
   // The goal is a tally, not a filter: the engine looks for the best time every day for every activity.
   var goals = S.goals.map(function (x) { return { want: x.want, act: actOf(x), times: 1, per: 'day', precision: x.precision }; });
   PLAN = P.plan({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep, goals: goals, max: plusOn() ? 12 : 2, natal: natal(), busy: BUSY });
-  PLAN.goals.forEach(function (pg, i) { pg.mine = S.goals[i]; pg.windows.forEach(function (w) { w.goal = pg; w.id = pg.want + ':' + (+new Date(w.start)); w.clash = clash(w); }); pg.spans.forEach(function (w) { w.goal = pg; w.id = pg.want + ':span:' + (+new Date(w.start)); }); });
+  PLAN.goals.forEach(function (pg, i) { pg.mine = S.goals[i]; pg.windows.forEach(function (w) { w.goal = pg; w.id = pg.want + ':' + (+new Date(w.start)); updateWaveOffer(w); }); pg.spans.forEach(function (w) { w.goal = pg; w.id = pg.want + ':span:' + (+new Date(w.start)); }); });
   PLAN_AT = Date.now();
   return PLAN;
 }
 // Only events marked busy hold a wave. One marked free still shows on the wave, so the person decides.
-function overlaps(w) { var a = +new Date(w.at || w.start), b = a + ((w.goal && w.goal.dur) || 30) * 60000; return BUSY.filter(function (e) { return +e.start < b && +e.end > a; }); }
+function overlaps(w) { var a = w.offered || +new Date(w.at || w.start), b = a + ((w.goal && w.goal.dur) || 30) * 60000; return BUSY.filter(function (e) { return +e.start < b && +e.end > a; }); }
 function clash(w) { return overlaps(w).filter(function (e) { return !e.free; })[0] || null; }
 function alsoOn(w) { return overlaps(w).filter(function (e) { return e.free; })[0] || null; }
 // One time to act on per activity: the best wave still ahead today, or else the best on the next day that has one.
 function bestOf(xs) { return xs.slice().sort(function (a, b) { return (b.score - a.score) || (new Date(a.start) - new Date(b.start)); })[0] || null; }
 // Every screen that names "the best time" (setup, Today, Now, Week, Plan my week) asks these two, so they agree.
-function ahead(pg) { var now = Date.now(); return pg.windows.filter(function (w) { return +new Date(w.end) > now && !w.clash && shows(pg.mine, w); }); }
+function ahead(pg) {
+  var now = COMPASS_WEB || (HOST && HOST.native) ? Math.ceil(Date.now() / 60000) * 60000 : Date.now();
+  return pg.windows.filter(function (w) {
+    return +new Date(w.end) > now && !w.clash && !w.tooLate && shows(pg.mine, w) &&
+      !S.done.some(function (d) { return d.wave === w.id; });
+  });
+}
 function dayBest(pg, key) { return bestOf(ahead(pg).filter(function (w) { return ymd(w.start) === key; })); }
 function pickFor(pg) {
-  var t = dayBest(pg, ymd(new Date()));
+  var key = ymd(new Date()), status = dayStatus(pg.mine, key);
+  if (status) return { pg: pg, today: true, status: status };
+  var t = dayBest(pg, key);
   if (t) return { pg: pg, w: t, today: true };
-  var first = ahead(pg)[0];
+  var first = ahead(pg).find(function (w) { return !dayStatus(pg.mine, ymd(w.start)); });
   return { pg: pg, w: first ? dayBest(pg, ymd(first.start)) : null, today: false };
 }
 function picks() { var p = plan(); return p ? p.goals.map(pickFor) : []; }
 // The best time on each of the next seven days (today through six days on), one per day.
-function weekBest(pg) { var out = []; for (var i = 0; i < 7; i++) { var w = dayBest(pg, ymd(new Date(Date.now() + i * 864e5))); if (w) out.push(w); } return out; }
+function weekBest(pg) {
+  return weekDays().map(function (d) { var key = ymd(d); return dayStatus(pg.mine, key) ? null : dayBest(pg, key); }).filter(Boolean);
+}
 function pickIds() { var m = {}; picks().forEach(function (k) { if (k.w && k.today) m[k.w.id] = 1; }); return m; }
+function primaryTimingAction(w) {
+  if (!COMPASS_WEB) return '<button class="btn" data-act="remind" data-id="' + w.id + '">Remind me</button>';
+  if (VISIT) return compassButton(w, true);
+  return '<button class="btn" data-act="calendar-options" data-id="' + esc(w.id) + '">Calendar options</button>';
+}
+// Once today is accounted for, show one optional route to the next
+// real opening. Never create a repeat, appointment or reminder here.
+function nextActivity(pg) {
+  var days = weekDays();
+  for (var i = 1; i < days.length; i++) {
+    var key = ymd(days[i]), status = dayStatus(pg.mine, key);
+    if (status && status.booked) return bookedButton(status.booked, true);
+    if (status) continue;
+    var w = dayBest(pg, key);
+    if (w) {
+      var at = w.offered || w.at || w.start;
+      return '<button class="chip" data-act="wave" data-id="' + esc(w.id) + '">See ' + esc(wd(at)) + ' at ' + tm(at) + '</button>';
+    }
+  }
+  return '';
+}
 function pickCard(k) {
-  var gl = k.pg.mine, w = k.w, n = doneIn(gl), c = goalColor(gl.want);
-  var tally = gl.per === 'any' ? (n ? n + ' this week' : '') : n + ' of ' + gl.times + ' this ' + gl.per;
+  var gl = k.pg.mine, w = k.w, c = goalColor(gl.want);
+  var tally = goalTally(gl);
   var span = k.pg.spans.filter(function (s) { return +new Date(s.start) <= Date.now() + 864e5 && +new Date(s.end) > Date.now(); })[0];
   var h = '<div class="pick" style="--pc:' + (w ? pc(w.planet) : c) + '"><div class="between"><span class="eyebrow">' + esc(goalName(gl)) + '</span><span class="small muted num">' + esc(tally) + '</span></div>';
+  if (k.status) {
+    var b = k.status.booked;
+    if (b) {
+      var recorded = b.end <= Date.now() && k.status.label;
+      return h + '<div class="pt"><span class="num">' + range(b.start, b.end) + '</span></div>' +
+        (recorded ? '<div class="small muted">' + recorded + '</div>' : '') +
+        '<div class="acts">' + bookedButton(b, false) + (recorded ? nextActivity(k.pg) : '') + '</div></div>';
+    }
+    var next = nextActivity(k.pg);
+    return h + '<div class="small muted">' + k.status.label + '</div>' + (next ? '<div class="acts">' + next + '</div>' : '') + '</div>';
+  }
   if (!w) return h + '<p class="small" style="margin:4px 0 0">Nothing stands out this coming week, but Now shows what each hour suits.</p></div>';
-  var at = w.at || w.start;
+  var at = w.offered || w.at || w.start;
   h += '<div class="pt"><span class="time num">' + (k.today ? '' : '<span class="pday">' + esc(dayName(at)) + '</span> ') + hm(at) + '<small>' + ap(at) + '</small></span><span class="pw">' + (S.glyphs && GL[w.planet] ? '<span class="g" style="font-style:normal">' + GL[w.planet] + V + '</span> ' : '') + esc(word(w.planet, gl)) + '</span></div>';
-  h += '<div class="small muted">' + (k.today ? esc(w.reason || 'Your best time today') : (showOf(gl) === 'best' ? 'No standout time is left today' : 'Nothing good is left today') + (w.reason ? ' · ' + esc(w.reason) : '')) + '</div>';
+  h += '<div class="small muted">' + (k.today ? esc(w.reason || 'Your best time today') : 'Next suggestion' + (w.reason ? ' · ' + esc(w.reason) : '')) + '</div>';
   if (w.natal) h += '<div class="small" style="font-weight:600">Timed to your chart</div>';
-  if (k.today) remember(w);
+  if (k.today && !document.hidden && !layer.innerHTML) remember(w);
   if (k.today && (P.GOALS[gl.want] || {}).step) h += '<div class="small">To start, ' + esc(P.GOALS[gl.want].step) + '.</div>';
   if (alsoOn(w)) h += '<div class="small muted">' + esc(alsoOn(w).title) + ' is on your calendar then, marked free</div>';
-  return h + '<div class="acts"><button class="btn" data-act="remind" data-id="' + w.id + '">Remind me</button><button class="btn soft" data-act="wave" data-id="' + w.id + '">Why then?</button></div></div>';
+  var action = primaryTimingAction(w); // The phone schedules reminders directly.
+  return h + '<div class="acts">' + action + '<button class="btn soft" data-act="wave" data-id="' + w.id + '">Why then?</button></div></div>';
 }
 function allWaves() { var p = plan(); if (!p) return []; var out = []; p.goals.forEach(function (pg) { out = out.concat(pg.windows); }); return out.sort(function (a, b) { return new Date(a.start) - new Date(b.start); }); }
 function findWave(id) { if (FOUND[id]) return FOUND[id]; var p = plan(); if (!p) return null; var hit = null; p.goals.forEach(function (pg) { pg.windows.concat(pg.spans).forEach(function (w) { if (w.id === id) hit = w; }); }); return hit; }
@@ -415,77 +822,167 @@ function findWave(id) { if (FOUND[id]) return FOUND[id]; var p = plan(); if (!p)
 // ---------- views ----------
 var TAB = 'today', NOW_OFF = 0, WEEK_GOAL = 'all', LONG = 0, WEEK_MODE = 'shore', SKYEV = null;
 var app = document.getElementById('app'), layer = document.getElementById('layer'), tabs = document.getElementById('tabs');
+if ((COMPASS_WEB || (HOST && HOST.native)) && typeof HTMLDialogElement !== 'undefined' && HTMLDialogElement.prototype.showModal) {
+  var dialog = document.createElement('dialog');
+  dialog.id = 'layer';
+  layer.replaceWith(dialog);
+  layer = dialog;
+  dialog.addEventListener('cancel', function (event) { event.preventDefault(); closeSheet(); });
+}
+if (FROM_SAMPLE || (COMPASS_WEB && new URLSearchParams(location.search).get('from') === 'review')) {
+  var previewBar = document.querySelector('.compass-return');
+  previewBar.hidden = false;
+  previewBar.querySelector('small').hidden = true;
+}
+if (FROM_COMPASS) {
+  compassHeader();
+  document.querySelector('.compass-return a').addEventListener('click', function (event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    goToCompass(null);
+  });
+  window.addEventListener('pageshow', refreshVisit);
+  window.addEventListener('focus', refreshVisit);
+  window.addEventListener('storage', function (event) { if (!event.key || event.key === 'obs_tester_id') refreshVisit(); });
+  setInterval(refreshVisit, 60000);
+}
 function render() {
+  if (COMPASS_WEB && PLAN && !layer.innerHTML) PLAN.goals.forEach(function (pg) {
+    pg.windows.forEach(updateWaveOffer);
+  });
   paint();
   var stars = '<svg class="stars" viewBox="0 0 390 150" preserveAspectRatio="none" aria-hidden="true">' + [[40, 30, 1.2], [96, 64, 1], [160, 22, 1.4], [214, 80, 1], [268, 38, 1.2], [330, 70, 1], [360, 24, 1.3], [128, 108, .9], [300, 118, .9]].map(function (s) { return '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="currentColor" opacity=".6"/>'; }).join('') + '</svg>';
   if (!S.onboarded) { tabs.hidden = true; app.innerHTML = (stars + onboarding()).split('\u2BD3\uFE0E').join('\u2BD3'); return; }
   tabs.hidden = false;
-  [].forEach.call(tabs.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === TAB); });
+  [].forEach.call(tabs.querySelectorAll('button'), function (b) {
+    var active = b.getAttribute('data-tab') === TAB;
+    b.classList.toggle('on', active);
+    if (active) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   var v = { today: today, now: nowView, week: week, almanac: almanac, you: you }[TAB] || today;
+  if (calendarPaused() && (TAB === 'today' || TAB === 'now' || TAB === 'week')) v = calendarsUnavailable;
   app.innerHTML = (stars + v()).split('\u2BD3\uFE0E').join('\u2BD3');
+  [].forEach.call(app.querySelectorAll('[data-act="wk-goal"], [data-act="wk-mode"], [data-act="long"]'), function (b) {
+    b.setAttribute('aria-pressed', b.classList.contains('on'));
+  });
 }
 
 // Onboarding: what you would like more of, where you are, then your first wave (with "too early?").
 var OB = { step: 0, text: '', guess: [], pick: null, flavor: null, times: 2, per: 'any', show: 'best' };
 function obBack() { return '<button class="obback" data-act="ob-back" aria-label="Back">\u2039 Back</button>'; }
+// A task can need one time without becoming a repeating Astrowaves
+// activity. A city chosen for that search stays in memory for this visit.
+function quickSearch() {
+  var to = VISIT && VISIT.destination;
+  return !S.onboarded && to && to.view === 'find' &&
+    Object.prototype.hasOwnProperty.call(P.GOALS, to.want) ? to : null;
+}
+function useCity(place) {
+  S.loc = place; SUN = null;
+  if (quickSearch()) {
+    render(); openFromCompass(); return;
+  }
+  save(); OB.step = COMPASS_WEB || (HOST && HOST.native) ? 3 : 5; render();
+}
+function finishSetup() {
+  if (S.onboarded) return;
+  // The first card can lead straight to Compass or an .ics file without
+  // visiting Today. Keep only the suggestion the person actually saw.
+  var w = OB.firstSuggestion;
+  if (COMPASS_WEB && OB.step === 3 && w && !w.oneOff &&
+      S.goals.some(function (gl) { return gl.want === w.goal.want; })) remember(w);
+  OB.firstSuggestion = null;
+  S.onboarded = true; S.onboardedAt = Date.now();
+  stat('setup', { step: 'done' }); S.newsSeen = NEWS[0].id; save();
+}
+function unmatchedActivity() {
+  return '<div class="field"><label for="ob-kind">Which activity comes closest?</label>' +
+    '<select id="ob-kind"><option value="">Choose an activity</option>' +
+    Object.keys(P.GOALS).map(function (k) {
+      return '<option value="' + k + '">' + esc(P.GOALS[k].name) + '</option>';
+    }).join('') + '</select><small class="muted">Astrowaves will keep your wording.</small></div>';
+}
 function onboarding() {
-  if (OB.statStep !== OB.step) { OB.statStep = OB.step; stat('setup', { step: 's' + OB.step }); }
+  OB.firstSuggestion = null;
+  var quick = quickSearch();
+  if (quick && S.loc) {
+    return '<div class="onb">' + planetArc(true) + '<h1>' + esc(P.GOALS[quick.want].name) + '</h1>' +
+      '<p>' + esc(S.loc.city) + ' · ' + durationLabel(quick.minutes) + '</p>' +
+      '<button class="btn wide" data-act="quick-find">Compare times</button>' +
+      '<button class="btn soft wide" data-act="quick-city">Choose another city</button></div>';
+  }
+  if (OB.statStep !== OB.step) {
+    OB.statStep = OB.step;
+    if (!quick) stat('setup', { step: 's' + OB.step });
+    if (COMPASS_WEB) scrollTo(0, 0);
+  }
   if (OB.step === 0) return '<div class="onb">' +
     planetArc() + '<div class="eyebrow">Astrowaves</div>' +
     '<div class="lede">Check the stars like you check the weather.</div>' +
-    '<p class="muted">Tell Astrowaves what you would like more of in your life. It finds the good times in your sky for it and lets you know before they come.</p>' +
+    '<p class="muted">Pick something you want to do more often and Astrowaves will use the sky over your city to suggest a time.</p>' +
     '<div style="flex:1"></div><button class="btn wide" data-act="ob-next">Begin</button>' +
-    '<p class="small muted">Everything you tell it stays on this device.</p></div>';
+    '<p class="small muted">' + (COMPASS_WEB ? 'You can use Astrowaves here without a Compass account.' : 'Your activities and birth details stay on this device.') + '</p></div>';
   if (OB.step === 1) {
     var guess = OB.text ? P.match(OB.text).slice(0, 3) : [], many = OB.keepOne ? '' : splitCard(OB.text, 'ob-split');
+    if (OB.pick && guess.indexOf(OB.pick) < 0) guess.unshift(OB.pick);
     // With a list, how often comes first, since splitting applies it to each piece.
-    return '<div class="onb">' + obBack() + planetArc(true) + obSteps(1) + '<div class="eyebrow">' + (S.goals.length ? 'One more' : 'Step 1 of 3') + '</div>' +
+    return '<div class="onb">' + (FROM_SAMPLE || FROM_COMPASS ? '' : obBack()) + planetArc(true) + obSteps(1) + '<div class="eyebrow">' + (S.goals.length ? 'One more' : 'Step 1 of 3') + '</div>' +
       '<h1>' + (S.goals.length ? 'Is there something else you keep meaning to do?' : 'What is one thing you would like to do more often?') + '</h1>' +
-      '<p class="muted small">' + (S.goals.length ? 'Something you keep putting off pairs well with the one you just picked, though one is plenty to start with.' : 'Start with one, in your own words, and you can add a second on the next screen.') + '</p>' +
-      '<textarea id="ob-text" placeholder="getting to the gym, painting again, calling my sister">' + esc(OB.text) + '</textarea>' +
+      '<p class="muted small">' + (S.goals.length ? 'Something you keep putting off pairs well with the one you just picked, though one is plenty to start with.' : 'Use your own words or choose an activity below.') + '</p>' +
+      '<textarea id="ob-text" aria-label="Activity" placeholder="getting to the gym, painting again, calling my sister">' + esc(OB.text) + '</textarea>' +
       '<div class="row" style="flex-wrap:wrap;gap:6px">' + STARTERS.filter(function (s) { return !S.goals.some(function (x) { return x.want === s[1]; }); }).map(function (s) { return '<button class="chip gc" style="--gc:' + goalColor(s[1]) + '" data-act="ob-starter" data-v="' + esc(s[0]) + '"><span class="g">' + topGlyph(s[1]) + V + '</span> ' + esc(s[0]) + '</button>'; }).join('') + '</div>' +
-      many + (many ? '<button class="btn soft wide" data-act="ob-keepone">Keep it as one</button>' : '') + (guess.length && !many ? '<p class="small muted" style="margin:0">Reading this as <strong>' + esc(P.GOALS[OB.pick || guess[0]].name) + '</strong>' + (guess.length > 1 ? ', or did you mean ' + guess.filter(function (k) { return k !== (OB.pick || guess[0]); }).map(function (k) { return '<button class="chip" style="padding:2px 10px" data-act="ob-pick" data-v="' + k + '">' + esc(P.GOALS[k].name) + '</button>'; }).join(' ') + '?' : '.') + '</p>' : (OB.text && !many ? '<div class="card small">Nothing matched yet. Try a few more words, or pick one of the suggestions.</div>' : '')) +
+      many + (many ? '<button class="btn soft wide" data-act="ob-keepone">Keep it as one</button>' : '') + (guess.length && !many ? '<p class="small muted" style="margin:0">Reading this as <strong>' + esc(P.GOALS[OB.pick || guess[0]].name) + '</strong>' + (guess.length > 1 ? ', or did you mean ' + guess.filter(function (k) { return k !== (OB.pick || guess[0]); }).map(function (k) { return '<button class="chip" style="padding:2px 10px" data-act="ob-pick" data-v="' + k + '">' + esc(P.GOALS[k].name) + '</button>'; }).join(' ') + '?' : '.') + '</p>' : (OB.text.trim() && !many ? unmatchedActivity() : '')) +
       '<div style="flex:1"></div>' + (many ? '' : '<button class="btn wide" data-act="ob-goal"' + (guess.length ? '' : ' disabled style="opacity:.5"') + '>Continue</button>') +
       (S.goals.length ? '<button class="btn soft wide" data-act="ob-skip">Just the one for now</button>' : '') + '</div>';
   }
-  if (OB.step === 2) return '<div class="onb">' + obBack() + planetArc(true) + obSteps(2) + '<div class="eyebrow">Step 2 of 3</div><h1>Where are you now?</h1>' +
-    '<p class="muted">Waves follow the sky over where you are today, when the planets rise, set and pass overhead, so pick where you will be rather than where you were born. Your birth chart is a separate layer you can add later under You.</p>' +
+  if (quick || OB.step === 2) return '<div class="onb">' + (quick ? '' : obBack()) + planetArc(true) +
+    (quick ? '<div class="eyebrow">' + esc(P.GOALS[quick.want].name) + ' · ' + durationLabel(quick.minutes) + '</div>'
+      : obSteps(2) + '<div class="eyebrow">Step 2 of 3</div>') + '<h1>Where will you be?</h1>' +
+    '<p class="muted">' + (quick ? 'Astrowaves will use this city for a single search without adding an activity to your list.'
+      : 'Astrowaves uses the sky over this location to suggest times. You can add a birth chart later under You.') + '</p>' +
     (navigator.geolocation && !isArtifact() ? '<button class="btn wide" data-act="ob-geo">Use my location</button>' : '') +
-    '<div class="field"><label for="ob-city">Or pick the nearest city</label><select id="ob-city"><option value="">Choose a city</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field"><label for="ob-city">Or pick the nearest city</label><select id="ob-city"><option value="">Choose a city</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '"' + (S.loc && S.loc.city === c[0] ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('') + '</select></div>' +
     '<div style="flex:1"></div><button class="btn soft wide" data-act="ob-city">Use this city</button></div>';
-  // On the iPhone, say which calendars it reads before iOS asks, since iOS names only "Calendar". Google and
+  // Explain how iPhone calendar choices affect suggestions. Google and
   // Outlook calendars count once their account is added to the phone; the app never signs in to them itself.
   if (OB.step === 5) return '<div class="onb">' + obBack() + planetArc(true) + obSteps(3) + '<div class="eyebrow">Optional</div><h1>When were you born?</h1>' +
-    '<p class="muted">With your birthday, Astrowaves times your waves to your own chart as well as to today\u2019s sky. A birth time and city make it sharper, and you can add or change this later under You.</p>' +
+    '<p class="muted">Astrowaves can use your birth chart to suggest times. Your details stay on this device, and you can add them later under You.</p>' +
     chartBlock() + '<div style="flex:1"></div><button class="btn soft wide" data-act="ob-nobirth">Skip for now</button></div>';
   if (OB.step === 4) return '<div class="onb">' + obBack() + '<div class="eyebrow">One last thing</div><h1>Should Astrowaves check your calendar?</h1>' +
-    '<p class="muted">You choose which calendars it reads, from Google, Outlook, iCloud or any other account on this iPhone. It leaves out times when you already have something on, and nothing leaves your phone.</p>' +
+    '<p class="muted">Astrowaves looks for busy times on this iPhone using the calendars you choose. You can change your selection under You.</p>' +
     '<div class="card small"><strong>Use Google Calendar or Outlook?</strong><br>Those count too, once the account is added to your iPhone. In Settings, open Calendar, then Calendar Accounts, and turn on Calendars for that account.</div>' +
     '<div style="flex:1"></div><button class="btn wide" data-act="ob-cal" data-v="yes">Check my calendar</button><button class="btn soft wide" data-act="ob-cal" data-v="no">Not now</button></div>';
   // Step 3: the first wave, with the day hours right there.
   var w = picks().map(function (k) { return k.w; }).filter(Boolean).sort(function (a, b) { return new Date(a.at || a.start) - new Date(b.at || b.start); })[0];
-  return '<div class="onb">' + obBack() + planetArc(true) + obSteps(3) + '<div class="eyebrow">Step 3 of 3</div><h1>Your first wave.</h1>' +
+  OB.firstSuggestion = w;
+  return '<div class="onb">' + obBack() + planetArc(true) + obSteps(3) + '<div class="eyebrow">Step 3 of 3</div><h1>Your first suggestion</h1>' +
     S.goals.map(function (gl) { var t = sayBack(gl); return t ? '<p class="small" style="margin:0">' + t + ' <button class="chip" data-act="editgoal" data-i="' + S.goals.indexOf(gl) + '">Change</button></p>' : ''; }).join('') +
-    (w ? heroCard(w, true) : '<div class="card">No waves fit your hours this coming week. Widen your day below.</div>') +
-    '<div class="card"><div class="between"><strong>Too early or too late?</strong><span class="small muted">Waves stay inside your day</span></div>' + dayHours() + '</div>' +
-    '<div style="flex:1"></div><button class="btn wide" data-act="ob-done">Show me my day</button></div>';
+    (w ? heroCard(w, true) : '<div class="card">No time stands out around your plans and waking hours this week.</div>') +
+    ((COMPASS_WEB || (HOST && HOST.native)) && !VISIT && !S.birth ? '<button class="chip" data-act="ob-chart">Add my birth chart (optional)</button>' : '') +
+    '<div class="card"><strong>Your waking hours</strong>' + dayHours() + '</div>' +
+    '<div style="flex:1"></div>' + (VISIT && VISIT.destination.view === 'setup'
+      ? '<button class="btn wide" data-act="ob-done" data-v="compass">Show my times on Compass Today</button>' +
+        '<button class="btn soft wide" data-act="ob-done">Stay in Astrowaves</button>'
+      : '<button class="btn wide" data-act="ob-done">' + (VISIT && VISIT.destination.view === 'find' ? 'Compare times' : 'Show me my day') + '</button>') + '</div>';
 }
 function dayHours() {
   var opts = function (from, to, sel) { var o = ''; for (var h = from; h <= to; h += 0.5) o += '<option value="' + h + '"' + (h === sel ? ' selected' : '') + '>' + hhmm(h % 24) + '</option>'; return o; };
   return '<div class="row" style="margin-top:10px"><div class="field" style="flex:1"><label for="wake">My day starts</label><select id="wake" data-set="wake">' + opts(4, 12, S.wake) + '</select></div>' +
-    '<div class="field" style="flex:1"><label for="sleep">and winds down</label><select id="sleep" data-set="sleep">' + opts(18, 25.5, S.sleep) + '</select></div></div>';
+    '<div class="field" style="flex:1"><label for="sleep">Bedtime</label><select id="sleep" data-set="sleep">' + opts(18, 25.5, S.sleep) + '</select></div></div>';
 }
 
 function heroCard(w, first) {
   var gl = w.goal, mine = gl.mine || {}, pl = w.planet, wordS = word(pl, mine);
   var span = w.kind === 'span', day = w.kind === 'day';
-  var top = '<div class="top"><span>' + (first ? 'For ' : 'Next wave · ') + esc(goalName(mine)).toLowerCase() + '</span><span>' + (span ? dayName(w.start) : inMin(w.at || w.start)) + '</span></div>';
-  var time = span ? '<span class="time" style="font-size:40px">' + esc(dayName(w.start)) + '</span>' : '<span class="time">' + hm(w.at || w.start) + '<small>' + ap(w.at || w.start) + '</small></span>';
-  var sub = span ? 'A run of ' + w.days + ' days' : day ? dayName(w.start) + ', best around ' + tm(w.at || w.start) : (dayName(w.start) === 'Today' ? '' : dayName(w.start) + ' · ') + range(w.start, w.end);
+  var top = '<div class="top"><span>' + (first ? '' : 'Next wave · ') + esc(goalName(mine)) + '</span><span>' + (span || first ? dayName(w.start) : inMin(w.at || w.start)) + '</span></div>';
+  var time = span ? '<span class="time" style="font-size:40px">' + esc(dayName(w.start)) + '</span>' : '<span class="time">' + hm(w.offered || w.at || w.start) + '<small>' + ap(w.offered || w.at || w.start) + '</small></span>';
+  var sub = span ? 'A run of ' + w.days + ' days' : day ? dayName(w.start) + ', best around ' + tm(w.at || w.start) : (first || dayName(w.start) === 'Today' ? '' : dayName(w.start) + ' · ') + range(w.start, w.end);
   return '<div class="hero">' + top + '<div class="big">' + time + '<span class="glyph">' + (GL[pl] && S.glyphs ? '<span class="g">' + GL[pl] + V + '</span>' : '') + '</span></div>' +
     '<div class="word">' + esc(wordS) + '</div><div class="small" style="opacity:.9">' + esc(sub) + (w.reason ? ' · ' + esc(w.reason) : '') + '</div>' +
+    (w.natal ? '<div class="small">Timed to your chart</div>' : '') +
     (w.clash ? '<div class="small" style="opacity:.85">Overlaps ' + esc(w.clash.title) + '</div>' : alsoOn(w) ? '<div class="small" style="opacity:.85">' + esc(alsoOn(w).title) + ' is on your calendar then, marked free</div>' : '') +
-    '<div class="acts"><button class="btn" data-act="remind" data-id="' + w.id + '">Remind me</button><button class="btn ghost" data-act="wave" data-id="' + w.id + '">Why now?</button></div></div>';
+    '<div class="acts">' + primaryTimingAction(w) + '<button class="btn ghost" data-act="wave" data-id="' + w.id + '">Why then?</button></div></div>';
 }
 
 // The day as a shoreline (canvas option C): the Sun's arc from sunrise to sunset with the Sun where it is now,
@@ -532,51 +1029,86 @@ function skyArc(waves) {
     svg += w.minor ? '<path d="' + shape + '" fill="none" stroke="' + c + '" stroke-width="1.4" stroke-opacity="' + (past ? .35 : .8) + '"/>' : '<path d="' + shape + '" fill="' + c + '" fill-opacity="' + (past ? .3 : .85) + '"/>';
     if (lab) {
       dy = px - last < 44 ? 30 : 0; last = px;
-      svg += '<text x="' + px + '" y="' + (SEA + 19 + dy) + '" font-size="15" text-anchor="middle" fill="' + c + '">' + (S.glyphs && GL[w.planet] ? GL[w.planet] + V : '·') + '</text>';
+      svg += '<text x="' + px + '" y="' + (SEA + 19 + dy) + '" font-size="15" text-anchor="middle" class="g" fill="' + c + '">' + (S.glyphs && GL[w.planet] ? GL[w.planet] + V : '·') + '</text>';
       svg += '<text x="' + px + '" y="' + (SEA + 34 + dy) + '" font-size="14" font-weight="600" text-anchor="middle" fill="var(--ink)">' + tm(w.at || w.start) + '</text>';
     }
   });
   svg += '<text x="14" y="190" font-size="13.5" fill="var(--muted)">' + hhmm(S.wake) + '</text><text x="' + (W - 14) + '" y="190" font-size="13.5" fill="var(--muted)" text-anchor="end">' + hhmm(S.sleep % 24) + '</text></svg>';
   var key = '<div class="small muted" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:-4px">' +
-    (busyToday ? '<span>Grey bars are your calendar.</span>' : '') + '</div>';
+    (busyToday ? '<span>The gray bars show events on your calendar.</span>' : '') + '</div>';
   return svg + key;
 }
 
-function progressLine() {
-  var p = plan(); if (!p) return '';
-  return '<div class="small muted">' + p.goals.map(function (pg) { var n = doneIn(pg.mine); return esc(goalName(pg.mine)) + ' <strong class="num" style="color:var(--ink)">' + n + '</strong>' + (pg.mine.per === 'any' ? ' this week' : ' of ' + pg.mine.times + ' this ' + pg.mine.per); }).join(' · ') + '</div>';
+function periodStart(per, date) {
+  var today = date || new Date(), back = 0;
+  if (per === 'week') back = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(parts(today, { weekday: 'short' }));
+  if (per === 'month') back = +parts(today, { day: 'numeric' }) - 1;
+  return +atHour(today, -24 * back);
 }
-function periodStart(per) { var d = new Date(), h = localHour(d); var start = +d - h * 3600e3; if (per === 'week') { var dow = (new Date(parts(d, { year: 'numeric', month: '2-digit', day: '2-digit' })).getDay() + 6) % 7; start -= dow * 864e5; } if (per === 'month') { var dom = +parts(d, { day: 'numeric' }) - 1; start -= dom * 864e5; } return start; }
-// After a wave is marked: recognition in the activity's terms (Kathy Sierra: their progress at the thing, never
-// the app's), and after a skip, no guilt, only the next good time (BJ Fogg: the next prompt matters more).
-function logLine(gl, how) {
-  var mine = S.goals.filter(function (x) { return x.want === gl.want; })[0] || gl, n = doneIn(mine), name = goalName(mine).toLowerCase();
-  if (how === 'skip') { var pg = (plan() || { goals: [] }).goals.filter(function (x) { return x.want === gl.want; })[0], k = pg ? pickFor(pg) : null;
-    return k && k.w ? 'No trouble, the next good time is ' + (k.today ? '' : dayName(k.w.at || k.w.start).toLowerCase() + ' at ') + tm(k.w.at || k.w.start) + '.' : 'No trouble, it is in your almanac.'; }
-  return (how === 'caught' ? 'Nice work, that' : 'Counted, that') + (n === 1 ? ' is the first time this week for ' : ' makes ' + n + ' times this week for ') + name + '.';
+function goalPeriod(gl) {
+  return gl.per === 'month' ? 'this month' : gl.per === 'day' ? 'today' : 'this week';
 }
-function doneIn(gl) { var s = periodStart(gl.per === 'any' ? 'week' : gl.per); return S.done.filter(function (x) { return x.want === gl.want && x.how !== 'skip' && +new Date(x.at) >= s; }).length; }
+function goalTally(gl) {
+  var n = doneIn(gl);
+  if (gl.per === 'any' || !gl.per) return n ? n + ' this week' : '';
+  if (!n) return oftenWord(gl).replace(/^./, function (c) { return c.toUpperCase(); });
+  return n + ' of ' + gl.times + ' ' + goalPeriod(gl);
+}
+function logLine(gl, how, w) {
+  var mine = S.goals.filter(function (x) { return x.want === gl.want; })[0] || gl;
+  var day = w && (w.offered || w.at || w.start);
+  var when = day && ymd(day) !== ymd(new Date()) ? parts(day, { month: 'short', day: 'numeric' }) : '';
+  if (how === 'skip') return 'Skipped for ' + (when || 'today');
+  if (when) return goalName(mine) + ' · Logged for ' + when;
+  return goalName(mine) + ' · ' + doneIn(mine) + ' ' + goalPeriod(mine);
+}
+function doneIn(gl) {
+  var start = periodStart(gl.per === 'any' || !gl.per ? 'week' : gl.per);
+  return S.done.filter(function (x) { return x.want === gl.want && x.how !== 'skip' && +new Date(activityStamp(x)) >= start; }).length;
+}
 
+function noActivities() {
+  return '<h1>What would you like to make time for?</h1><button class="btn wide" data-act="addgoal">Add an activity</button>' +
+    '<button class="btn soft wide" data-act="find">Find a time just once</button>';
+}
+// A visit lasts through quick trips to Settings and other tabs. Keep
+// the choice in memory so a dismissal cannot reveal another request.
+// A check-in has priority and never leads into an unrelated prompt.
+var visitPrompt = null, hiddenSince = null;
+function todayPrompt(checkIn) {
+  var slots = { top: '', tour: '', below: '' };
+  if (document.hidden || layer.innerHTML) return slots;
+  if (checkIn) visitPrompt = reflectCard;
+  function offer(card) {
+    if (visitPrompt && visitPrompt !== card) return '';
+    var html = card();
+    if (html) visitPrompt = card;
+    return html;
+  }
+  slots.top = offer(newsCard);
+  slots.tour = offer(tourCard);
+  slots.below = offer(tuneCard) || offer(hintCard) || offer(statsAsk);
+  return slots;
+}
 function today() {
   var p = plan(), now = Date.now();
-  if (!p) return '<div class="card">Loading your sky…</div>';
+  if (!p) return noActivities();
   var ws = allWaves(), todayW = ws.filter(function (w) { return ymd(w.start) === ymd(new Date()); });
   var next = ws.filter(function (w) { return +new Date(w.end) > now; })[0];
   var spanNow = null; p.goals.forEach(function (pg) { pg.spans.forEach(function (s) { if (+new Date(s.start) <= now + 864e5 && +new Date(s.end) > now && !spanNow) spanNow = s; }); });
   var st = sunTimes();
-  // Calm technology: at most one card that teaches or asks per visit, in this order; the rest wait their turn.
-  var coachTop = newsCard(), coachTour = coachTop ? '' : tourCard(), coachBelow = coachTop || coachTour ? '' : tuneCard() || hintCard() || statsAsk();
-  var h = '<h1>' + wd(new Date()) + '</h1>' + coachTop +
+  var question = reflectCard(), checkIn = question.html, coach = todayPrompt(checkIn);
+  var h = '<h1>' + wd(new Date()) + '</h1>' + coach.top +
     // Your things, right where the waves are: tap one to change it, or add another.
     '<div class="row" style="flex-wrap:wrap;gap:8px">' + S.goals.map(function (gl, i) {
       return '<button class="chip gc" style="--gc:' + goalColor(gl.want) + '" data-act="editgoal" data-i="' + i + '">' + (S.glyphs ? '<span class="g">' + topGlyph(gl.want) + V + '</span> ' : '') + esc(goalName(gl)) + '</button>';
     }).join('') + ((plusOn() || S.goals.length < 2) ? '<button class="chip" data-act="addgoal">+ Add something</button>' : '') + '</div>';
   h += rareBanner();
-  h += reflectCard();
+  h += checkIn;
   var ks = picks().sort(function (a, b) { return !a.w ? 1 : !b.w ? -1 : new Date(a.w.at || a.w.start) - new Date(b.w.at || b.w.start); });
-  h += coachTour;
-  h += ks.map(pickCard).join('');
-  h += coachBelow;
+  h += coach.tour;
+  h += ks.filter(function (k) { return !showsBooking(question, k); }).map(pickCard).join('');
+  h += coach.below;
   h += moonLine();
   h += skyArc(todayW);
   h += '<button class="btn soft wide" data-act="find">Find a time for something else</button>';
@@ -594,13 +1126,16 @@ function today() {
 function pn(p) { return p === 'Sun' || p === 'Moon' ? 'the ' + p : p; }
 function moonLine() {
   try {
-    var now = new Date(), end = new Date(+now - localHour(now) * 3600e3 + 24 * 3600e3);
-    var tl = Sky.lunarTimeline(new Date(+now - 3 * 3600e3), end, 30), pos = Sky.positions(now), sign = Sky.signOf(pos.Moon);
-    var el = (((pos.Moon - pos.Sun) % 360) + 360) % 360, ph = el < 12 ? 'new' : el < 85 ? 'waxing crescent' : el < 95 ? 'first quarter' : el < 168 ? 'waxing gibbous' : el < 192 ? 'full' : el < 265 ? 'waning gibbous' : el < 275 ? 'last quarter' : el < 348 ? 'waning crescent' : 'new';
+    var now = new Date(), end = atHour(now, 24);
+    var tl = Sky.lunarTimeline(new Date(+now - 3 * 3600e3), end, 30);
+    // A browser returning after an update may still have the old core.
+    var moon = Sky.moon ? Sky.moon(now) : Sky.scan(S.loc.lat, S.loc.lon, tz(), now).moon;
+    var sign = moon.sign, ph = moon.name.replace(/ Moon$/, '').toLowerCase();
     var v = tl.voids.filter(function (x) { return now >= x.start && now < x.end; })[0];
     var nx = tl.perfections.filter(function (p) { return p.t > now; }).sort(function (a, b) { return a.t - b.t; })[0];
-    var asp = nx ? ({ conjunction: 'meets', opposition: 'opposes', trine: 'trines', sextile: 'sextiles', square: 'squares' })[nx.aspect] + ' ' + pn(nx.planet) + ' at ' + tm(nx.t) : 'makes no more aspects today';
-    return '<div class="small">' + g('Moon') + ' Moon in ' + gs(sign) + esc(sign) + ', ' + ph + (v ? ', void until ' + tm(v.end) : '') + '. She ' + asp + '.</div>';
+    var asp = nx ? ({ conjunction: 'meets', opposition: 'opposes', trine: 'is 120° from', sextile: 'is 60° from', square: 'is 90° from' })[nx.aspect] + ' ' + pn(nx.planet) + ' at ' + tm(nx.t) : 'makes no more exact aspects today';
+    return '<div class="small">' + g('Moon') + ' The Moon is in ' + gs(sign) + esc(sign) + ' (' + ph +
+      (v ? ', void until ' + tm(v.end) : '') + ') and ' + asp + '.</div>';
   } catch (e) { return ''; }
 }
 var RARE = null;
@@ -663,31 +1198,105 @@ function itemRow(it, grouped) {
 // After a wave passes, ask once, in one tap, whether it happened: people do the thing and forget to say so.
 // Covers waves you asked to be reminded of and the day's pick for each activity. After a catch, one more tap asks
 // whether you would have done it anyway, which is the only way to tell the app helped from the app watched.
-function remember(w) {
-  if (!w || !w.goal) return; var keep = Date.now() - 2 * 864e5;
+function remember(w, minutes) {
+  if (!w || !w.goal || w.oneOff || w.kind === 'span') return;
+  var keep = Date.now() - 2 * 864e5;
   S.seen = (S.seen || []).filter(function (x) { return x.end > keep; });
-  if (S.seen.some(function (x) { return x.id === w.id; })) return;
-  S.seen.push({ id: w.id, want: w.goal.want, at: +new Date(w.at || w.start), start: +new Date(w.start), end: +new Date(w.end), planet: w.planet });
+  var seen = S.seen.find(function (x) { return x.id === w.id; });
+  // A passive refresh must never move the minute someone chose. The
+  // angle can pass ten minutes into a ninety minute writing session.
+  if (seen && !minutes) return;
+  var at = w.id.indexOf('find:') === 0 ? +new Date(w.start) : +new Date(w.offered || w.at || w.start);
+  var ready = at + (minutes || w.goal.dur || 0) * 60000;
+  if (!seen) {
+    seen = { id: w.id, want: w.goal.want, start: +new Date(w.start), end: +new Date(w.end), planet: w.planet };
+    S.seen.push(seen);
+  }
+  seen.at = at;
+  seen.after = Math.max(seen.end, ready);
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
 }
 function seenWave(id) {
   var x = (S.seen || []).filter(function (y) { return y.id === id; })[0]; if (!x) return null;
   var mine = S.goals.filter(function (g) { return g.want === x.want; })[0]; if (!mine) return null;
-  return { id: x.id, at: new Date(x.at), start: new Date(x.start), end: new Date(x.end), planet: x.planet, kind: 'seen', goal: { want: x.want, mine: mine } };
+  return { id: x.id, at: new Date(x.at), start: new Date(x.start), end: new Date(x.end), after: x.after || x.end, planet: x.planet, kind: 'seen', goal: { want: x.want, mine: mine } };
+}
+// A linked booking can move in Compass or be saved without the person
+// seeing a pick here. Ask about the activity only, once the full block
+// has elapsed. Never manufacture a wave or persist the calendar entry.
+function recentBooking(gl) {
+  var status = dayStatus(gl, ymd(new Date()));
+  var b = status && status.booked;
+  if (!b || status.label || !Number.isFinite(b.end) || b.end > Date.now()) return null;
+  return b;
+}
+function activityQuestion(gl, booking, when, heading, buttons) {
+  var tally = booking ? '<span class="small muted num">' + esc(goalTally(gl)) + '</span>' : '';
+  var html = '<div class="card"><div class="between"><span class="eyebrow">' + esc(goalName(gl)) + '</span>' + tally +
+    '</div><div class="small muted">' + when + '</div><h2 style="margin:4px 0 10px">' + heading +
+    '</h2><div class="row" style="flex-wrap:wrap;gap:8px">' + buttons +
+    (booking ? bookedButton(booking, false) : '') + '</div></div>';
+  return { html: html, booking: booking };
+}
+function showsBooking(question, pick) {
+  var shown = question.booking, b = pick.status && pick.status.booked;
+  return !!(shown && b && b.want === shown.want && b.start === shown.start && b.end === shown.end);
+}
+function bookingQuestion() {
+  if (COMPASS_WEB) for (var i = 0; i < S.goals.length; i++) {
+    var gl = S.goals[i], b = recentBooking(gl);
+    if (!b) continue;
+    var attrs = ' data-act="log-booking" data-v="' + esc(gl.want) + '" data-start="' + b.start + '" data-end="' + b.end + '"';
+    return activityQuestion(gl, b, 'In Compass · ' + range(b.start, b.end), 'Did you get to it today?',
+      '<button class="btn"' + attrs + ' data-how="manual">I did it</button>' +
+      '<button class="btn soft"' + attrs + ' data-how="skip">I skipped it</button>');
+  }
+  return { html: '' };
+}
+function dueSuggestions() {
+  var now = Date.now();
+  return (S.seen || []).map(function (x) { return seenWave(x.id); }).filter(function (w) {
+    if (!w || +w.at >= now) return false;
+    // A calendar entry alone says nothing about following the suggestion.
+    // Use the length of that appointment if we have it.
+    var bookings = compassBookings(w.goal.want).filter(function (b) { return ymd(b.start) === ymd(w.at); });
+    w.booking = bookings.find(function (b) {
+      return b.end <= now && Math.floor(b.start / 60000) === Math.floor(w.at / 60000);
+    });
+    if (bookings.length && !w.booking) return false;
+    var end = w.booking ? w.booking.end : w.after;
+    if (end > now || end <= now - 20 * 3600e3) return false;
+    return !S.done.some(function (d) { return d.wave === w.id || (d.want === w.goal.want && ymd(activityStamp(d)) === ymd(w.at || w.start)); });
+  }).sort(function (a, b) { return a.end - b.end; });
+}
+var phoneCheckIn = null;
+function openPhoneCheckIn(id) {
+  if (!HOST || !HOST.native || S.followUp === false || !dueSuggestions().some(function (w) { return w.id === id; })) return;
+  phoneCheckIn = id;
+  // Leave an open draft or unfinished setup intact. Prioritize the
+  // tapped question the next time this person sees Today.
+  if (!S.onboarded || layer.innerHTML || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  TAB = 'today';
+  render();
+  scrollTo(0, 0);
 }
 function reflectCard() {
-  if (S.askAnyway) {
+  var past = dueSuggestions(), w = phoneCheckIn && past.find(function (x) { return x.id === phoneCheckIn; });
+  if (!w) phoneCheckIn = null;
+  if (!w && S.askAnyway) {
     var aw = S.done.filter(function (d) { return d.wave === S.askAnyway; })[0];
-    if (aw && Date.now() - new Date(aw.at) < 36 * 3600e3) return '<div class="card"><div class="eyebrow">' + esc(aw.label || 'Your wave') + '</div><h2 style="margin:4px 0 10px">Would it have happened today without Astrowaves?</h2>' +
-      '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn soft" data-act="anyway" data-v="yes">Yes, anyway</button><button class="btn soft" data-act="anyway" data-v="no">Probably not</button><button class="btn soft" data-act="anyway" data-v="unsure">Not sure</button></div></div>';
+    if (aw && Date.now() - new Date(aw.at) < 36 * 3600e3) return { html: '<div class="card"><div class="eyebrow">' + esc(aw.label || 'Your wave') + '</div><h2 style="margin:4px 0 10px">Would it have happened without Astrowaves?</h2>' +
+      '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn soft" data-act="anyway" data-v="yes">Yes, anyway</button><button class="btn soft" data-act="anyway" data-v="no">Probably not</button><button class="btn soft" data-act="anyway" data-v="unsure">Not sure</button><button class="chip" data-act="dismiss-anyway">Leave unanswered</button></div></div>' };
     S.askAnyway = null;
   }
-  var past = (S.seen || []).map(function (x) { return seenWave(x.id); }).filter(function (w) { return w && +w.end < Date.now() && +w.end > Date.now() - 20 * 3600e3; }).filter(function (w) {
-    return !S.done.some(function (d) { return d.wave === w.id || (d.want === w.goal.want && ymd(d.at) === ymd(w.start)); });
-  }).sort(function (a, b) { return a.end - b.end; });
-  var w = past[past.length - 1]; if (!w) return '';
-  return '<div class="card"><div class="eyebrow">Your ' + esc(goalName(w.goal.mine)).toLowerCase() + ' wave at ' + tm(w.at || w.start) + '</div><h2 style="margin:4px 0 10px">How did it go?</h2>' +
-    '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn" data-act="log" data-how="caught" data-id="' + w.id + '">I caught the wave</button><button class="btn soft" data-act="log" data-how="other" data-id="' + w.id + '">I did it another time</button><button class="btn soft" data-act="log" data-how="skip" data-id="' + w.id + '">Not today</button></div></div>';
+  w = w || past[past.length - 1]; if (!w) return bookingQuestion();
+  var when = ymd(w.at) === ymd(new Date()) ? 'Today' : parts(w.at, { weekday: 'short', month: 'short', day: 'numeric' });
+  var stamp = w.booking ? range(w.booking.start, w.booking.end) : tm(w.at);
+  var attr = ' data-act="log" data-id="' + esc(w.id) + '"';
+  return activityQuestion(w.goal.mine, w.booking, 'Suggested time · ' + when + ' at ' + stamp, 'How did it go?',
+    '<button class="btn"' + attr + ' data-how="caught">I used this time</button>' +
+    '<button class="btn soft"' + attr + ' data-how="other">I did it at another time</button>' +
+    '<button class="btn soft"' + attr + ' data-how="skip">I skipped it</button>');
 }
 
 // ---------- Now: what is this moment good for ----------
@@ -731,16 +1340,25 @@ function morningOff() { var h = localHour(new Date()), tgt = 24 + S.wake + 1; re
 
 // ---------- Week ----------
 function week() {
-  var p = plan(); if (!p) return '<div class="card">Loading…</div>';
+  var p = plan(); if (!p) return noActivities();
   var gls = p.goals.filter(function (pg) { return WEEK_GOAL === 'all' || pg.want === WEEK_GOAL; });
   var h = '<div class="between"><h1>' + (LONG ? 'The longer view' : 'This week') + '</h1><span class="small muted">' + (LONG ? 'Next ' + LONG + ' days' : '') + '</span></div>';
   h += '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="chip' + (WEEK_GOAL === 'all' ? ' on' : '') + '" data-act="wk-goal" data-v="all">Everything</button>' + p.goals.map(function (pg) { return '<button class="chip' + (WEEK_GOAL === pg.want ? ' on' : '') + '" data-act="wk-goal" data-v="' + pg.want + '">' + esc(goalName(pg.mine)) + '</button>'; }).join('') + '</div>';
   h += '<div class="seg"><button class="' + (LONG ? '' : 'on') + '" data-act="long" data-v="0">Week</button><button class="' + (LONG === 30 ? 'on' : '') + '" data-act="long" data-v="30">30 days <span class="plusmark">PLUS</span></button><button class="' + (LONG === 90 ? 'on' : '') + '" data-act="long" data-v="90">90 days <span class="plusmark">PLUS</span></button></div>';
   if (LONG) return h + longView(gls);
   h += '<div class="card"><div class="eyebrow" style="margin-bottom:4px">Your best time each day</div>' + gls.map(function (pg) {
-    var gl = pg.mine, top = weekBest(pg);
-    
-    return '<div class="wpick"><span style="color:' + goalColor(gl.want) + '">' + esc(goalName(gl)) + '</span><span class="row" style="flex-wrap:wrap;gap:6px">' + (top.length ? top.map(function (w) { var at = w.at || w.start; return '<button class="chip" data-act="wave" data-id="' + w.id + '">' + esc(dayName(at) === 'Today' ? 'Today' : parts(at, { weekday: 'short' })) + ' ' + tm(at) + '</button>'; }).join('') : '<span class="small muted">No standout times this week</span>') + '</span></div>';
+    var gl = pg.mine, choices = weekDays().map(function (d) {
+      var key = ymd(d), status = dayStatus(gl, key);
+      if (status) return status.booked ? bookedButton(status.booked, true) : '<span class="small muted">' + status.label + '</span>';
+      var w = dayBest(pg, key);
+      if (!w) return '';
+      var at = COMPASS_WEB ? compassStart(w) : w.offered || w.at || w.start;
+      return '<button class="chip" data-act="wave" data-id="' + w.id + '">' +
+        esc(dayName(at) === 'Today' ? 'Today' : parts(at, { weekday: 'short' })) + ' <span>' + tm(at) + '</span></button>';
+    }).join('');
+    return '<div class="wpick"><span style="color:' + goalColor(gl.want) + '">' + esc(goalName(gl)) +
+      '</span><span class="row" style="flex-wrap:wrap;gap:6px">' +
+      (choices || '<span class="small muted">No standout times this week</span>') + '</span></div>';
   }).join('') + '</div>';
   if (plusOn()) h += '<button class="btn wide" data-act="planweek">Plan my week</button>';
   h += '<div class="seg"><button class="' + (WEEK_MODE === 'shore' ? 'on' : '') + '" data-act="wk-mode" data-v="shore">Shorelines</button><button class="' + (WEEK_MODE === 'grid' ? 'on' : '') + '" data-act="wk-mode" data-v="grid">Grid</button></div>';
@@ -749,7 +1367,7 @@ function week() {
   return h;
 }
 // ---------- The week: shorelines, grid, and the sky in plain words ----------
-function weekDays() { var out = [], m0 = new Date(); for (var k = 0; k < 7; k++) out.push(new Date(+m0 + k * 864e5)); return out; }
+function weekDays() { var out = [], m0 = new Date(); for (var k = 0; k < 7; k++) out.push(atHour(m0, k * 24 + 12)); return out; }
 function skyEv() {
   var key = ymd(new Date()); if (SKYEV && SKYEV.key === key) return SKYEV.list;
   SKYEV = { key: key, list: P.skyEvents({ now: new Date() }, 8) }; return SKYEV.list;
@@ -784,7 +1402,7 @@ function weekShores(gls) {
     var key = ymd(d), ws = [], inSpan = null;
     gls.forEach(function (pg) { ws = ws.concat(pg.windows.filter(function (w) { return ymd(w.start) === key; })); pg.spans.forEach(function (s) { if (ymd(s.start) === key) inSpan = s; }); });
     var bits = skyBits(key);
-    if (inSpan) bits.push('<span class="skyb plain">' + esc(spanRange(inSpan)) + ': easier days for ' + esc(goalName(inSpan.goal.mine)).toLowerCase() + '</span>');
+    if (inSpan) bits.push('<span class="skyb plain">Favorable days for “' + esc(goalName(inSpan.goal.mine)) + '” · ' + esc(spanRange(inSpan)) + '</span>');
     h += '<div class="day shore"><button class="dayhead" data-act="wk-day" data-v="' + key + '"><strong>' + dayName(d) + '</strong><span class="small muted">' + parts(d, { weekday: 'short', month: 'short', day: 'numeric' }) + ' ›</span></button>' + strip(ws, key) +
       '<div class="skyline">' + (bits.length ? bits.join('<span class="dot"> · </span>') : '<span class="skyb plain">No aspects between planets this day</span>') + '</div></div>';
   });
@@ -892,20 +1510,24 @@ function flavorSuggestion() {
   return out;
 }
 function almanac() {
-  var d = S.done.slice().sort(function (a, b) { return new Date(b.at) - new Date(a.at); });
-  var caught = d.filter(function (x) { return x.how === 'caught'; }).length, other = d.filter(function (x) { return x.how === 'other'; }).length;
+  var d = S.done.slice().sort(function (a, b) { return new Date(activityStamp(b)) - new Date(activityStamp(a)); });
+  var caught = d.filter(function (x) { return x.how === 'caught'; }).length, other = d.filter(function (x) { return x.how === 'other' && !x.via; }).length;
+  var reported = d.filter(function (x) { return x.how === 'other' && x.via === 'compass'; }).length;
+  var manual = d.filter(function (x) { return x.via === 'manual'; }).length;
   var h = '<h1>Your almanac</h1><p class="muted small">This is a record of the times you made room, and over the months it shows how different kinds of time feel to you.</p>';
   // The record is counted in the person's own activities (Kathy Sierra: progress at the thing, never at the app).
   var since = function (days) { return Date.now() - days * 864e5; };
   h += S.goals.map(function (gl) {
-    var mine = d.filter(function (x) { return x.want === gl.want && x.how !== 'skip'; }), wk = mine.filter(function (x) { return +new Date(x.at) >= periodStart('week'); }).length, mo = mine.filter(function (x) { return +new Date(x.at) >= since(30); }).length;
+    var mine = d.filter(function (x) { return x.want === gl.want && x.how !== 'skip'; }), wk = mine.filter(function (x) { return +new Date(activityStamp(x)) >= periodStart('week'); }).length, mo = mine.filter(function (x) { return +new Date(activityStamp(x)) >= since(30); }).length;
     return '<div class="card row" style="gap:12px;align-items:center"><span class="g gdot" style="--gc:' + goalColor(gl.want) + '">' + topGlyph(gl.want) + V + '</span><span style="flex:1;min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">' + (mo ? mo + (mo === 1 ? ' time' : ' times') + ' in the last 30 days' : 'Nothing recorded yet') + '</span></span><span class="num" style="font-size:30px;color:' + goalColor(gl.want) + '">' + wk + '</span><span class="small muted" style="width:3.5em">this week</span></div>';
   }).join('') + (caught + other ? '<p class="small muted" style="margin:0">' + caught + ' caught on the wave' + (other ? ', ' + other + ' done at another time' : '') + '.</p>' : '');
+  if (manual) h += '<p class="small muted">Logged separately · ' + manual + '</p>';
+  if (reported) h += '<p class="small muted">Logged in Compass · ' + reported + '</p>';
   h += flavorSuggestion();
   h += '<button class="btn soft wide" data-act="logsheet">I just did something</button>';
   h += '<div class="card"><div class="between"><h2>Patterns</h2><span class="plusmark">PLUS</span></div>' + (plusOn() ? patterns(d) : '<p class="small muted">With Plus, the almanac looks across what you have recorded and tells you which kinds of waves you tend to catch.</p>') + '</div>';
   h += '<div class="list">' + (d.length ? d.slice(0, 60).map(function (x) {
-    return '<div class="item"><span class="g" style="color:var(--accent)">' + (GL[x.planet] || '·') + V + '</span><span class="small">' + parts(x.at, { month: 'short', day: 'numeric' }) + '</span><span style="min-width:0">' + esc(x.label || nameFor(x.want)) + ' <span class="muted">· ' + ({ caught: 'caught the wave', other: 'another time', skip: 'not today' })[x.how] + (x.word ? ' · ' + esc(x.word) : '') + '</span></span><span></span></div>';
+    return '<div class="item"><span class="g" style="color:var(--accent)">' + (GL[x.planet] || '·') + V + '</span><span class="small">' + parts(activityStamp(x), { month: 'short', day: 'numeric' }) + '</span><span style="min-width:0">' + esc(x.label || nameFor(x.want)) + ' <span class="muted">· ' + (x.via === 'manual' ? 'logged separately' : x.via === 'compass' && x.how === 'other' ? 'logged in Compass' : ({ caught: 'caught the wave', other: 'another time', skip: 'skipped' })[x.how]) + (x.word ? ' · ' + esc(x.word) : '') + '</span></span><span></span></div>';
   }).join('') : '<p class="muted">Nothing recorded yet. After a wave you asked to be reminded of, Today asks how it went.</p>') + '</div>';
   h += '<button class="btn soft wide" data-act="export">Export my record</button>';
   return h;
@@ -925,20 +1547,26 @@ function patterns(d) {
 // ---------- You ----------
 function you() {
   var h = '<h1>You</h1>';
+  if (COMPASS_WEB && !FROM_COMPASS) h += '<div class="card"><strong>Compass</strong><p class="small muted" style="margin:4px 0">In Compass you can show these times alongside your tasks, habits and calendar.</p><button class="btn soft" data-act="compass-day">Open Compass</button></div>';
   h += '<div><div class="between"><div class="eyebrow">What you are making room for</div>' + (plusOn() ? '' : '<span class="small muted">' + S.goals.length + ' of 2 on Free</span>') + '</div><div class="list" style="margin-top:4px">' + S.goals.map(function (gl, i) {
     return '<button class="item" style="grid-template-columns:36px minmax(0,1fr) auto" data-act="editgoal" data-i="' + i + '"><span class="g gdot" style="--gc:' + goalColor(gl.want) + '">' + topGlyph(gl.want) + V + '</span><span style="min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">' + esc(oftenWord(gl).replace(/^./, function (c) { return c.toUpperCase(); })) + ' \u00B7 ' + (showOf(gl) === 'all' ? 'every good wave' : 'only the best') + ' \u00B7 read as ' + esc(P.GOALS[gl.want].name.toLowerCase()) + (feelOf(gl) ? ', ' + esc(feelOf(gl).toLowerCase()) : '') + '</span></span><span class="muted">Edit</span></button>';
-  }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">Free keeps two at a time. Plus has room for as many as you like.</p>') + '</div>';
-  h += '<div class="card"><strong>Your chart</strong><p class="small muted" style="margin:4px 0 0">' + (S.birth && S.birth.utc ? 'Your waves are timed to your chart as well as to today\u2019s sky.' : 'Add your birthday and Astrowaves times your waves to your own chart, not just to today\u2019s sky.') + '</p>' + (plusOn() ? chartBlock() : '') + '</div>';
+  }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">In this preview, you can get suggestions for two activities at a time.</p>') + '</div>';
+  h += '<div class="card"><strong>Your chart</strong><p class="small muted" style="margin:4px 0 0">' + (S.birth && S.birth.utc ? '“Timed to your chart” marks suggestions that use your birth chart.' : 'If you add your birthday, Astrowaves can use your birth chart when it looks for times.') + '</p>' + chartBlock() + '</div>';
   h += '<div class="card"><strong>Your day</strong>' + dayHours() + '</div>';
-  if (HOST && HOST.native) h += '<div class="card"><strong>Calendar</strong><p class="small muted" style="margin:6px 0 0">' + calLine() + '</p>' + (S.calSkip || !CAL ? '<button class="btn soft wide" data-act="cal-on" style="margin-top:8px">Check my calendar</button>' : CAL.state === 'off' ? '<button class="btn soft wide" data-act="cal-settings" style="margin-top:8px">Open Settings</button>' : (CAL.calendars || []).length ? '<button class="btn soft wide" data-act="cal-pick" style="margin-top:8px">Choose calendars</button>' : '') + '</div>';
+  if (HOST && HOST.native) h += calendarPanel();
   h += '<div class="card"><div class="field"><label for="you-city">Place</label><select id="you-city"><option value="">' + esc(S.loc ? S.loc.city || 'Current location' : 'Choose') + '</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div></div>';
   h += '<div class="card"><strong>Reminders</strong><div class="seg" style="margin-top:10px">' + [['gentle', 'Gentle'], ['saved', 'My plans only'], ['all', 'Every wave']].map(function (x) { return '<button class="' + (S.ping === x[0] ? 'on' : '') + '" data-act="ping" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><p class="small muted" style="margin:8px 0 0">' + ({ gentle: 'At most one unasked-for reminder a day, for the strongest wave, plus any you ask for.', saved: 'Only the waves you ask to be reminded of.', all: 'A reminder before every wave. For enthusiasts.' })[S.ping] + (HOST ? '' : ' On the web, reminders come through your calendar.') + '</p>' + (HOST ? '' : '<button class="btn soft wide" style="margin-top:10px" data-act="remind-all">Add this week\u2019s reminders to my calendar</button>') + '</div>';
+  if (HOST && HOST.native) h += '<div class="card"><label class="between"><span><strong>Ask how it went</strong><br>' +
+    '<span class="small muted">After a reminder you request, Astrowaves can ask about one activity a day during your waking hours.</span></span>' +
+    '<input type="checkbox" id="follow-up"' + (S.followUp === false ? '' : ' checked') + ' style="width:22px;height:22px;flex:none;accent-color:var(--accent)"></label></div>';
   h += '<div class="card"><strong>Look</strong><div class="seg" style="margin-top:10px">' + [['sun', 'With the sun'], ['day', 'Always day'], ['night', 'Always night']].map(function (x) { return '<button class="' + (S.look === x[0] ? 'on' : '') + '" data-act="look" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><label class="between" style="margin-top:12px"><span>Show planet glyphs</span><input type="checkbox" id="glyphs"' + (S.glyphs ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:var(--accent)"></label></div>';
   h += '<details class="more"><summary>Your words for the planets</summary><p class="small muted" style="margin:4px 0 6px">The single words Astrowaves shows. Change any of them.</p>' + Object.keys(GL).map(function (pl) { return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="g" style="width:24px;color:var(--accent);font-size:18px;text-align:center">' + GL[pl] + V + '</span><span style="flex:1">' + pl + '</span><input type="text" data-word="' + pl + '" id="w-' + pl + '" value="' + esc(word(pl)) + '" style="width:130px;padding:7px 10px"></div>'; }).join('') + '</details>';
-  h += '<div class="card"><label class="between"><span><strong>Help Charlie improve Astrowaves</strong><br><span class="small muted">Anonymous counts of the screens you open and the waves you catch. Never what you type.</span></span><input type="checkbox" id="statson"' + (S.stats === true ? ' checked' : '') + ' style="width:22px;height:22px;flex:none"></label>' + (S.stats === true && S.sid ? '<p class="small muted" style="margin:8px 0 0">Your random number is <span class="num">' + esc(S.sid) + '</span>. To have its counts deleted, send it to Charlie.</p>' : '') + '</div>';
+  h += '<div class="card"><label class="between"><span><strong>Help Charlie improve Astrowaves</strong><br><span class="small muted">' + sharingCopy() + '</span></span><input type="checkbox" id="statson"' + (S.stats === true ? ' checked' : '') + ' style="width:22px;height:22px;flex:none"></label>' + (S.sid ? '<p class="small muted" style="margin:8px 0 0">To have Charlie delete past reports, send him this ID · <span class="num">' + esc(S.sid) + '</span></p>' : '') + '</div>';
+  if (COMPASS_WEB) h += '<a class="compass-entry" href="./privacy.html" target="_blank" rel="noopener noreferrer">Astrowaves privacy</a>';
   h += plusCard();
-  h += '<div class="card"><strong>Tell Charlie</strong><p class="small muted" style="margin:4px 0 8px">Something confusing, wrong, broken, or something you liked. It goes straight to him.</p><button class="btn soft" data-act="fb" data-kind="">Write a note</button></div>';
-  if (!HOST && !isArtifact()) h += '<div class="card small"><strong>Widgets and notifications on iPhone</strong><p class="muted" style="margin:4px 0 0">Astrowaves can also run in the free Scriptable app, which adds Home Screen and Lock Screen widgets and real notifications. <a href="beta.html" style="color:var(--accent)">How to set it up</a></p></div>';
+  h += '<div class="card"><strong>Tell Charlie</strong><p class="small muted" style="margin:4px 0 8px">What happened the last time you tried a suggestion?</p><button class="btn soft" data-act="fb" data-kind="">Write a note</button>' +
+    (feedbackBuild() ? '<div class="small muted num" style="margin-top:10px">' + esc(feedbackBuild()) + '</div>' : '') + '</div>';
+  if (!HOST && !isArtifact()) h += '<div class="card small"><strong>Astrowaves on iPhone</strong><p class="muted" style="margin:4px 0 0">The TestFlight app can send notifications and check calendars on your iPhone. Your browser and phone keep separate logs. <a href="beta.html" style="color:var(--accent)">See the beta guide</a></p></div>';
   h += '<div class="row small muted" style="justify-content:space-between"><label class="row"><input type="checkbox" id="freeview"' + (S.freeView ? ' checked' : '') + '> Preview the free version</label><button class="chip" data-act="reset">Start over</button></div>';
   return h;
 }
@@ -946,23 +1574,22 @@ function topGlyph(want) { var mine = S.goals.filter(function (x) { return x.want
 function plusCard() {
   return '<details class="more" style="background:var(--surface2)"><summary>Astrowaves Plus' + (S.plus ? ' <span class="small muted" style="font-weight:400">open to you during the beta</span>' : '') + '</summary>' +
     '<div class="list small" style="margin-top:6px">' + [
-      ['♀', 'Your chart', 'The moments your own planets rise, culminate and set where you are, folded into your waves.'],
-      ['≈', 'Plan my week', 'A proposed week that meets how often you want each thing. Approve it and it goes on your calendar in one step.'],
+      ['≈', 'Plan my week', COMPASS_WEB ? 'Choose suggested times for a calendar file you can import.' : 'Choose which suggested times to add to your calendar.'],
       ['☉', 'The longer view', 'Thirty and ninety days ahead, with runs of good days for placing the bigger things.'],
       ['☽', 'Patterns in your almanac', 'Which kinds of waves you catch, when, and how that changes.'],
-      ['✦', 'Room for more', 'As many things as you like. One-off searches, like a first date or a hard conversation, are coming.'],
-      ['♄', 'Letters from the sky', 'Soon, a short seasonal note from Charlie Cross on the weeks ahead.']
+      ['✦', 'Room for more', 'Keep more than two activities on your list.']
     ].map(function (x) { return '<div class="item" style="grid-template-columns:26px minmax(0,1fr)"><span class="g" style="color:var(--accent);font-size:17px;text-align:center">' + x[0] + V + '</span><span><strong>' + x[1] + '</strong><br><span class="muted">' + x[2] + '</span></span></div>'; }).join('') + '</div>' +
-    '<div class="row" style="margin-top:8px"><div class="card" style="flex:1;text-align:center"><div class="num" style="font-size:24px">$5.99</div><div class="small muted">a month</div></div><div class="card" style="flex:1;text-align:center"><div class="num" style="font-size:24px">$39.99</div><div class="small muted">a year</div></div></div>' +
-    '<p class="small muted" style="margin:8px 0 0">Free keeps everything else: today and the week, the sky right now, the astrology behind every wave, reminders, calendar, widgets, your words and your full almanac.</p></details>';
+    '<p class="small muted" style="margin:8px 0 0">The beta is free. In the free preview you can still use your chart, see the week ahead, set reminders and keep your full activity record.</p></details>';
 }
 function plusPitch(msg) { return '<div class="card"><span class="plusmark">PLUS</span><p>' + esc(msg) + '</p><button class="btn" data-tab="you">See Plus</button></div>'; }
 function chartBlock() {
   var b = S.birth || {};
-  var h = '<div class="row" style="margin-top:8px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:130px"><label for="b-date">Birth date</label><input type="date" id="b-date" value="' + esc(b.date || '') + '"></div><div class="field" style="flex:1;min-width:110px"><label for="b-time">Birth time</label><input type="time" id="b-time" value="' + esc(b.time || '') + '"></div></div>' +
+  var h = '<div class="row" style="margin-top:8px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:130px"><label for="b-date">Birth date</label><input type="date" id="b-date" value="' + esc(b.date || '') + '"></div><div class="field" style="flex:1;min-width:110px"><label for="b-time">Birth time</label><input type="time" id="b-time" aria-describedby="b-help" value="' + esc(b.time || '') + '"></div></div>' +
     '<div class="field" style="margin-top:8px"><label for="b-city">Where you were born</label><select id="b-city"><option value="">A city not listed here</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '"' + (b.city === c[0] ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('') + '</select></div>' +
     '<div class="field" style="margin-top:8px"><label for="b-tz">If your city isn\u2019t listed, the time zone where you were born</label><select id="b-tz">' + TZS.map(function (z) { return '<option' + ((b.tz || tz()) === z ? ' selected' : '') + '>' + z + '</option>'; }).join('') + '</select></div>' +
-    '<button class="btn ' + (S.onboarded ? 'soft' : 'wide') + '" data-act="birth" style="margin-top:10px">' + (S.onboarded ? 'Save my chart' : 'Continue') + '</button>';
+    '<p class="small muted" id="b-help">If you leave the time blank, Astrowaves estimates your chart using noon in the birth time zone.</p>' +
+    '<p class="small" role="alert" id="b-error"></p>' +
+    '<button class="btn ' + (S.onboarded ? 'soft' : 'wide') + '" data-act="birth" style="margin-top:10px">' + (S.onboarded ? 'Save my chart' : 'Use my chart') + '</button>';
   if (b.utc) {
     var N = P.natalPositions(b.utc), list = natalToday(N);
     h += '<div class="list" style="margin-top:10px">' + Object.keys(GL).map(function (pl) { return '<div class="item" style="grid-template-columns:26px 92px minmax(0,1fr)"><span class="g" style="color:var(--accent);text-align:center">' + GL[pl] + V + '</span><span class="small">' + esc(Sky.dms(N[pl])) + '</span><span class="small muted">' + esc(list[pl] || '') + '</span></div>'; }).join('') + '</div>';
@@ -987,12 +1614,44 @@ function natalToday(N) {
 
 // ---------- sheets ----------
 // Every sheet has a Close button at the top: a tall one, like the proposed week, covers the backdrop people would tap.
-function sheet(html) { html = String(html).split('\u2BD3\uFE0E').join('\u2BD3'); layer.innerHTML = '<div class="sheet-back" data-act="close"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><button class="sheet-x" data-act="close" aria-label="Close">Close</button>' + html + '</div></div>'; }
-function closeSheet() { layer.innerHTML = ''; }
+function sheet(html) {
+  html = String(html).split('\u2BD3\uFE0E').join('\u2BD3');
+  var attr = layer.showModal ? '' : ' role="dialog" aria-modal="true"';
+  layer.innerHTML = '<div class="sheet-back" data-act="close"><div class="sheet"' + attr + '><div class="grab"></div><button class="sheet-x" data-act="close" aria-label="Close">Close</button>' + html + '</div></div>';
+  if (layer.showModal) {
+    var label = layer.querySelector('h2, .eyebrow');
+    layer.setAttribute('aria-label', label ? label.textContent : 'Astrowaves');
+    if (!layer.open) layer.showModal();
+    else layer.querySelector('.sheet-x').focus({ preventScroll: true });
+  }
+}
+function closeSheet() {
+  if (layer.open && layer.close) layer.close();
+  layer.innerHTML = '';
+}
+function timingActions(w) {
+  var review = compassButton(w, !!VISIT);
+  var download = '<button class="btn' + (VISIT ? ' soft' : '') + '" data-act="cal" data-id="' + w.id + '">Download calendar file</button>';
+  return '<div class="compass-choice">' + (VISIT ? review + download : download + review) +
+    (review && !VISIT ? '<p class="small muted">In Compass you can check this time against your calendar and link a task or habit before saving.</p>' : '') + '</div>';
+}
+function durationPicker(duration) {
+  var lengths = [15, 20, 30, 45, 60, 90, 120, 180];
+  if (lengths.indexOf(duration) < 0) { lengths.push(duration); lengths.sort(function (a, b) { return a - b; }); }
+  return '<div class="field"><label for="dur">How long you want for it</label><select id="dur">' + lengths.map(function (n) { return '<option value="' + n + '"' + (n === duration ? ' selected' : '') + '>' + (n < 60 ? n + ' minutes' : durationLabel(n)) + '</option>'; }).join('') + '</select></div>';
+}
+function calendarSheet(w) {
+  var at = compassStart(w);
+  sheet('<div class="eyebrow">Calendar options</div><h2>' + esc(goalName(w.goal.mine)) + '</h2>' +
+    '<div class="num" style="font-size:24px">' + esc(parts(at, { weekday: 'short', month: 'short', day: 'numeric' })) +
+    ' · ' + tm(at) + '</div>' + durationPicker(w.goal.dur) + timingActions(w) +
+    '<p class="small muted">Open the file in your calendar app to add the event with a reminder.</p>');
+}
 function waveSheet(w) {
   var gl = w.goal, mine = gl.mine, pl = w.planet, span = w.kind === 'span';
-  var h = '<div class="eyebrow">' + esc(goalName(mine)) + ' · ' + (span ? esc(spanRange(w)) : dayName(w.start)) + '</div>';
-  h += '<div class="between"><span class="num" style="font-size:' + (span ? 40 : 72) + 'px;line-height:.95">' + (span ? esc(dayName(w.start)) : hm(w.at || w.start)) + '</span><span style="font-size:56px;color:' + pc(pl) + '">' + (S.glyphs && GL[pl] ? '<span class="g" style="color:' + pc(pl) + '">' + GL[pl] + V + '</span>' : '') + '</span></div>';
+  var h = '<div class="eyebrow">' + esc(goalName(mine)) + ' · ' + (span ? esc(spanRange(w)) : dayName(w.at || w.start)) + '</div>';
+  var offered = w.offered || w.at || w.start;
+  h += '<div class="between"><span class="num" style="font-size:' + (span ? 40 : 72) + 'px;line-height:.95">' + (span ? esc(dayName(w.start)) : hm(offered) + '<small style="font-size:25px"> ' + ap(offered) + '</small>') + '</span><span style="font-size:56px;color:' + pc(pl) + '">' + (S.glyphs && GL[pl] ? '<span class="g" style="color:' + pc(pl) + '">' + GL[pl] + V + '</span>' : '') + '</span></div>';
   h += '<div style="font-family:var(--text);font-style:italic;font-size:28px;color:' + pc(pl) + '">' + esc(word(pl, mine)) + '</div>';
   h += '<div class="muted">' + (span ? 'This is a run of ' + w.days + ' good days, so any time in them works, and the waves inside them are the sharpest.' : w.kind === 'day' ? 'Good all day, best around ' + tm(w.at || w.start) + '.' : range(w.start, w.end) + (w.at ? ', peak at ' + tm(w.at) : '') + '.') + '</div>';
   h += '<div><span class="tier ' + (w.tier || 'supportive') + '">' + (w.tier === 'strong' ? 'Strong wave' : 'Supportive') + '</span>' + (w.natal ? ' <span class="tier supportive">Timed to your chart</span>' : '') + '</div>';
@@ -1002,8 +1661,9 @@ function waveSheet(w) {
   }).join('') +
     (w.warn || []).map(function (r) { return '<div class="receipt against"><span class="g">' + (S.glyphs ? (GL[planetOf(r)] || '·') + V : '') + '</span><span>Against it: ' + esc(r) + '</span></div>'; }).join('') + '</div>';
   if (!span) {
-    h += '<div class="field"><label for="dur">How long you want for it</label><select id="dur">' + [15, 20, 30, 45, 60, 90, 120, 180].map(function (n) { return '<option value="' + n + '"' + (n === (mine.dur || gl.dur) ? ' selected' : '') + '>' + (n < 60 ? n + ' minutes' : (n / 60) + (n === 60 ? ' hour' : ' hours')) + '</option>'; }).join('') + '</select></div>';
-    h += '<button class="btn wide" data-act="cal" data-id="' + w.id + '">Put it on my calendar</button><div class="row"><button class="btn soft" style="flex:1" data-act="remind" data-id="' + w.id + '">Remind me ' + leadText(mine.lead || gl.lead) + ' before</button><button class="btn soft" style="flex:1" data-act="share" data-id="' + w.id + '">Share</button></div>';
+    h += durationPicker(mine.dur || gl.dur);
+    if (COMPASS_WEB) h += timingActions(w) + '<button class="btn soft" data-act="share" data-id="' + w.id + '">Share</button>';
+    else h += '<button class="btn wide" data-act="cal" data-id="' + w.id + '">Put it on my calendar</button><div class="row"><button class="btn soft" style="flex:1" data-act="remind" data-id="' + w.id + '">Remind me ' + leadText(mine.lead || gl.lead) + ' before</button><button class="btn soft" style="flex:1" data-act="share" data-id="' + w.id + '">Share</button></div>';
   } else h += '<button class="btn wide" data-act="cal" data-id="' + w.id + '">Mark these days on my calendar</button>';
   h += '<button class="chip" style="align-self:flex-start" data-act="fb" data-kind="wrong" data-id="' + w.id + '">This doesn\u2019t fit</button>';
   sheet(h);
@@ -1037,63 +1697,149 @@ function angleWord(k) { return { rise: 'Rising', mc: 'Culminating', set: 'Settin
 function planetOf(r) { var m = String(r).match(/\b(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b/g); return m ? m[m.length - 1] : null; }
 function signOf(r) { var m = String(r).match(/\b(Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)\b/); return m && m[1]; }
 
-var FB_KINDS = [['confusing', 'Confusing'], ['wrong', 'Doesn\u2019t fit'], ['broken', 'Broken'], ['delightful', 'Loved it'], ['idea', 'An idea']];
+var FB_KINDS = [['confusing', 'Confusing'], ['wrong', 'Doesn’t fit'], ['broken', 'Broken'], ['delightful', 'Loved it'], ['idea', 'An idea']];
+function feedbackBuild() {
+  var tag = document.querySelector('meta[name="astrowaves-build"]');
+  return tag && tag.content || '';
+}
 function fbSheet(kind, wid) {
   var w = wid ? findWave(wid) : null;
-  sheet('<h2>Tell Charlie</h2>' + (w ? '<p class="small muted">About the ' + esc(goalName(w.goal.mine)).toLowerCase() + ' wave ' + (w.kind === 'span' ? esc(spanRange(w)) : dayName(w.start) + ' at ' + tm(w.at || w.start)) + ' (' + esc(w.reason) + ').</p>' : '') +
-    '<div class="row" style="flex-wrap:wrap;gap:6px">' + FB_KINDS.map(function (k) { return '<button class="chip' + (k[0] === kind ? ' on' : '') + '" data-act="fb-kind" data-kind="' + k[0] + '" data-id="' + (wid || '') + '">' + k[1] + '</button>'; }).join('') + '</div>' +
-    '<textarea id="fb-note" maxlength="1000" placeholder="' + (kind === 'wrong' ? 'What happened instead, or what felt off?' : 'What would you like him to know?') + '">' + esc(FB_DRAFT) + '</textarea>' +
-    '<div class="field"><label for="fb-from">Your name, so Charlie knows who wrote (optional)</label><input type="text" id="fb-from" maxlength="60" value="' + esc(S.fbName || '') + '"></div>' +
-    '<button class="btn wide" data-act="fb-send" data-kind="' + (kind || '') + '" data-id="' + (wid || '') + '">Send</button><p class="small muted">Sent with your name if you add one, the screen you were on and your screen size. Nothing else about you goes with it.</p>');
+  sheet('<h2>Tell Charlie</h2>' + (w ? '<p class="small muted">' + esc(goalName(w.goal.mine)) + ' · ' + (w.kind === 'span' ? esc(spanRange(w)) : dayName(w.start) + ' at ' + tm(w.offered || w.at || w.start)) + '</p>' : '') +
+    '<div class="row" role="group" aria-label="Kind of feedback" style="flex-wrap:wrap;gap:6px">' + FB_KINDS.map(function (k) {
+      return '<button class="chip' + (k[0] === kind ? ' on' : '') + '" data-act="fb-kind" data-kind="' + k[0] + '" aria-pressed="' + (k[0] === kind) + '">' + k[1] + '</button>';
+    }).join('') + '</div>' +
+    '<div class="field"><label for="fb-note">Note (optional)</label><textarea id="fb-note" maxlength="1000" placeholder="' +
+      (kind === 'wrong' ? 'What made this time hard to use?' : 'What would you like Charlie to know?') + '"></textarea></div>' +
+    '<div class="field"><label for="fb-from">Your name (optional)</label><input type="text" id="fb-from" maxlength="60" value="' + esc(S.fbName || '') + '"></div>' +
+    '<p class="small muted">Your feedback includes ' + (wid ? 'the activity category and suggested time, ' : '') +
+      'the current screen, its size, the app version and random IDs for this device and note.</p>' +
+    '<button class="btn wide" data-act="fb-send" data-kind="' + esc(kind || '') + '" data-id="' + esc(wid || '') + '"' + (kind ? '' : ' disabled') + '>Send</button>' +
+    '<div id="fb-state" class="small" role="status"></div>');
 }
-var FB_DRAFT = '';
-var FB_SENDING = false;
-function sendFeedback(kind, note, wid) {
-  if (FB_SENDING) return; FB_SENDING = true;
-  if (!S.nid) { S.nid = 'n_' + Array.from(crypto.getRandomValues(new Uint8Array(8)), function (b) { return (b % 36).toString(36); }).join(''); save(); }
-  var body = { kind: kind, note: note, context: { from: S.fbName || '', install: S.nid, view: TAB, surface: 'astrowaves' + (HOST ? '-phone' : '-web'), viewport: innerWidth + 'x' + innerHeight, build: 'astrowaves-2026-11-27', recommendationId: wid || '' } };
-  var url = HOST && HOST.base ? HOST.base + '/api/feedback' : /compass\.day$|localhost|127\.0\.0\.1/.test(location.hostname) || HOST ? '/api/feedback' : 'https://compass.day/api/feedback';
-  fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-    .then(function (r) { FB_SENDING = false; if (!r.ok) throw 0; FB_DRAFT = ''; closeSheet(); toast('Sent. Thank you.'); })
-    .catch(function () { FB_SENDING = false; toast('That didn\u2019t send. Your note is still here; try again in a minute.'); });
+function feedbackKind(el) {
+  var kind = el.getAttribute('data-kind');
+  layer.querySelectorAll('[data-act="fb-kind"]').forEach(function (b) {
+    b.classList.toggle('on', b === el);
+    b.setAttribute('aria-pressed', b === el);
+  });
+  var send = layer.querySelector('[data-act="fb-send"]');
+  send.setAttribute('data-kind', kind);
+  send.disabled = false;
+  document.getElementById('fb-note').placeholder = kind === 'wrong' ? 'What made this time hard to use?' : 'What would you like Charlie to know?';
+}
+function noteId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), function (n) { return n.toString(16).padStart(2, '0'); }).join('');
+}
+async function sendFeedback(el) {
+  var kind = el.getAttribute('data-kind'), wid = el.getAttribute('data-id') || '';
+  if (!kind || el.disabled) return;
+  var note = document.getElementById('fb-note'), from = document.getElementById('fb-from'), status = document.getElementById('fb-state');
+  var text = note.value.trim(), name = from.value.trim().slice(0, 60);
+  var fields = [el, note, from].concat(Array.from(layer.querySelectorAll('[data-act="fb-kind"]')));
+  fields.forEach(function (field) { field.disabled = true; });
+  el.textContent = 'Sending…';
+  status.textContent = '';
+  var controller = new AbortController(), timeout = setTimeout(function () { controller.abort(); }, 15000);
+  try {
+    if (!S.nid || S.fbName !== name) {
+      if (!S.nid) S.nid = 'n_' + noteId().slice(0, 16);
+      S.fbName = name; save();
+    }
+    // The receipt belongs only to this open form. An edit creates a new
+    // submission, and a retry keeps the first receipt across a lost reply.
+    var version = JSON.stringify([kind, text, name, wid]);
+    if (el.noteVersion !== version) {
+      el.submission = noteId();
+      el.noteVersion = version;
+    }
+    var body = { kind: kind, note: text, submissionId: el.submission, context: {
+      from: name, install: S.nid, view: TAB, surface: 'astrowaves' + (HOST ? '-phone' : '-web'),
+      viewport: innerWidth + 'x' + innerHeight, build: feedbackBuild(), recommendationId: wid
+    } };
+    var url = HOST && HOST.base ? HOST.base + '/api/feedback' : /^(?:compass\.day|www\.compass\.day|localhost|127\.0\.0\.1)$/.test(location.hostname) || HOST ? '/api/feedback' : 'https://compass.day/api/feedback';
+    var response = await fetch(url, { method: 'POST', signal: controller.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (!response.ok || (await response.json()).ok !== true) throw Error('Unconfirmed');
+    if (el.isConnected) { closeSheet(); toast('Feedback sent to Charlie'); }
+  } catch (e) {
+    if (el.isConnected) {
+      fields.forEach(function (field) { field.disabled = false; });
+      el.textContent = 'Try again';
+      status.textContent = 'We couldn’t confirm delivery, so your note is still here to retry.';
+      el.focus();
+    }
+  } finally { clearTimeout(timeout); }
 }
 // ---------- Find a time: what, how long, and when ----------
-var FIND = { want: null, minutes: null, when: null, text: '' }, FOUND = {};
+var FIND = { want: null, minutes: null, when: null, text: '', oneOff: false }, FOUND = {};
+// “Call home” and “Call the printer” can both be phone calls. Only bind
+// the saved activity (and its particular timing preferences) by choice.
+function findGoal() {
+  var saved = !FIND.oneOff && S.goals.find(function (x) { return x.want === FIND.want; });
+  return saved || { want: FIND.want, label: FIND.text.trim() || P.GOALS[FIND.want].name, oneOff: true };
+}
+function findOptions(unmatched) {
+  var chosen = findGoal(), choices = '';
+  if (S.goals.length) choices += '<optgroup label="Saved activities">' + S.goals.map(function (x) {
+    return '<option value="saved:' + x.want + '"' + (!unmatched && chosen === x ? ' selected' : '') + '>' + esc(goalName(x)) + '</option>';
+  }).join('') + '</optgroup>';
+  return choices + '<optgroup label="Just this once">' + Object.keys(P.GOALS).map(function (k) {
+    return '<option value="' + k + '"' + (!unmatched && chosen.oneOff && k === FIND.want ? ' selected' : '') +
+      '>' + esc(P.GOALS[k].name) + '</option>';
+  }).join('') + '</optgroup>';
+}
+function findPlace() {
+  if (!COMPASS_WEB || !S.loc) return '';
+  var zone;
+  try {
+    zone = new Intl.DateTimeFormat('en-US', { timeZone: tz(), timeZoneName: 'longGeneric' })
+      .formatToParts(new Date()).find(function (piece) { return piece.type === 'timeZoneName'; }).value;
+  } catch (e) { zone = tz().replace(/_/g, ' '); }
+  return '<p class="small muted" style="margin:0">' + esc(S.loc.city || 'Your location') + ' · ' + esc(zone) + '</p>';
+}
 function windows() {
-  var now = new Date(), lh = localHour(now), m0 = +now - lh * 3600e3, at = function (h) { return new Date(m0 + h * 3600e3); };
+  var now = new Date(), lh = localHour(now), at = function (h) { return atHour(now, h); };
   var w = [];
   w.push(['next3', 'The next three hours', now, new Date(+now + 3 * 3600e3)]);
   if (lh < 11.5) w.push(['morning', 'This morning', at(Math.max(S.wake, lh)), at(12)]);
   if (lh < 16.5) w.push(['afternoon', 'This afternoon', at(Math.max(12, lh)), at(17)]);
   if (lh < S.sleep - 0.75) w.push(['evening', 'This evening', at(Math.max(17, lh)), at(S.sleep)]);
   w.push(['tomorrow', 'Tomorrow', at(24 + S.wake), at(24 + S.sleep)]);
-  w.push(['week', 'Any time this week', now, at(24 * 7 + S.sleep)]);
+  var nextWeek = at(24 * 7), calendar = compassCalendar();
+  w.push(['week', 'The next seven days', now, calendar ? new Date(Math.min(+nextWeek, calendar.until)) : nextWeek]);
   // Further out, the search ranks whole days first; a day is then searched hour by hour when picked.
   w.push(['twoweeks', 'The next two weeks', now, at(24 * 14 + S.sleep)]);
   w.push(['month', 'The next month', now, at(24 * 30 + S.sleep)]);
-  if (FIND.day) { var d0 = new Date(FIND.day); w.push(['day', parts(d0, { weekday: 'long', month: 'long', day: 'numeric' }), new Date(+d0 + S.wake * 3600e3), new Date(+d0 + S.sleep * 3600e3)]); }
+  if (FIND.day) { var d0 = new Date(FIND.day); w.push(['day', parts(d0, { weekday: 'long', month: 'long', day: 'numeric' }), atHour(d0, S.wake), atHour(d0, S.sleep)]); }
   return w;
 }
+function durationLabel(n) {
+  if (n < 60) return n + ' min';
+  return Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + n % 60 + ' min' : '');
+}
 function findSheet() {
-  var mine = S.goals.map(function (x) { return x.want; }), others = Object.keys(P.GOALS).filter(function (k) { return mine.indexOf(k) < 0; });
-  if (!FIND.want) FIND.want = mine[0] || 'move';
+  if (!FIND.want) FIND.want = S.goals.length ? S.goals[0].want : 'move';
   var ws = windows(); if (!FIND.when || !ws.some(function (x) { return x[0] === FIND.when; })) FIND.when = ws[1] ? ws[1][0] : ws[0][0];
   var mins = FIND.minutes || P.GOALS[FIND.want].dur;
-  var chip = function (act, v, label, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + v + '">' + label + '</button>'; };
-  var heard = FIND.text ? P.match(FIND.text)[0] : null;
-  sheet('<h2>Find a time</h2>' +
-    '<div class="field"><label for="find-text">What for?</label><input type="text" id="find-text" value="' + esc(FIND.text) + '" placeholder="a long walk, calling my mom">' +
-      (FIND.text ? '<span class="small muted">' + (heard ? 'Astrowaves reads this as ' + esc(P.GOALS[heard].name.toLowerCase()) + '.' : 'Nothing matched yet. Try a few more words, or pick from the list.') + '</span>' : '') + '</div>' +
-    '<div class="field"><label for="find-want">' + (FIND.text ? 'Or pick' : 'Or pick from the list') + '</label><select id="find-want">' + (mine.length ? '<optgroup label="Yours">' + S.goals.map(function (x) { return '<option value="' + x.want + '"' + (x.want === FIND.want ? ' selected' : '') + '>' + esc(goalName(x)) + '</option>'; }).join('') + '</optgroup>' : '') +
-      '<optgroup label="Something else">' + others.map(function (k) { return '<option value="' + k + '"' + (k === FIND.want ? ' selected' : '') + '>' + esc(P.GOALS[k].name) + '</option>'; }).join('') + '</optgroup></select></div>' +
-    '<div class="field"><label>How long</label><div class="row" style="flex-wrap:wrap;gap:6px">' + [20, 30, 45, 60, 90, 120].map(function (n) { return chip('find-min', n, n < 60 ? n + ' min' : (n / 60) + ' h', n === mins); }).join('') + '</div></div>' +
+  var durations = [20, 30, 45, 60, 90, 120];
+  if (durations.indexOf(mins) < 0) { durations.push(mins); durations.sort(function (a, b) { return a - b; }); }
+  var chip = function (act, v, label, on) { return '<button class="chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="' + act + '" data-v="' + v + '">' + label + '</button>'; };
+  var heard = FIND.confirmed ? FIND.want : FIND.text.trim() ? P.match(FIND.text)[0] : null;
+  var unmatched = FIND.text.trim() && !heard;
+  var forItem = VISIT && VISIT.destination.view === 'find';
+  sheet('<h2>Find a time</h2>' + findPlace() +
+    (forItem ? '' : '<div class="field"><label for="find-text">What for?</label><input type="text" id="find-text" value="' + esc(FIND.text) + '" placeholder="a long walk, calling my mom">' +
+      (FIND.text ? '<span class="small muted">' + (heard ? 'Astrowaves reads this as ' + esc(P.GOALS[heard].name.toLowerCase()) + '.' : 'Choose the closest activity below to keep your wording.') + '</span>' : '') + '</div>') +
+    '<div class="field"><label for="find-want">' + (forItem ? 'Activity' : 'Or pick from the list') + '</label><select id="find-want">' +
+      (unmatched ? '<option value="" disabled selected>Choose an activity</option>' : '') + findOptions(unmatched) + '</select>' +
+      (forItem && findGoal().oneOff ? '<span class="small muted">This search won’t change your saved activities.</span>' : '') + '</div>' +
+    '<div class="field"><label>How long</label><div class="row" style="flex-wrap:wrap;gap:6px">' + durations.map(function (n) { return chip('find-min', n, durationLabel(n), n === mins); }).join('') + '</div></div>' +
     '<div class="field"><label>When</label><div class="row" style="flex-wrap:wrap;gap:6px">' + ws.map(function (x) { return chip('find-when', x[0], x[1], x[0] === FIND.when); }).join('') + '</div></div>' +
-    '<button class="btn wide" data-act="find-go">Find the best times</button>');
+    '<button class="btn wide" data-act="find-go"' + (unmatched ? ' disabled' : '') + '>Find the best times</button>');
 }
 var LONG_FIND = { twoweeks: 14, month: 30 };
 function findDays() {
   var ws = windows(), win = ws.filter(function (x) { return x[0] === FIND.when; })[0], n = LONG_FIND[FIND.when];
-  var mine = S.goals.filter(function (x) { return x.want === FIND.want; })[0] || { want: FIND.want, label: FIND.text && P.match(FIND.text)[0] === FIND.want ? FIND.text : P.GOALS[FIND.want].name };
+  var mine = findGoal();
   var days = P.tides({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep }, FIND.want, n, natal())
     .filter(function (d) { return +new Date(d.start) >= +new Date() - 12 * 3600e3; });
   var top = days.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 5).sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
@@ -1108,24 +1854,37 @@ function findDays() {
 function findResults() {
   if (LONG_FIND[FIND.when]) return findDays();
   var ws = windows(), win = ws.filter(function (x) { return x[0] === FIND.when; })[0], mins = FIND.minutes || P.GOALS[FIND.want].dur;
-  var r = P.findTime({ act: (S.goals.filter(function (x) { return x.want === FIND.want; })[0] ? actOf(S.goals.filter(function (x) { return x.want === FIND.want; })[0]) : null), acts: myActs(), now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep, want: FIND.want, minutes: mins, from: win[2], to: win[3], busy: BUSY });
-  var mine = S.goals.filter(function (x) { return x.want === FIND.want; })[0] || { want: FIND.want, label: FIND.text && P.match(FIND.text)[0] === FIND.want ? FIND.text : P.GOALS[FIND.want].name };
+  if (!win) { findSheet(); return; }
+  var mine = findGoal();
+  var r = P.findTime({ act: actOf(mine), acts: myActs(), now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep, want: FIND.want, minutes: mins, from: win[2], to: win[3], busy: BUSY });
   var goal = { want: FIND.want, mine: mine, dur: mins, lead: P.GOALS[FIND.want].lead };
   FOUND = {};
-  var picks = r.picks.map(function (p) { var w = { id: 'find:' + FIND.want + ':' + (+p.start), kind: 'crossing', start: p.start, end: p.end, at: new Date(+p.start + 5 * 60000), planet: p.planet, why: p.why, warn: p.warn, reason: p.why[0] || '', tier: p.tier, goal: goal }; FOUND[w.id] = w; return w; });
-  var name = esc(goalName(mine)).toLowerCase(), span = FIND.when === 'day' ? 'on ' + win[1] : win[1].toLowerCase();
-  var lead = !picks.length ? (r.note === 'busy' ? 'Your calendar is full ' + span + ', with no gap long enough.' : r.note === 'too-short' ? 'There isn\u2019t enough time left ' + span + '.' : 'That stretch falls outside your waking hours.')
+  var picks = r.picks.map(function (p) { var w = { id: 'find:' + FIND.want + ':' + (+p.start), kind: 'crossing', start: p.start, end: p.end, at: new Date(+p.start + 5 * 60000), planet: p.planet, why: p.why, warn: p.warn, reason: p.why[0] || '', tier: p.tier, goal: goal, oneOff: !!mine.oneOff }; FOUND[w.id] = w; return w; });
+  var name = esc(goalName(mine)).toLowerCase(), span = FIND.when === 'day' ? 'on ' + win[1] : FIND.when === 'week' ? 'in the next seven days' : win[1].toLowerCase();
+  var lead = !picks.length ? (r.note === 'busy' ? 'No gap ' + span + ' fits the full activity around your plans.' : r.note === 'too-short' ? 'There isn\u2019t enough time left ' + span + '.' : 'There’s no room for the full activity within your waking hours and wind-down time.')
     : r.note === 'quiet' ? 'Nothing stands out ' + span + ', and ' + tm(picks[0].start) + ' is the best of it.' : picks.length === 1 ? 'The best time ' + span + '.' : 'The best times ' + span + '.';
-  sheet('<div class="eyebrow">' + esc(goalName(mine)) + ' \u00B7 ' + (mins < 60 ? mins + ' min' : (mins / 60) + ' h') + ' \u00B7 ' + esc(win[1]) + '</div><h2>' + lead + '</h2>' +
+  sheet('<div class="eyebrow">' + esc(goalName(mine)) + ' \u00B7 ' + durationLabel(mins) + ' \u00B7 ' + esc(win[1]) + '</div><h2>' + lead + '</h2>' + findPlace() +
     '<div class="list">' + picks.map(function (w, i) {
       return '<div style="padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px"><div class="between"><span><span class="num" style="font-size:' + (i ? 22 : 30) + 'px">' + (FIND.when === 'week' || FIND.when === 'tomorrow' ? parts(w.start, { weekday: 'short' }) + ' ' : '') + tm(w.start) + '</span> <span class="small muted">to ' + tm(w.end) + '</span></span><span class="tier ' + w.tier + '">' + ({ strong: 'Strong', supportive: 'Supportive', open: 'Open' })[w.tier] + '</span></div>' +
         '<div>' + (w.planet ? g(w.planet) + ' <strong>' + esc(word(w.planet, mine)) + '</strong> \u00B7 ' : '') + '<span class="muted">' + esc(w.why.slice(0, 3).join(', ') || 'nothing in particular') + (w.warn.length ? '; against it: ' + esc(w.warn.join(', ')) : '') + '</span></div>' +
-        '<div class="row" style="gap:6px"><button class="btn" data-act="cal" data-id="' + w.id + '">Put it on my calendar</button><button class="btn soft" data-act="remind" data-id="' + w.id + '">Remind me</button></div></div>';
+        (COMPASS_WEB ? timingActions(w) : '<div class="row" style="gap:6px"><button class="btn" data-act="cal" data-id="' + w.id + '">Put it on my calendar</button><button class="btn soft" data-act="remind" data-id="' + w.id + '">Remind me</button></div>') + '</div>';
     }).join('') + '</div>' +
     (r.skipped.busy ? '<p class="small muted">Times that would run into something on your calendar are left out.</p>' : '') +
     '<button class="btn soft wide" data-act="find">Change the search</button>');
 }
 var GS = null;
+function alreadyTracking(button, want, except) {
+  var other = S.goals.find(function (g, i) { return i !== except && g.want === want; });
+  if (!other) return false;
+  var message = document.getElementById('activity-match');
+  if (!message) {
+    message = document.createElement('p'); message.className = 'small';
+    message.id = 'activity-match'; message.setAttribute('role', 'alert'); button.before(message);
+  }
+  message.textContent = 'You already have times for this activity under “' + goalName(other) + '”.';
+  message.scrollIntoView({ block: 'nearest' });
+  return true;
+}
 function goalSheet(i, keep) {
   var gl = keep || (i == null ? { label: '', want: '', times: 3, per: 'week' } : Object.assign({}, S.goals[i]));
   GS = { i: i, gl: gl };
@@ -1140,37 +1899,198 @@ function goalSheet(i, keep) {
 function logSheet() {
   sheet('<h2>What did you just do?</h2><div class="list">' + S.goals.map(function (gl, i) { return '<button class="item" data-act="lognow" data-i="' + i + '"><span class="g" style="color:var(--accent)">' + topGlyph(gl.want) + V + '</span><span></span><span>' + esc(goalName(gl)) + '</span><span></span></button>'; }).join('') + '</div>');
 }
-function planWeekSheet() {
-  var p = plan(), picks = [];
-  p.goals.forEach(function (pg) {
-    var need = Math.max(0, Math.round(pg.mine.per === 'day' ? pg.mine.times * 7 : pg.mine.per === 'month' ? pg.mine.times / 4 : pg.mine.per === 'any' ? 1 : pg.mine.times) - doneIn(pg.mine)), days = {};
-    weekBest(pg).sort(function (a, b) { return b.score - a.score; }).slice(0, need).forEach(function (w) { picks.push(w); });
+// The picker shows the next seven local dates, which can cross a Monday
+// or month boundary. Count what was logged or booked in each actual goal
+// period. Never scale a monthly goal to a fraction of a week.
+function weekProposal(pg) {
+  var gl = pg.mine, per = gl.per || 'week', times = gl.times || 1;
+  var days = weekDays(), visible = days.map(ymd), left = {}, used = 0;
+  var options = weekBest(pg), picks = [];
+  var earliest = periodStart(per, days[0]);
+  function key(at) { return periodStart(per, new Date(at)); }
+  days.forEach(function (d) { left[key(d)] = times; });
+  S.done.forEach(function (d) {
+    if (d.want !== pg.want || d.how === 'skip') return;
+    var at = activityStamp(d);
+    if (+new Date(at) < earliest) return;
+    var id = key(at);
+    if (left[id] > 0) left[id]--;
   });
-  picks.sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
+  compassBookings(pg.want).forEach(function (b) {
+    if (b.end <= Date.now() || visible.indexOf(ymd(b.start)) < 0) return;
+    used++;
+    var id = key(b.start);
+    if (left[id] > 0) left[id]--;
+  });
+  // One optional example for an activity without a quota. For daily
+  // activities Week offers one best time a day, even for a larger goal.
+  if (per === 'any') return { picks: !used && options.length ? [bestOf(options)] : [], covered: !!used };
+  var limit = per === 'day' ? days.length : Math.max(0, times - used);
+  options.sort(function (a, b) {
+    return key(compassStart(a)) - key(compassStart(b)) ||
+      b.score - a.score || compassStart(a) - compassStart(b);
+  }).forEach(function (w) {
+    var id = key(compassStart(w));
+    if (left[id] > 0 && picks.length < limit) { left[id]--; picks.push(w); }
+  });
+  return { picks: picks, covered: limit === 0 || Object.keys(left).every(function (id) { return left[id] <= 0; }) };
+}
+function planWeekSheet() {
+  var p = plan(), picks = [], gaps = [];
+  if (!p) return;
+  p.goals.forEach(function (pg) {
+    if (WEEK_GOAL !== 'all' && WEEK_GOAL !== pg.want) return;
+    var selected = weekProposal(pg);
+    if (selected.picks.length) picks = picks.concat(selected.picks);
+    else gaps.push(esc(goalName(pg.mine)) + ' · ' + (selected.covered ? 'Already logged or planned' : 'No other time fits in the next seven days'));
+  });
+  picks.sort(function (a, b) { return compassStart(a) - compassStart(b); });
   PICKS = picks;
-  sheet('<h2>Your week, proposed</h2><p class="small muted">Picked to meet how often you want each thing, on the strongest waves that miss your calendar. Untick any you do not want.</p><div class="list">' + picks.map(function (w, i) { return '<label class="item" style="grid-template-columns:26px 26px 92px minmax(0,1fr)"><input type="checkbox" checked data-pick="' + i + '" id="pk' + i + '">' + g(w.planet) + '<span class="small">' + parts(w.start, { weekday: 'short' }) + ' ' + tm(w.at || w.start) + '</span><span style="min-width:0">' + esc(goalName(w.goal.mine)) + ' <span class="muted">· ' + esc(word(w.planet, w.goal.mine)) + '</span></span></label>'; }).join('') + '</div>' +
-    (picks.length ? '<button class="btn wide" data-act="planweek-add">Add these to my calendar</button>' : '<p>Nothing left to place this week.</p>'));
+  showWeekSheet(picks, gaps);
 }
 var PICKS = [];
+function selectedWeek() {
+  return Array.from(layer.querySelectorAll('[data-pick]:checked'), function (x) { return PICKS[+x.getAttribute('data-pick')]; });
+}
+function weekActions() {
+  var chosen = selectedWeek(), error = checkWeek(chosen);
+  var area = document.getElementById('week-actions');
+  if (!area) return;
+  area.querySelector('[role=status]').textContent = error || (chosen.length === 1 ? 'One time selected' : chosen.length + ' times selected');
+  area.querySelector('[data-act="planweek-add"]').disabled = !!error;
+  var clear = area.querySelector('[data-act="week-clear"]');
+  clear.hidden = !chosen.length && !initialWeekSelection(PICKS).length;
+  clear.textContent = chosen.length ? 'Clear all' : 'Restore picks';
+  area.querySelector('.review-one').innerHTML = !error && chosen.length === 1 ? compassButton(chosen[0], !!VISIT) : '';
+}
+function showWeekSheet(picks, gaps) {
+  var chosen = initialWeekSelection(picks);
+  var optional = picks.filter(function (w) { return w.goal.mine.per === 'any'; });
+  var intro = '<h2>Plan my week</h2>' + (COMPASS_WEB ? findPlace() : '');
+  if (gaps.length) intro += '<ul class="small muted"><li>' + gaps.join('</li><li>') + '</li></ul>';
+  if (!picks.length) {
+    sheet(intro + '<button class="btn" data-act="find">Find another time</button>');
+    return;
+  }
+  sheet(intro + '<p class="small muted" style="margin:0">' +
+    (COMPASS_WEB ? 'Choose one time to review in Compass or download a calendar file for all the times you select.' : 'Choose which times to add to your calendar.') + '</p>' +
+    (optional.length ? '<p class="small" style="margin:0">For activities without a goal, choose a time only if you want one.</p>' : '') +
+    (chosen.length + optional.length < picks.length ? '<p class="small" style="margin:0">We’ve checked a set of times that don’t overlap.</p>' : '') +
+    '<div class="week-list">' + picks.map(function (w, i) {
+      var start = compassStart(w), end = start + w.goal.dur * 60000;
+      return '<label class="item"><input type="checkbox"' + (chosen.indexOf(w) >= 0 ? ' checked' : '') + ' data-pick="' + i + '">' +
+        '<span><strong>' + esc(goalName(w.goal.mine)) + '</strong><small>' + esc(parts(start, { weekday: 'short', day: 'numeric', month: 'short' })) +
+        ' · ' + range(start, end) + '</small></span>' + g(w.planet) + '</label>';
+    }).join('') + '</div><div class="compass-choice week-actions" id="week-actions">' +
+    '<div class="between" style="gap:12px"><p role="status" class="small"></p><button type="button" data-act="week-clear">Clear all</button></div>' +
+    '<div class="review-one"></div><button type="button" class="btn' + (VISIT ? ' soft' : '') + '" data-act="planweek-add">' + (COMPASS_WEB || !HOST ? 'Download calendar file' : 'Add to my calendar') + '</button></div>');
+  weekActions();
+}
 function shareSheet(w) {
   sheet('<div class="share"><div class="eyebrow" style="color:inherit;opacity:.8">A wave to catch</div><div style="font-size:44px">' + g(w.planet) + '</div><div class="w">' + esc(word(w.planet, w.goal.mine)) + '.</div><div>' + wd(w.start) + ' · ' + tm(w.at || w.start) + '</div><div class="small" style="opacity:.85">' + esc(w.reason) + '</div><div class="small" style="margin-top:14px;opacity:.7">astrowaves</div></div><p class="small muted">Take a screenshot to share it.</p>');
 }
 
 // ---------- calendar ----------
+// Native requests return a result. A queued Scriptable link and a
+// downloaded calendar file cannot attest that iOS accepted anything.
+var phoneBusy = false;
+function phoneProblem(what, state, detail) {
+  var calendar = what === 'calendar', denied = state === 'denied';
+  var title = calendar ? 'Check your calendar' : 'Check your reminder';
+  var note = calendar ? 'Check Calendar before trying again so you don’t add the same event twice.' :
+    'Astrowaves couldn’t confirm a reminder on this iPhone. You can try again or add the time to your calendar.';
+  if (denied) {
+    title = calendar ? 'Calendar access is off' : 'Notifications are off';
+    note = (calendar ? 'To add this event, give Astrowaves full calendar access in Settings' :
+      'To get reminders, allow notifications for Astrowaves in Settings') + ', then come back and try again.';
+  } else if (state === 'late') {
+    title = 'The reminder time has passed';
+    note = 'Choose a later time or use this one without a reminder.';
+  }
+  sheet('<h2>' + title + '</h2>' + (detail || '') + '<p>' + note + '</p>' +
+    (denied ? '<button class="btn wide" data-act="cal-settings">Open Settings</button>' : ''));
+}
+async function phoneReminder(w, minutes) {
+  if (phoneBusy) return;
+  phoneBusy = true;
+  try {
+    var g = w.goal, result = await HOST.requestReminder({
+      id: w.id, start: compassStart(w), end: w.end, minutes: minutes || g.dur, tz: tz(), lead: g.mine.lead || g.lead, title: goalName(g.mine),
+      word: word(w.planet, g.mine), reason: w.reason, step: (P.GOALS[g.want] || {}).step, want: g.want, oneOff: w.oneOff
+    });
+    if (result.state !== 'scheduled') { phoneProblem('reminder', result.state); return; }
+    if (!w.oneOff) {
+      if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id);
+      remember(w, minutes || g.dur); save();
+    }
+    var day = dayName(result.at);
+    toast('Reminder scheduled for ' + (/^(Today|Tomorrow)$/.test(day) ? day.toLowerCase() : day) + ' at ' + tm(result.at));
+  } catch (e) { phoneProblem('reminder', 'unconfirmed'); }
+  finally { phoneBusy = false; }
+}
+async function phoneMode(mode) {
+  if (phoneBusy) return;
+  phoneBusy = true;
+  try {
+    if (mode !== 'saved') {
+      var state = await HOST.allowReminders();
+      if (state !== 'granted') { phoneProblem('reminder', state); return; }
+    }
+    S.ping = mode; save(); render();
+  } finally { phoneBusy = false; }
+}
+async function phoneCalendar(ws, mins, lead) {
+  if (phoneBusy) return;
+  phoneBusy = true;
+  var failed = [], denied = false;
+  try {
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i], span = w.kind === 'span', g = w.goal, step = (P.GOALS[g.want] || {}).step;
+      var result;
+      try {
+        result = denied ? { state: 'denied' } : await HOST.addEvent({
+          title: goalName(g.mine) + ' · ' + word(w.planet, g.mine), start: span ? w.start : compassStart(w),
+          mins: span ? null : mins || g.dur, allDay: span, end: w.end,
+          notes: (step ? 'To start, ' + step + '. ' : '') + (w.why || []).join('; ') + ' (Astrowaves)',
+          lead: span ? 0 : lead || g.mine.lead || g.lead || 10
+        });
+      } catch (e) { result = { state: 'unconfirmed' }; }
+      if (result.state !== 'added') {
+        denied = result.state === 'denied';
+        failed.push(esc(goalName(g.mine)) + ' · ' + dayName(w.start) + (span ? '' : ' ' + tm(compassStart(w))));
+      } else if (!span && !w.oneOff) remember(w, mins || g.dur);
+    }
+    if (failed.length) {
+      var count = (ws.length - failed.length) + ' of ' + ws.length + ' added';
+      phoneProblem('calendar', denied ? 'denied' : 'unconfirmed',
+        '<p><strong>' + count + '</strong></p><p>Still unconfirmed</p><ul><li>' + failed.join('</li><li>') + '</li></ul>');
+    } else {
+      toast(ws.length > 1 ? 'Added ' + ws.length + ' to your calendar' : 'Added to your calendar');
+    }
+  } finally { phoneBusy = false; }
+}
+
+function icsText(value) {
+  return String(value).replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/[,;]/g, '\\$&');
+}
 function icsStamp(d) { return new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
 function icsEvent(w, mins, lead) {
-  var s = new Date(w.at && w.kind !== 'span' ? +new Date(w.at) - 5 * 60000 : w.start), e = w.kind === 'span' ? new Date(w.end) : new Date(+s + mins * 60000);
-  var title = goalName(w.goal.mine) + ' · ' + word(w.planet, w.goal.mine);
-  return ['BEGIN:VEVENT', 'UID:' + w.id.replace(/[^a-z0-9:]/gi, '') + '@astrowaves', 'DTSTAMP:' + icsStamp(new Date()), 'DTSTART:' + icsStamp(s), 'DTEND:' + icsStamp(e), 'SUMMARY:' + title, 'DESCRIPTION:' + ((P.GOALS[w.goal.want] || {}).step ? 'To start, ' + P.GOALS[w.goal.want].step + '. ' : '') + (w.why || []).join('; ') + ' (Astrowaves)',
+  var s = new Date(w.kind === 'span' ? w.start : compassStart(w)), e = w.kind === 'span' ? new Date(w.end) : new Date(+s + mins * 60000);
+  var title = icsText(goalName(w.goal.mine) + ' · ' + word(w.planet, w.goal.mine));
+  return ['BEGIN:VEVENT', 'UID:' + w.id.replace(/[^a-z0-9:]/gi, '') + '@astrowaves', 'DTSTAMP:' + icsStamp(new Date()), 'DTSTART:' + icsStamp(s), 'DTEND:' + icsStamp(e), 'SUMMARY:' + title, 'DESCRIPTION:' + icsText(((P.GOALS[w.goal.want] || {}).step ? 'To start, ' + P.GOALS[w.goal.want].step + '. ' : '') + (w.why || []).join('; ') + ' (Astrowaves)'),
     lead ? 'BEGIN:VALARM\r\nTRIGGER:-PT' + lead + 'M\r\nACTION:DISPLAY\r\nDESCRIPTION:' + title + '\r\nEND:VALARM' : '', 'END:VEVENT'].filter(Boolean).join('\r\n');
 }
 function addToCalendar(ws, mins, lead) {
-  if (HOST) { ws.forEach(function (w) { host('cal', { title: goalName(w.goal.mine) + ' · ' + word(w.planet, w.goal.mine), start: w.kind === 'span' ? w.start : new Date(+new Date(w.at || w.start) - 5 * 60000), mins: w.kind === 'span' ? null : mins || w.goal.dur, allDay: w.kind === 'span', end: w.end, notes: (w.why || []).join('; ') + ' (Astrowaves)', lead: lead || 0 }); }); toast(ws.length > 1 ? 'Added ' + ws.length + ' to your calendar' : 'Added to your calendar'); return; }
+  if (HOST && HOST.addEvent) return phoneCalendar(ws, mins, lead);
+  if (HOST) { ws.forEach(function (w) { host('cal', { title: goalName(w.goal.mine) + ' · ' + word(w.planet, w.goal.mine), start: w.kind === 'span' ? w.start : new Date(+new Date(w.at || w.start) - 5 * 60000), mins: w.kind === 'span' ? null : mins || w.goal.dur, allDay: w.kind === 'span', end: w.end, notes: (w.why || []).join('; ') + ' (Astrowaves)', lead: lead || 0 }); }); toast('Sent to Scriptable to add to your calendar'); return; }
   if (isArtifact()) { toast('Calendar files download at compass.day/waves'); return; }
   // On the web the calendar is the only way a reminder can reach the person, so every timed event carries
   // its activity's alert. Android's Google Calendar imports these files (since its October 2025 update).
   var ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Astrowaves//EN\r\n' + ws.map(function (w) { return icsEvent(w, mins || w.goal.dur, w.kind === 'span' ? 0 : lead || (w.goal.mine && w.goal.mine.lead) || w.goal.lead || 10); }).join('\r\n') + '\r\nEND:VCALENDAR\r\n';
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'astrowaves.ics'; document.body.appendChild(a); a.click(); a.remove();
+  // The user chose these suggestions. Export alone says nothing about
+  // importing the file or following the plan.
+  if (!quickSearch()) ws.forEach(function (w) { remember(w, mins || w.goal.dur); });
   toast(ws.length > 1 ? 'Open the file to add all ' + ws.length + ' to your calendar' : 'Open the file to add it to your calendar');
 }
 // The waves the phone app would remind someone about, by the same rules as native/host.js: gentle sends the
@@ -1203,13 +2123,20 @@ function stat(e, p) {
 function statsUrl() { return HOST && HOST.base ? HOST.base + '/api/waves/stats' : /compass\.day$|localhost|127\.0\.0\.1/.test(location.hostname) ? '/api/waves/stats' : 'https://compass.day/api/waves/stats'; }
 function flushStats() {
   if (S.stats !== true || !STATQ.length) return;
+  if (!HOST) {
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!saved || saved.stats !== true || saved.sid !== S.sid) { STATQ = []; return; }
+    } catch (e) { STATQ = []; return; }
+  }
   var batch = STATQ.splice(0, 50);
+  if (STATQ.length) STAT_T = setTimeout(flushStats, 0);
   try { fetch(statsUrl(), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: S.sid, events: batch.map(function (x) { x.p.surface = HOST ? 'phone' : 'web'; return x; }) }) }).catch(function () {}); } catch (e) {}
 }
 function setStats(on) {
   S.stats = on;
   if (on) { if (!S.sid) S.sid = 'aw_' + Array.from(crypto.getRandomValues(new Uint8Array(12)), function (b) { return (b % 36).toString(36); }).join(''); STATQ = (S.statHold || []).concat(STATQ); S.statHold = []; stat('open'); }
-  else { STATQ = []; S.statHold = []; }
+  else { clearTimeout(STAT_T); STATQ = []; S.statHold = []; }
   save(); render();
 }
 // ---------- the first week: one idea at a time ----------
@@ -1226,6 +2153,13 @@ var HINTS = [
 function hintDone(id) { S.hints = S.hints || {}; if (!S.hints[id]) { S.hints[id] = 1; save(); } }
 function tourCard() {
   if (S.toured || !S.onboarded) return '';
+  if (COMPASS_WEB) {
+    var next = VISIT ? 'Choose “Review in Compass” to check a time against your plans.'
+      : 'Under “Calendar options” you can download a reminder or check a time in Compass.';
+    return '<div class="hint"><strong>Your suggestions</strong><p class="small" style="margin:4px 0 8px">' +
+      'Choose “Why then?” to see how the sky figured into each suggestion. ' + next +
+      '</p><button class="btn soft" data-act="hint-ok" data-v="tour">Got it</button></div>';
+  }
   return '<div class="hint"><strong>Your best time, one card per activity</strong><p class="small" style="margin:4px 0 8px">The big time is when to go, and the colored word and glyph name the planet behind it. Remind me sends a nudge before it starts, and Why then? shows the sky behind the time, one line at a time.</p><button class="btn soft" data-act="hint-ok" data-v="tour">Got it</button></div>';
 }
 function hintCard() {
@@ -1245,31 +2179,62 @@ function tuneCard() {
   return '<div class="card"><strong>Two more choices, whenever you like</strong><p class="small" style="margin:6px 0 10px">You can set a goal for ' + esc(goalName(gl).toLowerCase()) + ' and choose whether to see only the best wave each day or every good one. Until then it shows only the best, with no goal set.</p>' +
     '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="tune" data-v="set">Set these</button><button class="btn soft" data-act="tune" data-v="later">Not now</button></div></div>';
 }
+function sharingCopy() {
+  return 'Share setup steps, screen use, activity categories, reminder requests and check-ins, including the answer about whether you’d have done it anyway. A random ID links reports from this device. Your wording, calendar events, location and birth details stay out of the reports.';
+}
 function statsAsk() {
   if (S.stats === true || S.stats === false || !S.onboarded || Date.now() - (S.onboardedAt || 0) < 20 * 3600e3) return '';
-  return '<div class="card"><strong>Help Charlie improve Astrowaves?</strong><p class="small" style="margin:6px 0 10px">With this on, the app sends Charlie counts of which screens you open and which waves you catch or skip, under a random number instead of your name. It never sends what you typed, your calendar, your location or your birth details. You can turn it off under You.</p>' +
+  return '<div class="card"><strong>Help Charlie improve Astrowaves?</strong><p class="small" style="margin:6px 0 10px">' + sharingCopy() + ' You can turn sharing off under You.</p>' +
     '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="stats" data-v="1">Turn it on</button><button class="btn soft" data-act="stats" data-v="0">No thanks</button></div></div>';
 }
 function statClick(a, el, id, v) {
   if (el.hasAttribute('data-tab') && !a) return stat('tab', { view: el.getAttribute('data-tab') });
   var w = id ? findWave(id) || seenWave(id) : null, want = w && w.goal ? w.goal.want : undefined;
   if (a === 'remind') stat('remind', { want: want, tier: w && w.tier });
-  else if (a === 'log' || a === 'lognow') stat('log', { want: want, how: el.getAttribute('data-how') });
   else if (a === 'find-go') stat('find', { want: FIND.want });
   else if (a === 'explain' || a === 'explain-meet') stat('explain');
-  else if (a === 'goal-save' && GS) stat('goal', { want: GS.gl.want, op: GS.i == null || GS.i < 0 ? 'add' : 'edit' });
   else if (a === 'goal-del' && GS) stat('goal', { want: GS.gl.want, op: 'remove' });
   else if (a === 'ob-cal') stat('calendar', { state: v === 'yes' ? 'on' : 'off' });
   else if (a === 'cal-on') stat('calendar', { state: 'on' });
 }
 document.addEventListener('toggle', function (ev) { if (ev.target.tagName === 'DETAILS' && ev.target.open) { stat('fold', { view: TAB }); if (ev.target.classList.contains('receipt')) hintDone('explain'); } }, true);
-document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') stat('open'); else flushStats(); });
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState !== 'visible') {
+    hiddenSince = Date.now(); flushStats(); return;
+  }
+  if (hiddenSince !== null && Date.now() - hiddenSince >= 30 * 60000) visitPrompt = null;
+  hiddenSince = null;
+  stat('open');
+  if (S.onboarded && TAB === 'today' && canRefresh()) render();
+});
+function canRefresh() {
+  return !document.hidden && !layer.innerHTML &&
+    !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) &&
+    !app.querySelector('details[open]');
+}
 
 // ---------- events ----------
 function logDone(want, how, w) {
   var gl = S.goals.filter(function (x) { return x.want === want; })[0] || {};
-  S.done.push({ want: want, label: gl.label, at: (w && how === 'caught' ? new Date(w.at || w.start) : new Date()).toISOString(), how: how, wave: w ? w.id : null, planet: w ? w.planet : null, word: w ? word(w.planet, gl) : null });
+  if (w && S.done.some(function (entry) { return entry.wave === w.id; })) return false;
+  var at = w ? new Date(w.offered || w.at || w.start).toISOString() : null;
+  var caught = w && how === 'caught';
+  var entry = { want: want, label: gl.label, at: caught ? at : new Date().toISOString(), how: w || how === 'skip' ? how : 'other',
+    wave: w ? w.id : null, planet: caught ? w.planet : null, word: caught ? word(w.planet, gl) : null };
+  if (!w && how !== 'skip') entry.via = 'manual';
+  if (w && !caught) entry.forWaveAt = at;
+  S.done.push(entry);
   save();
+  // Only an explicit check-in can say someone followed a pick.
+  stat('log', { want: want, how: w || how === 'skip' ? how : 'manual' });
+  return true;
+}
+function logBooking(want, start, end, how) {
+  if (!COMPASS_WEB || (how !== 'manual' && how !== 'skip')) return false;
+  var gl = S.goals.find(function (x) { return x.want === want; });
+  var b = gl && recentBooking(gl);
+  if (!b || b.start !== start || b.end !== end) return false;
+  return logDone(want, how, null);
 }
 document.addEventListener('click', function (ev) {
   var el = ev.target.closest('[data-act],[data-tab]'); if (!el) return;
@@ -1286,27 +2251,47 @@ document.addEventListener('click', function (ev) {
   if (el.getAttribute('data-hint')) hintDone(el.getAttribute('data-hint'));
   if (a === 'hint-ok') { if (v === 'tour') { S.toured = true; save(); } else hintDone(v); render(); return; }
   if (el.hasAttribute('data-tab') && !a) { var tb = el.getAttribute('data-tab'); if (/^(now|week|almanac)$/.test(tb)) hintDone(tb); TAB = el.getAttribute('data-tab'); closeSheet(); render(); scrollTo(0, 0); return; }
-  var w = id ? findWave(id) || seenWave(id) : null;
+  var w = id ? (a === 'log' ? seenWave(id) : findWave(id) || seenWave(id)) : null;
   switch (a) {
     case 'close': closeSheet(); break;
+    case 'compass-day': goToCompass(null); break;
+    case 'log-booking': {
+      var answer = el.getAttribute('data-how');
+      if (logBooking(v, +el.getAttribute('data-start'), +el.getAttribute('data-end'), answer))
+        toast(answer === 'skip' ? 'Skipped for today' : 'Recorded in your almanac');
+      else { refreshVisit(); toast('Check your latest plan in Compass.'); }
+      render(); break;
+    }
+    case 'compass-booked': {
+      var booked = compassBookings(v).find(function (b) { return b.start === +el.getAttribute('data-start'); });
+      if (booked) goToCompass(null, null, null, false, booked);
+      else { refreshVisit(); toast('Return to Compass to check your calendar.'); }
+      break;
+    }
+    case 'compass-review':
+      if (w && !S.onboarded && !quickSearch() && S.goals.length && S.loc) finishSetup();
+      if (w) goToCompass(w, +(document.getElementById('dur') || {}).value || w.goal.dur, +el.getAttribute('data-start'));
+      else toast('The times have changed. Choose another time to review.');
+      break;
     case 'ob-next': OB.step = 1; render(); break;
     case 'ob-back': {
       // Going back to the question refills it with the last answer, so nothing is typed twice.
       var refill = function () { var lg = S.goals.pop(); OB.text = lg.label; OB.times = lg.times; OB.per = lg.per; OB.show = showOf(lg); OB.pick = lg.want; OB.flavor = lg.flavor; };
       if (OB.step === 1) { if (S.goals.length && !OB.text) refill(); else OB.step = 0; }
       else if (OB.step === 2) { OB.step = 1; if (S.goals.length) refill(); }
-      else if (OB.step === 5) OB.step = 2;
-      else if (OB.step === 3) OB.step = 5;
+      else if (OB.step === 5) OB.step = COMPASS_WEB || (HOST && HOST.native) ? 3 : 2;
+      else if (OB.step === 3) OB.step = COMPASS_WEB || (HOST && HOST.native) ? 2 : 5;
       else OB.step = Math.max(0, OB.step - 1);
       save(); render(); break; }
-    case 'ob-starter': OB.text = v; OB.pick = null; render(); break;
+    case 'ob-starter': OB.text = v; OB.pick = null; OB.keepOne = false; render(); break;
     case 'ob-pick': OB.pick = v; OB.flavor = null; render(); break;
     case 'ob-flavor': OB.flavor = v; render(); break;
     case 'ob-goal': {
       var gu = P.match(OB.text)[0], want = OB.pick || gu; if (!want) return;
+      if (alreadyTracking(el, want, -1)) return;
       S.goals.push({ want: want, flavor: OB.flavor || ((P.FLAVORS[want] || [])[0] || [])[0] || null, label: OB.text.trim().replace(/^./, function (c) { return c.toUpperCase(); }), times: OB.times, per: OB.per, show: OB.show });
-      OB.text = ''; OB.pick = null; OB.flavor = null; save();
-      OB.step = S.goals.length >= 2 ? (S.loc ? 3 : 2) : 1; render(); break; }
+      OB.text = ''; OB.pick = null; OB.flavor = null; OB.keepOne = false; save();
+      OB.step = S.loc ? 3 : 2; render(); break; }
     case 'ob-split': splitGoals(OB.text, OB.times, OB.per).forEach(function (g) { g.show = OB.show; if (!S.goals.some(function (x) { return x.want === g.want; })) S.goals.push(g); });
       OB.text = ''; OB.pick = null; OB.flavor = null; OB.keepOne = false; save(); OB.step = S.loc ? 3 : 2; render(); break;
     case 'ob-keepone': OB.keepOne = true; render(); break;
@@ -1317,43 +2302,85 @@ document.addEventListener('click', function (ev) {
       ng.forEach(function (g) { var dup = S.goals.filter(function (x) { return x.want === g.want; })[0]; if (dup) had.push(g.label + ' is already covered by ' + goalName(dup)); else S.goals.push(g); });
       save(); closeSheet(); render(); toast(had.length ? had.join('; ') + ', so it was not added twice' : 'Each one now has its own times; tap one to change how often'); break; }
     case 'ob-skip': OB.step = S.loc ? 3 : 2; render(); break;
-    case 'ob-geo': navigator.geolocation.getCurrentPosition(function (pos) { S.loc = { lat: +pos.coords.latitude.toFixed(3), lon: +pos.coords.longitude.toFixed(3), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, city: 'Where you are' }; save(); OB.step = 5; render(); }, function () { toast('Location was not shared. Pick a city instead.'); }); break;
-    case 'ob-city': { var ci = document.getElementById('ob-city').value; if (ci === '') { toast('Pick a city first'); return; } var c = CITIES[+ci]; S.loc = { lat: c[1], lon: c[2], tz: c[3], city: c[0] }; save(); OB.step = 5; render(); break; }
+    case 'quick-find': openFromCompass(); break;
+    case 'quick-city': S.loc = null; SUN = null; render(); break;
+    case 'ob-geo': navigator.geolocation.getCurrentPosition(function (pos) { useCity({ lat: +pos.coords.latitude.toFixed(3), lon: +pos.coords.longitude.toFixed(3), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, city: 'Where you are' }); }, function () { toast('Location was not shared. Pick a city instead.'); }); break;
+    case 'ob-city': { var ci = document.getElementById('ob-city').value; if (ci === '') { toast('Pick a city first'); return; } var c = CITIES[+ci]; useCity({ lat: c[1], lon: c[2], tz: c[3], city: c[0] }); break; }
+    case 'ob-chart': OB.step = 5; render(); break;
     case 'ob-nobirth': OB.step = 3; stat('setup', { step: 'nobirth' }); render(); break;
-    case 'ob-done': if (HOST && HOST.native && !S.calAsked) { OB.step = 4; render(); break; } S.onboarded = true; S.onboardedAt = Date.now(); stat('setup', { step: 'done' }); S.newsSeen = NEWS[0].id; save(); TAB = 'today'; render(); break;
+    case 'ob-done': if (HOST && HOST.native && !S.calAsked) { OB.step = 4; render(); break; }
+      finishSetup(); scrollTo(0, 0);
+      if (VISIT && v === 'compass') { goToCompass(null, null, null, true); break; }
+      TAB = 'today'; render(); if (VISIT && VISIT.destination.view === 'find') openFromCompass(); break;
     case 'ob-cal': S.calAsked = true; S.calSkip = v === 'no'; S.onboarded = true; S.onboardedAt = Date.now(); stat('setup', { step: 'done' }); S.newsSeen = NEWS[0].id; save(); TAB = 'today'; render(); break;
-    case 'cal-on': S.calSkip = false; S.calAsked = true; save(); render(); break;
+    case 'cal-on': S.calSkip = false; S.calAsked = true; offeredCalendars = false; save(); render(); break;
+    case 'cal-retry': checkCalendarsAgain(); break;
+    case 'cal-without': S.calSkip = true; CAL = null; BUSY = []; PLAN = null; save(); render(); break;
     case 'cal-settings': host('settings', {}); break;
     case 'wave': if (w) waveSheet(w); break;
+    case 'calendar-options': if (COMPASS_WEB && w) calendarSheet(w); break;
     case 'remind': if (!w) break;
+      if (HOST && HOST.requestReminder) { phoneReminder(w, +(document.getElementById('dur') || {}).value || w.goal.dur); break; }
       if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id); remember(w); save();
-      if (HOST) { host('ping', { id: w.id, at: w.at || w.start, lead: w.goal.mine.lead || w.goal.lead, title: goalName(w.goal.mine), word: word(w.planet, w.goal.mine), reason: w.reason }); toast('You will get a nudge ' + leadText(w.goal.mine.lead || w.goal.lead) + ' before'); }
+      if (HOST) { host('ping', { id: w.id, at: w.at || w.start, lead: w.goal.mine.lead || w.goal.lead, title: goalName(w.goal.mine), word: word(w.planet, w.goal.mine), reason: w.reason }); toast('Sent to Scriptable to schedule a reminder'); }
       else addToCalendar([w], (document.getElementById('dur') || {}).value ? +document.getElementById('dur').value : w.goal.dur, w.goal.mine.lead || w.goal.lead);
       break;
-    case 'cal': if (w) { if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id); save(); addToCalendar([w], +(document.getElementById('dur') || {}).value || w.goal.dur, 0); } break;
+    case 'cal': if (w) { if (!quickSearch() && !(HOST && HOST.addEvent)) {
+        if (COMPASS_WEB && !S.onboarded && S.goals.length && S.loc) finishSetup();
+        if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id);
+        save();
+      } addToCalendar([w], +(document.getElementById('dur') || {}).value || w.goal.dur, 0); } break;
     case 'share': if (w) shareSheet(w); break;
-    case 'log': if (w) { var how = el.getAttribute('data-how'); logDone(w.goal.want, how, w); if (how === 'caught') S.askAnyway = w.id; save(); toast(logLine(w.goal.mine, how)); render(); } break;
-    case 'anyway': { var ad = S.done.filter(function (d) { return d.wave === S.askAnyway; })[0]; if (ad) { ad.anyway = v; stat('anyway', { want: ad.want, how: v }); } S.askAnyway = null; save(); render(); toast('Thank you, that helps Charlie a lot.'); break; }
+    case 'log': if (w) { var how = el.getAttribute('data-how'); if (!logDone(w.goal.want, how, w)) { render(); break; } if (how === 'caught') S.askAnyway = w.id; save(); toast(logLine(w.goal.mine, how, w)); render(); } break;
+    case 'dismiss-anyway': S.askAnyway = null; save(); render(); break;
+    case 'anyway': { var ad = S.askAnyway && S.done.filter(function (d) { return d.wave === S.askAnyway; })[0]; if (ad) { ad.anyway = v; stat('anyway', { want: ad.want, how: v }); } S.askAnyway = null; save(); render(); if (ad) toast('Answer saved on this device'); break; }
     case 'now-off': NOW_OFF = +v; render(); break;
-    case 'suit': { if (NOW_OFF === 0 && S.goals.some(function (x) { return x.want === v; })) { logDone(v, 'other', null); var mm = momentAt(new Date()), r = mm.ranked.filter(function (x) { return x.want === v; })[0]; var last = S.done[S.done.length - 1]; if (r && r.score >= 2) { last.how = 'caught'; last.planet = r.planet; last.word = word(r.planet); } save(); toast('Recorded in your almanac'); render(); }
+    case 'suit': { if (NOW_OFF === 0 && S.goals.some(function (x) { return x.want === v; })) { logDone(v, 'other', null); toast('Recorded in your almanac'); render(); }
       else { var pg = (plan() || { goals: [] }).goals.filter(function (x) { return x.want === v; })[0]; if (pg) { var nx = pg.windows.filter(function (x2) { return +new Date(x2.end) > Date.now(); })[0]; if (nx) waveSheet(nx); } else toast('Add it under You to get waves for it'); } break; }
     case 'wk-goal': WEEK_GOAL = v; render(); break;
     case 'wk-mode': WEEK_MODE = v; render(); break;
     case 'wk-day': daySheet(v); break;
     case 'explain': explainSheet(skyEv()[+el.getAttribute('data-i')]); break;
     case 'explain-meet': { var mm = meetings().filter(function (m) { return +new Date(m.at) === +el.getAttribute('data-t'); })[0]; if (mm) sheet(meetCard(mm)); break; }
-    case 'find-for': closeSheet(); FIND.want = v; FIND.text = ''; FIND.minutes = null; findSheet(); break;
+    case 'find-for': closeSheet(); FIND.confirmed = false; FIND.want = v; FIND.oneOff = false; FIND.text = ''; FIND.minutes = null; findSheet(); break;
     case 'long': LONG = +v; render(); break;
     case 'spanlong': toast('Open the week view inside that stretch for its sharpest waves'); break;
     case 'planweek': planWeekSheet(); break;
-    case 'planweek-add': { var ch = [].filter.call(document.querySelectorAll('[data-pick]'), function (x) { return x.checked; }).map(function (x) { return PICKS[+x.getAttribute('data-pick')]; }); ch.forEach(function (x) { if (S.saved.indexOf(x.id) < 0) S.saved.push(x.id); }); save(); addToCalendar(ch, null, null); closeSheet(); break; }
+    case 'week-clear': {
+      var restorePicks = selectedWeek().length ? [] : initialWeekSelection(PICKS);
+      layer.querySelectorAll('[data-pick]').forEach(function (input) {
+        input.checked = restorePicks.indexOf(PICKS[+input.getAttribute('data-pick')]) >= 0;
+      });
+      weekActions(); break;
+    }
+    case 'planweek-add': {
+      var ch = selectedWeek();
+      if (checkWeek(ch)) { weekActions(); break; }
+      if (!(HOST && HOST.addEvent)) {
+        ch.forEach(function (x) { if (S.saved.indexOf(x.id) < 0) S.saved.push(x.id); });
+        save();
+      }
+      closeSheet(); addToCalendar(ch, null, null); break;
+    }
     case 'logsheet': logSheet(); break;
-    case 'lognow': { var gl = S.goals[+el.getAttribute('data-i')], mm2 = momentAt(new Date()), r2 = mm2.ranked.filter(function (x) { return x.want === gl.want; })[0]; logDone(gl.want, r2 && r2.score >= 2 ? 'caught' : 'other', null); var l2 = S.done[S.done.length - 1]; if (r2 && r2.score >= 2) { l2.planet = r2.planet; l2.word = word(r2.planet, gl); } save(); closeSheet(); toast(logLine(gl, l2.how)); render(); break; }
+    case 'lognow': { var gl = S.goals[+el.getAttribute('data-i')]; logDone(gl.want, 'other', null); closeSheet(); toast(logLine(gl, 'other')); render(); break; }
     case 'export': { var data = JSON.stringify({ exported: new Date().toISOString(), goals: S.goals, done: S.done }, null, 1); if (HOST) { host('export', { text: data }); break; } try { navigator.clipboard.writeText(data).then(function () { toast('Copied your record'); }, function () { sheet('<h2>Your record</h2><textarea style="min-height:240px">' + esc(data) + '</textarea>'); }); } catch (e) { sheet('<h2>Your record</h2><textarea style="min-height:240px">' + esc(data) + '</textarea>'); } break; }
     case 'editgoal': goalSheet(+el.getAttribute('data-i')); break;
     case 'addgoal': hintDone('second'); goalSheet(null); break;
     case 'cal-pick': calPickSheet(); break;
-    case 'cal-pick-save': S.calIds = [].slice.call(document.querySelectorAll('.calpick')).filter(function (x) { return x.checked; }).map(function (x) { return x.value; }); S.calPicked = true; save(); closeSheet(); render(); toast('Saved. Astrowaves reads ' + S.calIds.length + ' calendar' + (S.calIds.length === 1 ? '' : 's') + '.'); break;
+    case 'cal-pick-save': {
+      var calendars = [].slice.call(document.querySelectorAll('.calpick')).filter(function (x) { return x.checked; });
+      var ids = calendars.map(function (x) { return x.value; });
+      var changed = JSON.stringify(ids) !== JSON.stringify(S.calIds);
+      S.calIds = ids; S.calPicked = true;
+      closeSheet();
+      if (changed) { CAL = null; BUSY = []; PLAN = null; }
+      save();
+      if (!changed && calendarPaused()) checkCalendarsAgain();
+      else render();
+      toast(ids.length ? 'Calendar selection saved' : 'No calendars selected');
+      break;
+    }
     case 'news-ok': S.newsSeen = NEWS[0].id; save(); render(); break;
     case 'g-flavor': if (GS) { GS.gl.flavor = v; GS.gl.label = document.getElementById('g-label').value; goalSheet(GS.i, GS.gl); } break;
     case 'flavor-yes': { var gi2 = +el.getAttribute('data-i'); S.goals[gi2].flavor = v; save(); toast('Your waves for it will lean that way from now on'); render(); break; }
@@ -1361,44 +2388,81 @@ document.addEventListener('click', function (ev) {
     case 'goal-save': { S.tuneSeen = true;
       var label = document.getElementById('g-label').value.trim(), want2 = document.getElementById('g-want').value || P.match(label)[0];
       if (!want2) { toast('Pick what Astrowaves should read it as'); return; }
+      var gi = el.getAttribute('data-i');
+      if (alreadyTracking(el, want2, gi === '' ? -1 : +gi)) return;
       var obj = { want: want2, flavor: GS && GS.gl.want === want2 ? GS.gl.flavor || null : null, label: label || P.GOALS[want2].name, times: readOften('g-often').times, per: readOften('g-often').per, show: GS ? showOf(GS.gl) : 'best' };
-      var gi = el.getAttribute('data-i'); if (gi === '') S.goals.push(obj); else S.goals[+gi] = Object.assign(S.goals[+gi], obj);
+      if (gi === '') S.goals.push(obj); else S.goals[+gi] = Object.assign(S.goals[+gi], obj);
+      stat('goal', { want: want2, op: gi === '' ? 'add' : 'edit' });
+      if (WEEK_GOAL !== 'all') WEEK_GOAL = want2;
       save(); closeSheet(); render(); break; }
-    case 'goal-del': S.goals.splice(+el.getAttribute('data-i'), 1); save(); closeSheet(); render(); break;
-    case 'ping': S.ping = v; save(); render(); break;
+    case 'goal-del': S.goals.splice(+el.getAttribute('data-i'), 1); WEEK_GOAL = 'all'; save(); closeSheet(); render(); break;
+    case 'ping': if (HOST && HOST.allowReminders) phoneMode(v); else { S.ping = v; save(); render(); } break;
     case 'remind-all': { var rw = reminderWaves(); if (!rw.length) toast(S.ping === 'saved' ? 'Ask for a reminder on a wave first' : 'No waves to remind you of this week'); else addToCalendar(rw, null, null); break; }
     case 'look': S.look = v; save(); render(); break;
     case 'birth': {
-      var bd = document.getElementById('b-date').value, bt = document.getElementById('b-time').value || '12:00', bz = document.getElementById('b-tz').value, bci = document.getElementById('b-city').value, bc = bci === '' ? null : CITIES[+bci];
+      var dateInput = document.getElementById('b-date'), bd = dateInput.value, bt = document.getElementById('b-time').value, bz = document.getElementById('b-tz').value, bci = document.getElementById('b-city').value, bc = bci === '' ? null : CITIES[+bci];
       if (bc) bz = bc[3];
-      if (!bd) { toast('Add your birth date'); return; }
-      var p2 = bd.split('-').map(Number), q = bt.split(':').map(Number), guess = Date.UTC(p2[0], p2[1] - 1, p2[2], q[0], q[1]);
+      if (!bd || bd > parts(new Date(), { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/^(\d+)\/(\d+)\/(\d+)$/, '$3-$1-$2')) {
+        dateInput.setAttribute('aria-invalid', 'true'); dateInput.setAttribute('aria-describedby', 'b-error');
+        document.getElementById('b-error').textContent = bd ? 'Choose today or an earlier birth date.' : 'Enter your birth date to use your chart.';
+        dateInput.focus(); return;
+      }
+      var p2 = bd.split('-').map(Number), q = (bt || '12:00').split(':').map(Number), guess = Date.UTC(p2[0], p2[1] - 1, p2[2], q[0], q[1]);
       var utc = guess - Sky.offsetMin(new Date(guess), bz) * 60000; utc = guess - Sky.offsetMin(new Date(utc), bz) * 60000;
       S.birth = { date: bd, time: bt, tz: bz, city: bc ? bc[0] : null, lat: bc ? bc[1] : null, lon: bc ? bc[2] : null, utc: new Date(utc).toISOString() }; if (!S.onboarded) OB.step = 3; save(); render(); toast('Your chart is in'); break; }
-    case 'fb': FB_DRAFT = ''; fbSheet(el.getAttribute('data-kind'), id); break;
-    case 'fb-kind': FB_DRAFT = (document.getElementById('fb-note') || {}).value || ''; fbSheet(el.getAttribute('data-kind'), id); break;
-    case 'fb-send': { var k = el.getAttribute('data-kind'); if (!k) { toast('Pick what kind of note it is'); return; } FB_DRAFT = document.getElementById('fb-note').value.trim(); var fbf = document.getElementById('fb-from'); if (fbf) { S.fbName = fbf.value.trim().slice(0, 60); save(); } el.disabled = true; sendFeedback(k, FB_DRAFT, id); break; }
+    case 'fb': fbSheet(el.getAttribute('data-kind'), id); break;
+    case 'fb-kind': feedbackKind(el); break;
+    case 'fb-send': sendFeedback(el); break;
     case 'find': hintDone('find'); FIND.day = null; findSheet(); break;
-    case 'find-day': FIND.day = +v; FIND.when = 'day'; el.textContent = 'Looking\u2026'; el.disabled = true; setTimeout(findResults, 30); break;
+    case 'find-day': FIND.day = +v; FIND.when = 'day'; el.textContent = 'Looking\u2026'; el.disabled = true; setTimeout(function () { if (el.isConnected) findResults(); }, 30); break;
     case 'find-min': FIND.minutes = +v; findSheet(); break;
     case 'find-when': FIND.when = v; findSheet(); break;
-    case 'find-go': el.textContent = 'Looking\u2026'; el.disabled = true; setTimeout(findResults, 30); break;
-    case 'reset': if (el.getAttribute('data-sure')) { S = blank(); save(); OB = { step: 0, text: '', guess: [], pick: null, times: 3, per: 'week' }; render(); } else { el.setAttribute('data-sure', '1'); el.textContent = 'Tap again to erase everything'; } break;
+    case 'find-go': el.textContent = 'Looking\u2026'; el.disabled = true; setTimeout(function () { if (el.isConnected) findResults(); }, 30); break;
+    case 'reset': resetSheet(); break;
+    case 'confirm-reset': startOver(); break;
+    case 'clear-alerts': closeSheet(); removePhoneAlerts(); break;
   }
 });
 document.addEventListener('input', function (ev) {
   var t = ev.target;
-  if (t.id === 'ob-text') { OB.text = t.value; OB.pick = null; OB.keepOne = false; clearTimeout(t._d); t._d = setTimeout(function () { var pos = t.selectionStart; render(); var n = document.getElementById('ob-text'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 450); }
-  if (t.id === 'find-text') { FIND.text = t.value; clearTimeout(t._d); t._d = setTimeout(function () { var pos = t.selectionStart, m = P.match(FIND.text)[0]; if (m && m !== FIND.want) { FIND.want = m; FIND.minutes = null; } findSheet(); var n = document.getElementById('find-text'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 450); }
+  if (t.id === 'ob-text') { OB.text = t.value; OB.flavor = null; OB.pick = null; OB.keepOne = false; clearTimeout(t._d); t._d = setTimeout(function () { if (!t.isConnected) return; var pos = t.selectionStart; render(); var n = document.getElementById('ob-text'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 450); }
+  if (t.id === 'find-text') {
+    FIND.text = t.value; FIND.oneOff = true; FIND.confirmed = false;
+    var heard = P.match(FIND.text)[0];
+    if (heard && heard !== FIND.want) { FIND.want = heard; FIND.minutes = null; }
+    document.querySelector('[data-act="find-go"]').disabled = !!FIND.text.trim() && !heard;
+    clearTimeout(t._d);
+    t._d = setTimeout(function () {
+      if (!t.isConnected) return;
+      var pos = t.selectionStart;
+      findSheet();
+      var n = document.getElementById('find-text');
+      if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+    }, 450);
+  }
   if (t.id === 'now-range') { NOW_OFF = +t.value; clearTimeout(t._d); t._d = setTimeout(function () { render(); var r = document.getElementById('now-range'); if (r) r.focus(); }, 160); }
   if (t.hasAttribute('data-word')) { S.words[t.getAttribute('data-word')] = t.value.trim(); clearTimeout(t._d); t._d = setTimeout(save, 400); }
 });
 document.addEventListener('change', function (ev) {
   var t = ev.target;
+  if (t.hasAttribute('data-pick')) weekActions();
   if (t.getAttribute('data-set')) { S[t.getAttribute('data-set')] = +t.value; save(); render(); }
+  if (t.id === 'ob-kind') {
+    OB.pick = t.value || null;
+    var next = document.querySelector('[data-act="ob-goal"]');
+    if (next) { next.disabled = !OB.pick; next.style.opacity = OB.pick ? '' : '.5'; }
+  }
   if (t.id === 'g-want' && GS) { GS.gl.want = t.value; GS.gl.flavor = null; GS.gl.label = document.getElementById('g-label').value; goalSheet(GS.i, GS.gl); }
-  if (t.id === 'find-want') { FIND.want = t.value; FIND.minutes = null; FIND.text = ''; findSheet(); }
+  if (t.id === 'find-want') {
+    FIND.confirmed = true;
+    FIND.oneOff = t.value.indexOf('saved:') !== 0;
+    FIND.want = t.value.replace(/^saved:/, '');
+    if (!FIND.oneOff) FIND.text = '';
+    if (!VISIT || VISIT.destination.view !== 'find') FIND.minutes = null;
+    findSheet(); document.getElementById('find-want').focus();
+  }
   if (t.id === 'glyphs') { S.glyphs = t.checked; save(); render(); }
+  if (t.id === 'follow-up' && HOST && HOST.native) { S.followUp = t.checked; save(); }
   if (t.id === 'statson') { setStats(t.checked); }
   if (t.id === 'freeview') { S.freeView = t.checked; save(); render(); }
   if (t.id === 'you-city' && t.value !== '') { var c = CITIES[+t.value]; S.loc = { lat: c[1], lon: c[2], tz: c[3], city: c[0] }; SUN = null; save(); render(); }
@@ -1406,9 +2470,76 @@ document.addEventListener('change', function (ev) {
 });
 if (S.onboarded && S.loc && S.goals.length) OB.step = 3;
 if (!S.onboarded && S.goals.length) OB.step = S.loc ? 3 : 2;
-window.AW = { render: render, state: function () { return S; }, setCal: function (c) { CAL = c; if (c && c.state === 'on' && (c.calendars || []).length > 1 && !S.calPicked && S.onboarded && !layer.innerHTML) calPickSheet(); else if (TAB === 'you') render(); }, setBusy: function (b) { BUSY = b.map(function (x) { return { title: x.title, start: new Date(x.start), end: new Date(x.end), free: !!x.free }; }); PLAN = null; render(); } };
+var offeredCalendars = false;
+function setPhoneCalendar(c, events) {
+  // Apply the selection and its events together. Never render the new
+  // source names above a timeline that still belongs to the old choice.
+  CAL = c;
+  BUSY = events.map(function (x) { return { title: x.title, start: new Date(x.start), end: new Date(x.end), free: !!x.free }; });
+  PLAN = null;
+  if (!S.onboarded) return;
+  if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) render();
+  if (c && c.state === 'on' && c.calendars.length > 1 && !S.calPicked && !offeredCalendars && !layer.innerHTML) {
+    offeredCalendars = true;
+    calPickSheet();
+  }
+}
+window.AW = { render: render, state: function () { return S; }, setCalendar: setPhoneCalendar };
+// Restore the requested destination without adding an intention, changing
+// the selected activity, or touching the phone's state.
+function openFromCompass() {
+  if (!VISIT || (!S.onboarded && (!quickSearch() || !S.loc))) return;
+  var to = VISIT.destination;
+  if (to.view === 'wave') {
+    var selected = findWave(to.waveId);
+    if (selected && +selected.end > Date.now()) waveSheet(selected);
+    else sheet('<h2>That time has passed or changed</h2><p>You can choose another time on Today.</p>');
+  }
+  if (to.view === 'find' && Object.prototype.hasOwnProperty.call(P.GOALS, to.want)) {
+    FIND.confirmed = false; FIND.want = to.want; FIND.when = 'week'; FIND.oneOff = to.oneOff === true; FIND.text = '';
+    if (Number.isInteger(to.minutes) && to.minutes >= 1 && to.minutes <= 1440) FIND.minutes = to.minutes;
+    findSheet();
+  }
+}
+if (VISIT && VISIT.destination.view === 'setup' && !S.goals.length) S.onboarded = false;
+if (VISIT && S.onboarded) {
+  var destination = VISIT.destination;
+  if (destination.view === 'week' || destination.view === 'almanac') {
+    TAB = destination.view;
+    if (TAB === 'week' && S.goals.some(function (g) { return g.want === destination.want; })) WEEK_GOAL = destination.want;
+  }
+} else if (quickSearch()) OB.step = 2;
+else if ((VISIT || FROM_SAMPLE) && !S.onboarded && !S.goals.length) OB.step = 1;
+// Beta examples are fixed catalog choices, never free text. Don't replace a
+// saved activity, a setup in progress or a journey from Compass.
+function betaStart(hash) {
+  if (!COMPASS_WEB || location.search || !/^#try-(own|write|move|create)$/.test(hash)) return null;
+  var choice = STARTERS.find(function (row) { return row[1] === hash.slice(5); });
+  history.replaceState(history.state, '', location.pathname);
+  if (S.onboarded) return choice || null;
+  if (!S.goals.length) {
+    OB.step = 1;
+    if (choice) { OB.text = choice[0]; OB.pick = choice[1]; }
+  }
+  return null;
+}
+var betaExample = betaStart(location.hash);
 render();
+openFromCompass();
+if (betaExample) {
+  FIND.want = betaExample[1]; FIND.text = betaExample[0]; FIND.oneOff = true;
+  FIND.confirmed = true; FIND.when = 'week'; findSheet();
+}
+if (COMPASS_WEB && new URLSearchParams(location.search).get('from') === 'review') {
+  var backToChoice = takeGuestChoice();
+  if (backToChoice && S.onboarded) {
+    FOUND[backToChoice.id] = backToChoice;
+    calendarSheet(backToChoice);
+  } else toast('Choose another time to see your calendar options.');
+  history.replaceState(history.state, '', '?from=sample');
+}
+if (HOST && HOST.native && HOST.onCheckIn) HOST.onCheckIn(openPhoneCheckIn);
 if (S.stats === true) stat('open');
-setInterval(function () { if (!layer.innerHTML && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') render(); }, 60000);
+setInterval(function () { if (canRefresh()) render(); }, 60000);
 })();
 </script>

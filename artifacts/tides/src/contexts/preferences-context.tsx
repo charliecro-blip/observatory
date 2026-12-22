@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import { logEvent } from "@/lib/analytics";
 import { useTester } from "@/contexts/tester-context";
+import { storedTesterId } from "@/lib/tester-profile";
 import {
   TidesPreferences,
   NotificationPrefs,
@@ -55,7 +56,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     let cancelled = false;
     (async () => {
       const remote = await fetchServerPreferences(testerId);
-      if (cancelled) return;
+      if (cancelled || storedTesterId() !== testerId) return;
       const winner = choosePreferences(prefs, remote);
       if (winner === "remote" && remote) {
         savePreferences(remote);
@@ -79,6 +80,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
   // One commit path for every setter, so no update can reach localStorage
   // without also reaching the server.
   const commit = useCallback((next: TidesPreferences) => {
+    if (storedTesterId() !== testerId) return next;
     const stamped = savePreferences(next);
     if (testerId) {
       const key = JSON.stringify(stamped);

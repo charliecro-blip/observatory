@@ -40,8 +40,11 @@ Technology should need the smallest possible amount of attention, inform and cre
 keep working when it fails, and use the minimum needed.
 
 - One card per activity on Today; every other time folds away. The day chart labels only those picks.
-- At most one card that teaches or asks per visit (what's new, the tour, the goal card, a daily hint, the
-  stats question), shown in that order. The rest wait their turn.
+- Today can teach or ask about the app once per visit. News comes first, then the tour, a goal, a daily hint
+  and the request to share stats. Dismissing one leaves room for the activity. A check-in takes priority
+  and keeps the other cards out of the way for that visit.
+- A new page load or half an hour away from the app starts another visit. Switching tabs briefly, changing
+  permissions and coming back from another screen in the app keep the same visit.
 - The best Astrowaves is the one opened least: reminders, a widget, events on their own calendar.
 - No streaks, red badges, countdown pressure or "you missed" language. An empty day is a valid answer.
 - It degrades quietly: the web version works without the phone app, calendar files carry their own alerts.

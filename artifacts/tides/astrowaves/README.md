@@ -1,11 +1,94 @@
 # Astrowaves source
 
-Astrowaves finds good times in the local sky for the things a person wants more of, and lets them know before those times come. One engine runs in two places:
+Astrowaves suggests times for a person's activities from the sky over their city. The web app and iPhone beta use the same engine.
 
-- **The web app** at `compass.day/waves` (`static/waves/index.html` plus `static/waves/core.js`).
-- **The iPhone app** in Scriptable (`static/today/starswell.js`, fetched by the loader in `static/today/SETUP.md`). When it can reach `compass.day/waves`, the phone shows the same web interface inside Scriptable. The phone supplies location, calendar events and saved state, and it creates calendar events and reminders itself. Offline, it falls back to its older built-in screens.
+- **Web** at `compass.day/waves` uses `static/waves/index.html` and `static/waves/core.js`.
+- **iPhone** uses Capacitor. The TestFlight app packages the web interface, the engine and the local fonts with `native/build-www.py`. The bridge in `native/host.js` handles the device calendar and notifications.
+- **Legacy Scriptable** still uses `static/today/starswell.js` and the loader in `static/today/SETUP.md`. Its fallback screens and calendar links work differently.
 
-Everything is computed on the device. Nothing about the person leaves it.
+The device calculates the timing.
+
+## Type
+
+Astrowaves uses Gloock at regular weight for headings and prominent times,
+and Newsreader for reading and controls. Both builds load the same files
+from `static/fonts/astrowaves`, including the genuine Newsreader italic.
+The Google Fonts subsets and their licenses live together there.
+Both builds use the Compass symbol files. Noto Sans Symbols 2 supplies
+the Sun and Pluto’s bident, and Noto Sans Symbols supplies the other
+eight planets and the zodiac signs.
+
+The Compass interface keeps its own type system when showing a suggestion
+on Today. Baar Sophia sets page titles, Spectral sets readings and italic
+dates, Geist sets controls, and Geist Mono sets clock values.
+
+## Compass Today
+
+The signed-in day view calls the same `static/waves/core.js` through
+`static/waves/compass-worker.js`. When you schedule a task, habit or event,
+`findTime` can use the Compass location and waking hours even without
+Astrowaves setup. The separate activity list uses
+`plan` after the account opts in to this browser’s Astrowaves settings. It respects the
+saved place, hours, chart preference, free view and activity labels. The iPhone app has
+its own storage.
+
+Calendar checks pass only busy start and end times into the worker. A failed calendar
+read suspends suggestions. Today rechecks whole minutes, the entire activity and the
+two hours before bedtime for high-effort activities. Both the calendar list and Compare
+times use those same available picks.
+
+Saving a time creates an ordinary Compass event. It can link to a task or a habit.
+A task has one appointment. Habits can recur, and their checkboxes in the calendar
+and the list both update the same habit log. Removing an appointment preserves
+the task, its deadline and the habit log.
+
+If another meeting moves into a booked time, Today marks the overlap while
+it still affects the day. Choose Change time to see the next gap or check
+with Astrowaves. The search leaves out the event being edited. For a linked
+activity it uses the saved location, activity preference and waking hours.
+Save changes updates that event in place and keeps the links intact.
+
+Only this browser remembers which saved event belongs to which Astrowaves activity.
+The index is per Compass account and date. On a visit from Today it lets Week
+show an existing booking and return to that event. Hiding suggestions leaves
+saved events alone. Compass does not write to Google Calendar.
+
+Astrowaves log is a separate, explicit action. It appends an activity or skip to
+the same web record used by the Almanac. A Compass entry carries no account id,
+chart, or claim that a specific wave was caught. Undo applies to the latest
+Compass entry for that activity today. A newer entry from the web app stays
+untouched. Recording a task or habit never writes an Astrowaves entry by itself.
+
+An active visit from Today can show a check-in after a linked appointment
+has ended. A matching suggestion the person saw in Astrowaves can be
+marked as used. If the time moved or there was no matching suggestion,
+the person can log the activity separately or skip it. This question
+stores no appointment time, and the separate log gets no wave credit.
+
+## Moving between the two web apps
+
+See [Using Compass and Astrowaves together](COMPASS.md) for the daily paths.
+The web app on Compass shares the origin of the dashboard. Handled by
+`src/lib/waveVisit.ts`, `src/hooks/useWaveVisit.ts` and `web/app.html`, the
+three records below use session storage. Names and identifiers stay out of URLs.
+
+| Record | Contents and lifetime |
+| --- | --- |
+| `compass:astrowaves:visit` | Destination and optional category, duration or wave ID. Seven local dates of busy intervals, plus category and time for linked bookings. Never event names. Availability expires after ten minutes. |
+| `compass:astrowaves:resume` | Unsaved Compass fields and original task or habit ID, read by Compass on a matching return or browser Back. Bound to account, visit and local day. |
+| `compass:astrowaves:review` | One proposed activity, instant, duration, time zone and explanation, or a request to return to an existing booking or enable Today. Only a signed-out selection may pass through sign-in. |
+
+A visit or proposal expires after two hours. Normal return consumes all three.
+An independent visit to `/waves` never reads a previous calendar. The web and
+native builds share source, so keep these behaviors behind `COMPASS_WEB`.
+On the phone, the host owns calendar access, reminders and saved state.
+
+The review fetches the current calendar for the proposed local date. A changed
+Google connection or a failed read prevents saving. Google remains read-only.
+A guarded Compass write checks overlapping Compass events and linked tasks
+inside the same per-account transaction as the insert or update. The database
+cannot lock a third-party calendar. The calendar file is a separate option
+for anyone, including guests. It uses the displayed minute and selected length.
 
 ## Files
 
@@ -38,7 +121,7 @@ python3 web/build.py                     # writes ../static/waves/index.html fro
 4. **Tiers.** Every good wave is shown. The strongest few, one a day at most, up to how often the person wants the thing, are marked **strong**, and only where the calendar is open. The rest are **supportive**. A wave the calendar already holds stays in the list with the event's name (`clash`) and never gets an unasked-for reminder. A day with no wave is **open for practice**.
 5. **Multi-day waves.** `tides()` scores whole days from day-level conditions: the Moon's sign, the day's ruler, aspects between the activity's planets, the Moon's aspects that day, and how much of the waking day the Moon is void. Aspects between two slow planets count lightly, because they last for weeks. `spans()` joins runs of good days, judged against that activity's own range, into one wave such as "Saturday to Sunday".
 6. **The sky right now.** `moment()` scores every activity for one moment, names the moment by its strongest angular planet (falling back to the hour's ruler), and says what comes next.
-7. **Your chart (Plus).** When the degree of a natal planet the activity needs crosses an angle where the person is, that becomes a wave too.
+7. **Your chart (optional).** When the degree of a natal planet the activity needs crosses an angle where the person is, that becomes a wave too.
 
 ### The planet and the angle together (a draft for Charlie to correct)
 
@@ -95,7 +178,17 @@ Still worth taking from Compass: the house layer of the activity table for natal
 
 ## The iPhone app (`native/`)
 
-A Capacitor shell around the same web app, for TestFlight and later the App Store. `host.js` gives the app a native host: notifications are scheduled on the phone from a fresh plan whenever the app opens or the state changes, with the same gentle, saved and every-wave rules as Scriptable. Busy times come from the calendar once the person allows access, chosen waves become calendar events with an alert at the activity's lead time, and the record exports through the share sheet. State stays in the web view's storage. App id `day.compass.astrowaves`.
+A Capacitor shell around the same web app, for TestFlight and later the App Store. `host.js` gives the app a native host: notifications are scheduled on the phone from a fresh plan whenever the app opens or the state changes, with gentle, saved and every-wave settings. New installs start with My plans only. Permission is requested when someone asks for a reminder or turns on an automatic mode. Existing choices stay in place. Busy times come from the calendar once the person allows access, chosen waves become calendar events with an alert at the activity's lead time, and the record exports through the share sheet. State stays in the web view's storage. App id `day.compass.astrowaves`.
+
+The iPhone calendar plugin in this build takes a date range and returns events from all calendars. Filter by calendar ID on the phone before using events for the day view or reminders. The default list and the picker use the same choices. An explicit empty list skips the event query. Selected events stay in memory, including busy days marked all day. A failed read, a missing calendar or revoked access pauses timing suggestions until the person retries, chooses calendars or continues without a calendar. Confirm these cases on a phone, including a switch from one calendar account to another while the app is in the background.
+
+After a requested reminder for a saved activity, the phone can ask how it went. A follow-up comes no earlier than fifteen minutes after both the suggested start window and the session have ended. Astrowaves uses the chosen length, or the activity's default. Automatic reminders and single searches get no follow-up. The phone keeps the dates of scheduled questions locally so a later refresh can honor the limit of one a day. The setting under **You → Ask how it went** leaves the original reminder in place. Turning it off keeps the activity available to log in the app.
+
+Tapping a question opens Today at the matching suggestion. An open draft stays in place until the person returns to Today. The tap records no answer. After the activity ends, a question can remain on Today for twenty hours. A new visit begins on a page load or after thirty minutes in the background. A dismissal during the same visit leaves the space clear of further tips or requests to share stats.
+
+**Start over** asks for confirmation. It clears this installation's Astrowaves profile, activity log, cached daily scores and any unsent statistics. The web version also removes the activity links and Today preferences for this shared browser profile. It keeps Compass accounts, unfinished forms and calendar events. A restored browser tab checks for a cleared or replaced profile before reusing its log. The iPhone bridge also drops locally saved reminder requests, removes this app's notifications and checks the pending queue again. Earlier feedback and shared statistics remain on the server.
+
+Before TestFlight, try the first reminder before finishing setup. Decline access, open Settings, grant it and retry. Check the offered minute and lead time on the lock screen. Reopen between the alert and the end of the activity, then verify the question arrives after the session, opens the right time and disappears after a response. Repeat with **Ask how it went** off and with a session ending close to bedtime. Try a single event and a week with permission off and on. Calendar saves require a returned event ID. A reminder confirmation means iOS listed the request as pending. The app does not measure delivery. The simulated bridge in `tests/waves-phone.test.ts` covers denial, retries, unconfirmed requests and partially saved weeks.
 
 ```sh
 cd native
@@ -135,24 +228,27 @@ A lunar conjunction colors several hours plainly. When the Moon meets one of an 
 
 "When this afternoon should I work out, for 45 minutes?" `findTime()` takes an activity, a length and a stretch of the day (the next three hours, this morning, afternoon or evening, tomorrow, or any time this week). It tries start times every 5 minutes (every 15 minutes for searches longer than half a day) and scores each with the same scorer as the sky right now (`scoreAt()`). The start counts most, and the rest of the session adds 0.35 × its average. Starts that run into the calendar or fall outside waking hours are skipped and counted. Up to three picks come back, at least 40 minutes apart, each marked strong, supportive or open. When nothing stands out it says so and names the best of a quiet stretch. "Find a time for something" sits on Today and on Now.
 
-## Free and Plus
+## Free and Plus in the beta preview
 
 Free covers everything a person needs to use Astrowaves well: Today, the week, the sky right now, the astrology behind every wave, reminders, calendar, widgets, their own words for the planets and their full almanac. Free holds two intentions at a time.
 
-Plus ($5.99 a month or $39.99 a year, prices to test) adds:
+The free preview also includes chart timing. With no birth time, the app explains the noon estimate and leaves the field blank. The web app, the local Compass worker and iPhone reminders all use the chart when supplied. The preview does not set a launch price or start a trial.
 
-- **Your chart.** Waves from the moments your own planets cross the angles where you are, plus "Moon over your natal Venus" days.
-- **Plan my week.** A proposed week that meets how often you want each thing, on strong waves that miss your calendar. Approve it and everything goes on the calendar at once. Fully automatic rescheduling is left out on purpose, since iOS can't run it reliably.
+The Plus preview adds the following features.
+
+- **Plan my week.** The next seven local dates respect the selected activity filter. For each activity the proposal shows at most one suggestion per day. The planner counts completed activities and known upcoming Compass reservations against the goal for each calendar period. Weeks start on Monday. The list caps weekly and monthly picks at the chosen frequency, including visible reservations. An activity without a goal has one optional suggestion, initially unchecked. Both builds check for overlapping times before adding anything. A web calendar file needs to be imported. On iPhone, check the count of events added before retrying.
 - **The longer view.** Thirty and ninety days ahead, with runs of good days for placing bigger things.
-- **Patterns in your almanac.** These appear after eight caught waves, labeled as an early read until twenty.
-- **Room for more.** Any number of intentions. One-off searches (a first date, a hard conversation) are next, using acts already in `rules.json`.
-- **Letters from the sky.** A seasonal note from Charlie. Planned.
+- **Patterns in your almanac.** The app needs ten caught waves with a planet recorded and at least four of a kind before describing a pattern.
+- **Room for more.** Up to twelve activities in the planner.
 
 During the beta, Plus is open to everyone. "Preview the free version" under You shows the limits.
 
 ## Beta
 
-- `compass.day/waves/beta.html` is the guide for testers: the two ways in, the two-week ask, and what stays on the device.
+- **Tell Charlie.** The version shown under You travels with voluntary feedback. A web revision comes from the page and timing engine used in the build. TestFlight builds use the workflow run number. Only the open form holds the random receipt for a retry. A new message can use the same words. Deploy the compatible feedback handler first for retry protection. An old client can keep sending without a receipt.
+- **Reporting.** View `/waves/stats.html` as admin. The summary uses voluntary reports. Different browsers and the phone are separate installs. A “log” comes from a check-in or a manual entry in Now or Almanac. Taps that fail, skips, and manual logs that an older build left unclassified do not count as completed activities. Compass task completions and local Compass logs send no Astrowaves stats.
+- **First two weeks.** The first non-setup report starts the clock. The selected period determines which installs just finished 336 hours of reporting. We look for an activity in each half and count each install once, even if it sent many logs. “Same category” means a catalog match, so two different writing projects can match. The separate pending count includes all younger installs. This measures reporting, not whether a particular tester acted, updated the app, used a reminder, or needed help.
+- `compass.day/waves/beta.html` offers web and TestFlight entry, with the older Scriptable setup under its own heading. A fixed example such as `#try-write` prefills the activity for a new visitor. With an existing setup it opens a one-time search. The fragment is discarded and never saves or replaces an activity. The sample times use the planner for Austin on Dec 28, 2026 at 5:30 am CST, 7 am to 10:30 pm waking hours, default activities, no chart or calendar.
 - The web app installs to the Home Screen (`manifest.json`, icons from `web/icon.svg`; regenerate the PNGs with `node web/mkicons.js` from a folder that has Playwright).
 - **Tell Charlie** (under You, and "This doesn't fit" on any wave) posts to Compass's existing `/api/feedback` with kind, note, screen, viewport, build and the wave's id. Read them with `GET /api/feedback` as admin, filtering on `surface` starting `astrowaves`.
 - **Today is one of the good ones** appears when an intention's day ranks in the top 2% of the next four months and today is the crest of its stretch. It's computed once a day on the device and cached (Compass's `RareMomentBanner` rule).

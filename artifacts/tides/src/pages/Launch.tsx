@@ -6,9 +6,10 @@ import type { AskElectionContext } from "@/App";
 import Planets from "@/pages/Planets";
 import PlanInventory from "@/components/PlanInventory";
 import React, { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useElectionCategories, useElectionScan, type ElectionResult, type ElectionVerdict } from "@/hooks/useElection";
-import { useTidesWeek } from "@/hooks/useTides";
+import { useTidesWeek, useGCalStatus } from "@/hooks/useTides";
+import { useCalendarConnection } from "@/hooks/useCalendarConnection";
 import Planner from "@/components/Planner";
 import AlreadyWoven from "@/components/AlreadyWoven";
 import Almanac from "@/components/Almanac";
@@ -505,39 +506,16 @@ export default function Launch({ testerId, lat, lon, plannerSeed, onPlannerSeedC
  * dismissed (per tester, so a second tester on the same machine still sees it).
  */
 function ConnectCalendarPrompt({ testerId }: { testerId: string | null }) {
-  const qc = useQueryClient();
+  const { connect, pending, message } = useCalendarConnection(testerId);
   const key = `obs_plan_gcal_prompt_${testerId ?? "anon"}`;
   const [dismissed, setDismissed] = useState(() => {
     try { return localStorage.getItem(key) === "1"; } catch { return false; }
   });
 
-  const { data: status } = useQuery<{ connected: boolean; configured?: boolean }>({
-    queryKey: ["gcal-status", testerId],
-    queryFn: async () => {
-      const r = await fetch("/api/integrations/google-cal/status", {
-        headers: testerId ? { "x-tester-id": testerId } : {},
-      });
-      return r.json();
-    },
-    enabled: !!testerId,
-    staleTime: 30_000,
-  });
-
-  // The popup posts back on success — refresh so the strip disappears without
-  // a reload, and so the Planner picks the events up on its next run.
-  React.useEffect(() => {
-    function onMsg(e: MessageEvent) {
-      if (e.data?.type === "google-cal-connected") {
-        qc.invalidateQueries({ queryKey: ["gcal-status"] });
-        qc.invalidateQueries({ queryKey: ["gcal-events"] });
-      }
-    }
-    window.addEventListener("message", onMsg);
-    return () => window.removeEventListener("message", onMsg);
-  }, [qc]);
+  const { data: status } = useGCalStatus(testerId);
 
   if (dismissed || !testerId) return null;
-  if (!status || status.connected || status.configured === false) return null;
+  if (!status || (status.connected && !status.needsReconnect) || status.configured === false) return null;
 
   return (
     <div style={{
@@ -548,18 +526,16 @@ function ConnectCalendarPrompt({ testerId }: { testerId: string | null }) {
     }}>
       <span aria-hidden="true" style={{ fontSize: 15, flexShrink: 0 }}>▦</span>
       <div style={{ flex: 1, minWidth: 220, fontSize: 11.5, color: "var(--color-foreground)", lineHeight: 1.55 }}>
-        Connect a calendar and Compass will plan <b>around what's already there</b> —
-        otherwise it's placing work into a week it can't see.
+        Compass can plan around busy times on your Google Calendar.
+        {message && <p role="alert">{message}</p>}
       </div>
       <button
-        onClick={() => window.open(
-          `/api/integrations/google-cal/auth?testerId=${encodeURIComponent(testerId)}`,
-          "gcal-connect", "width=500,height=600,left=200,top=100")}
+        disabled={pending} onClick={connect}
         style={{
           fontSize: 10.5, fontWeight: 600, padding: "5px 12px", borderRadius: 8, cursor: "pointer",
           border: "1px solid var(--color-border)", background: "var(--color-card-2)",
           color: "var(--color-primary)", flexShrink: 0,
-        }}>Connect <span aria-hidden="true">→</span></button>
+        }}>{status.needsReconnect ? "Reconnect" : "Connect"} <span aria-hidden="true">→</span></button>
       <button
         onClick={() => { try { localStorage.setItem(key, "1"); } catch { /* private mode */ } setDismissed(true); }}
         title="Not now"

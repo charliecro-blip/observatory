@@ -25,7 +25,7 @@
  * here rather than trusted there.
  */
 import { Router } from "express";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db, usageEvents } from "@workspace/db";
 import { requireAdmin } from "./events";
 import { KINDS, CONTEXT_KEYS, NOTE_MAX, cleanContext, isKind } from "../lib/feedbackContext.js";
@@ -41,14 +41,38 @@ router.post("/feedback", async (req, res) => {
   const text = typeof note === "string" ? note.trim().slice(0, NOTE_MAX) : "";
   const testerId = ((req.headers["x-tester-id"] as string) || "").trim() || null;
 
+  // A receipt belongs to one draft. Only the client can tell a retry
+  // from another person sending the same words. Older clients still post
+  // without a receipt, including category-only notes.
+  const submissionId = req.body?.submissionId;
+  if (submissionId !== undefined && (typeof submissionId !== "string" || !/^[a-f0-9]{32}$/.test(submissionId))) {
+    res.status(400).json({ error: "Invalid feedback receipt" });
+    return;
+  }
+  const details = cleanContext(context);
+  const props = { kind, note: text, ...details };
   try {
-    // Awaited, unlike /events' fire-and-forget: a person who took the trouble
-    // to write something is owed a real answer about whether it was kept.
-    await db.insert(usageEvents).values({
-      testerId,
-      event: "feedback",
-      props: { kind, note: text, ...cleanContext(context) },
-    });
+    if (submissionId) {
+      const accepted = await db.transaction(async tx => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext('compass-feedback'), hashtext(${submissionId}))`);
+        const [prior] = await tx.select({ tester: usageEvents.testerId, props: usageEvents.props })
+          .from(usageEvents).where(and(eq(usageEvents.event, "feedback"),
+            sql`${usageEvents.props}->>'submissionId' = ${submissionId}`)).limit(1);
+        if (prior) {
+          const p = prior.props;
+          return prior.tester === testerId && p?.kind === kind && p?.note === text &&
+            p?.install === details.install && p?.from === details.from && p?.recommendationId === details.recommendationId;
+        }
+        await tx.insert(usageEvents).values({ testerId, event: "feedback", props: { ...props, submissionId } });
+        return true;
+      });
+      if (!accepted) {
+        res.status(409).json({ error: "Feedback receipt belongs to another note" });
+        return;
+      }
+    } else {
+      await db.insert(usageEvents).values({ testerId, event: "feedback", props });
+    }
     res.status(201).json({ ok: true });
   } catch {
     res.status(503).json({ error: "could not save that just now" });
@@ -64,7 +88,11 @@ router.get("/feedback", requireAdmin, async (req, res) => {
     .limit(limit);
   res.json({
     count: rows.length,
-    entries: rows.map(r => ({ at: r.createdAt, testerId: r.testerId, ...(r.props ?? {}) })),
+    entries: rows.map(r => {
+      const props = { ...r.props };
+      delete props.submissionId;
+      return { at: r.createdAt, testerId: r.testerId, ...props };
+    }),
   });
 });
 

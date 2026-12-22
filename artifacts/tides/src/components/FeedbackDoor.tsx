@@ -42,6 +42,7 @@ export default function FeedbackDoor({ testerId, view, surface, recommendationId
   const [note, setNote] = useState("");
   const [state, setState] = useState<"editing" | "sending" | "sent" | "failed">("editing");
 
+  const receipt = useRef<{ draft: string; id: string } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const firstRef = useRef<HTMLButtonElement>(null);
   // The control that opened this, so it can be handed focus back on close —
@@ -74,14 +75,21 @@ export default function FeedbackDoor({ testerId, view, surface, recommendationId
   }, [onClose]);
 
   async function send() {
-    if (!kind) return;
+    if (!kind || state === "sending") return;
     setState("sending");
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
     try {
+      const draft = JSON.stringify([kind, note, view, surface, recommendationId, testerId]);
+      if (receipt.current?.draft !== draft) {
+        const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, "0")).join("");
+        receipt.current = { draft, id };
+      }
       const r = await fetch("/api/feedback", {
-        method: "POST",
+        method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json", ...(testerId ? { "x-tester-id": testerId } : {}) },
         body: JSON.stringify({
-          kind, note,
+          kind, note, submissionId: receipt.current.id,
           context: {
             view, surface, recommendationId,
             viewport: `${window.innerWidth}x${window.innerHeight}`,
@@ -90,17 +98,20 @@ export default function FeedbackDoor({ testerId, view, surface, recommendationId
           },
         }),
       });
-      if (!r.ok) throw new Error(String(r.status));
+      if (!r.ok || (await r.json()).ok !== true) throw new Error(String(r.status));
       logEvent("feedback_sent", { kind, view });
       setState("sent");
-      setTimeout(onClose, 1200);
+      const panel = panelRef.current;
+      setTimeout(() => { if (panel?.isConnected) onClose(); }, 1200);
     } catch {
       setState("failed");
+    } finally {
+      clearTimeout(timer);
     }
   }
 
   const CHIP = (on: boolean) => ({
-    fontSize: 11.5, padding: "5px 11px", borderRadius: 999, cursor: "pointer",
+    fontSize: 14, minHeight: 44, padding: "6px 11px", borderRadius: 999, cursor: "pointer",
     border: `1px solid ${on ? "var(--color-foreground)" : "var(--color-border)"}`,
     background: on ? "var(--color-foreground)" : "transparent",
     color: on ? "var(--color-card)" : "var(--text-2)",
@@ -119,22 +130,22 @@ export default function FeedbackDoor({ testerId, view, surface, recommendationId
         aria-label="Send feedback"
         onClick={e => e.stopPropagation()}
         style={{
-          width: "min(420px, 100%)", background: "var(--color-card)",
+          width: "min(420px, 100%)", maxHeight: "calc(100dvh - 32px)", overflowY: "auto", background: "var(--color-card)",
           border: "1px solid var(--color-border)", borderRadius: 12, padding: 18,
           boxShadow: "0 8px 40px rgba(0,0,0,0.18)",
         }}
       >
         {state === "sent" ? (
-          <div style={{ fontSize: 12.5, color: "var(--color-foreground)" }}>
-            Thanks — that's saved, along with where you were when you sent it.
+          <div role="status" style={{ fontSize: 16, color: "var(--color-foreground)" }}>
+            Your feedback was saved.
           </div>
         ) : (
           <>
-            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--color-foreground)", marginBottom: 3 }}>
+            <div style={{ fontSize: 17, fontWeight: 600, color: "var(--color-foreground)", marginBottom: 3 }}>
               Tell us what happened
             </div>
-            <div style={{ fontSize: 11.5, color: "var(--text-3)", marginBottom: 12, lineHeight: 1.5 }}>
-              Pick the closest one. The page you're on and your settings come along, so you don't have to describe them.
+            <div style={{ fontSize: 14, color: "var(--text-2)", marginBottom: 12, lineHeight: 1.5 }}>
+              Choose a category and add a note if you like. Compass includes this page, your screen size, your display settings{testerId ? ", your account ID" : ""}{recommendationId ? ", the suggestion ID" : ""} and a random ID for this note.
             </div>
 
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
@@ -143,6 +154,7 @@ export default function FeedbackDoor({ testerId, view, surface, recommendationId
                   key={k.key}
                   ref={i === 0 ? firstRef : undefined}
                   onClick={() => setKind(k.key)}
+                  disabled={state === "sending"}
                   aria-pressed={kind === k.key}
                   style={CHIP(kind === k.key)}
                 >{k.label}</button>
@@ -152,39 +164,41 @@ export default function FeedbackDoor({ testerId, view, surface, recommendationId
             <textarea
               value={note}
               onChange={e => setNote(e.target.value.slice(0, 1000))}
-              placeholder="Anything you want to add — optional"
+              aria-label="Note (optional)"
+              disabled={state === "sending"}
+              placeholder="What would you like us to know?"
               rows={3}
               style={{
                 width: "100%", boxSizing: "border-box", resize: "vertical",
-                fontSize: 12.5, lineHeight: 1.5, padding: "8px 10px", borderRadius: 8,
+                fontSize: 16, lineHeight: 1.5, padding: "8px 10px", borderRadius: 8,
                 border: "1px solid var(--color-border)", background: "var(--color-card-2)",
                 color: "var(--color-foreground)", fontFamily: "inherit", marginBottom: 12,
               }}
             />
 
             {state === "failed" && (
-              <div role="status" style={{ fontSize: 11.5, color: "var(--color-quality-challenge)", marginBottom: 8 }}>
-                That didn't send. It's still here if you try again.
+              <div role="status" style={{ fontSize: 14, color: "var(--color-quality-challenge)", marginBottom: 8 }}>
+                We couldn’t confirm delivery, so your note is still here to retry.
               </div>
             )}
 
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", alignItems: "center" }}>
               <button onClick={onClose} style={{
-                fontSize: 11.5, padding: "6px 12px", borderRadius: 8, cursor: "pointer",
+                fontSize: 15, minHeight: 44, padding: "6px 12px", borderRadius: 8, cursor: "pointer",
                 border: "none", background: "transparent", color: "var(--text-3)",
               }}>Cancel</button>
               <button
                 onClick={send}
                 disabled={!kind || state === "sending"}
                 style={{
-                  fontSize: 11.5, padding: "6px 14px", borderRadius: 8,
+                  fontSize: 15, minHeight: 44, padding: "6px 14px", borderRadius: 8,
                   cursor: kind && state !== "sending" ? "pointer" : "default",
                   border: "1px solid var(--color-foreground)",
                   background: kind ? "var(--color-foreground)" : "transparent",
                   color: kind ? "var(--color-card)" : "var(--text-3)",
                   opacity: kind ? 1 : 0.55, fontWeight: 600,
                 }}
-              >{state === "sending" ? "Sending…" : "Send"}</button>
+              >{state === "sending" ? "Sending…" : state === "failed" ? "Try again" : "Send"}</button>
             </div>
           </>
         )}

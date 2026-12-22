@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { localToday } from "@/lib/dates";
+import { localDateStr, localToday } from "@/lib/dates";
 import { invalidateWindows } from "@/lib/invalidateWindows";
 import { useDialog } from "@/hooks/useDialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,7 +37,7 @@ function fmtDay(iso: string) {
  * one motion, and the calendar is where they meet.
  */
 export function ScheduleSuggest({
-  title, testerId, lat, lon, goalId, projectId, kind, taskId, onClose,
+  title, testerId, lat, lon, goalId, projectId, kind, taskId, habitId, onClose,
 }: {
   title: string;
   testerId: string | null;
@@ -48,6 +48,7 @@ export function ScheduleSuggest({
    *  cloning a second one — the same idempotent path Save time now uses
    *  everywhere else. */
   taskId?: number;
+  habitId?: number;
   onClose: (scheduled: boolean) => void;
 }) {
   // onClose carries "did we schedule anything"; Escape and the scrim are
@@ -196,6 +197,7 @@ export function ScheduleSuggest({
           goalId: goalId ?? undefined,
           projectId: projectId ?? undefined,
           taskId,
+          habitId,
         }),
       });
       if (!r.ok) throw new Error(`schedule failed (${r.status})`);
@@ -210,9 +212,12 @@ export function ScheduleSuggest({
     }
   }
 
+  const start = new Date(`${customDate}T${customStart}:00`);
+  const validStart = Number.isFinite(start.getTime()) && localDateStr(start) === customDate &&
+    start.getHours() === Number(customStart.slice(0, 2)) && start.getMinutes() === Number(customStart.slice(3));
   function scheduleCustom() {
-    const start = new Date(`${customDate}T${customStart}:00`);
-    const end = new Date(start.getTime() + 60 * 60000); // default 1h block
+    if (!validStart) return;
+    const end = new Date(start.getTime() + 60 * 60000);
     schedule(start.toISOString(), end.toISOString());
   }
 
@@ -220,7 +225,7 @@ export function ScheduleSuggest({
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(20,16,12,0.4)", zIndex: "var(--z-dialog)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }} onClick={() => onClose(false)}>
-      <div ref={ref} {...props} onClick={(e) => e.stopPropagation()} style={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 16, padding: "20px 22px", maxWidth: 440, width: "100%" }}>
+      <div ref={ref} {...props} onClick={(e) => e.stopPropagation()} style={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 16, padding: "20px 22px", maxWidth: 440, width: "100%", maxHeight: "100%", overflowY: "auto", overscrollBehavior: "contain" }}>
         <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.7px", color: "var(--text-3)", marginBottom: 4 }}>Find a good time</div>
         <div style={{ fontSize: 15, fontWeight: 700, color: "var(--color-primary)", marginBottom: 8 }}>{title}</div>
 
@@ -246,8 +251,8 @@ export function ScheduleSuggest({
                   route that computes it says so explicitly in its own header
                   — so the fallback copy must not borrow the confident phrasing
                   the real engine earns. */}
-              {usingElections && <span style={{ color: "var(--text-3)" }}> This week's windows for it, from the timing engine:</span>}
-              {!usingElections && element && <span style={{ color: "var(--text-3)" }}> No specific activity recognized — reading the {element} tide instead:</span>}
+              {usingElections && <span style={{ color: "var(--text-3)" }}> Suggested times this week</span>}
+              {!usingElections && element && <span style={{ color: "var(--text-3)" }}> These times are for {element} activities in general.</span>}
             </span>
           </div>
         )}
@@ -272,7 +277,7 @@ export function ScheduleSuggest({
         )}
 
         {unlocked && loading && <div style={{ fontSize: 12, color: "var(--text-3)", padding: "12px 0" }}>Reading the week…</div>}
-        {err && <div style={{ fontSize: 11, color: "#c05030", padding: "6px 0" }}>Couldn't schedule that — try again.</div>}
+        {err && <div role="alert" style={{ fontSize: 13, color: "var(--text-2)", padding: "6px 0" }}>Couldn’t confirm that time. Check your calendar before trying again.</div>}
 
         <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
           {unlocked && ranked.map((w, i) => {
@@ -309,7 +314,7 @@ export function ScheduleSuggest({
             );
           })}
           {unlocked && !loading && (usingElections ? electionData : bestData) && ranked.length === 0 && (
-            <div style={{ fontSize: 11.5, color: "var(--text-3)" }}>No standout windows this week — pick your own time below.</div>
+            <div style={{ fontSize: 11.5, color: "var(--text-3)" }}>No time stands out this week.</div>
           )}
         </div>
 
@@ -320,19 +325,24 @@ export function ScheduleSuggest({
               Or pick my own time <span aria-hidden="true">→</span>
             </button>
           ) : (
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <input type="date" value={customDate} onChange={(e) => setCustomDate(e.target.value)}
-                style={{ padding: "6px 8px", borderRadius: 7, border: "1px solid var(--color-border)", fontSize: 12, background: "var(--color-card-2)" }} />
-              <input type="time" value={customStart} onChange={(e) => setCustomStart(e.target.value)}
-                style={{ padding: "6px 8px", borderRadius: 7, border: "1px solid var(--color-border)", fontSize: 12, background: "var(--color-card-2)" }} />
-              <button onClick={scheduleCustom} disabled={busy} style={{ padding: "6px 12px", borderRadius: 7, border: "none", background: "#1a2a3a", color: "#ffffff", fontSize: 11, cursor: "pointer" }}>Schedule</button>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "end" }}>
+              <label style={{ display: "grid", gap: 4, fontSize: 14, flex: "1 1 152px" }}>Date
+                <input type="date" value={customDate} onChange={(e) => setCustomDate(e.target.value)}
+                  style={{ padding: "6px 8px", minWidth: 0, minHeight: 44, borderRadius: 7, border: "1px solid var(--color-border)", fontSize: 16, background: "var(--color-card-2)" }} />
+              </label>
+              <label style={{ display: "grid", gap: 4, fontSize: 14, flex: "1 1 138px" }}>Start time
+                <input type="time" value={customStart} onChange={(e) => setCustomStart(e.target.value)}
+                  style={{ padding: "6px 8px", minWidth: 0, minHeight: 44, borderRadius: 7, border: "1px solid var(--color-border)", fontSize: 16, background: "var(--color-card-2)" }} />
+              </label>
+              {!validStart && <p role="status">Choose a valid date and start time.</p>}
+              <button onClick={scheduleCustom} disabled={busy || !validStart} style={{ width: "100%", padding: "10px 12px", minHeight: 44, borderRadius: 7, border: "none", background: "#1a2a3a", color: "#ffffff", fontSize: 15, cursor: "pointer" }}>Schedule one hour</button>
             </div>
           )}
         </div>
 
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
           <button onClick={() => onClose(false)} style={{ fontSize: 11, color: "var(--text-3)", background: "none", border: "none", cursor: "pointer" }}>
-            Skip — I'll schedule it later
+            Schedule later
           </button>
         </div>
       </div>

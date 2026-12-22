@@ -1252,7 +1252,7 @@ export function computeElections(opts: {
         const b = Math.min(e, dayStartMs + 23 * 3600000);
         a = Math.max(a, b - 4 * 3600000);
         if (b - a < 1.5 * 3600000) continue;
-        cands.push({ startMs: a, endMs: b, score: 0.55, why: [{ family: "moon", text: "the Moon is void of course — slack water" }], sources: ["voc"] });
+        cands.push({ startMs: a, endMs: b, score: 0.55, why: [{ family: "moon", text: "the Moon reaches no more major angles with other planets before changing signs" }], sources: ["voc"] });
       }
     }
 

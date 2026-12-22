@@ -1,8 +1,26 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { TOUR_STEPS, TOUR_VERSION, saveTourRecord } from "@/lib/tour";
+import { fromAstrowaves } from "@/lib/waveVisit";
+import { useDialog } from "@/hooks/useDialog";
+import { TOUR_STEPS, TOUR_VERSION, saveTourRecord, tourPending } from "@/lib/tour";
 import { logEvent } from "@/lib/analytics";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
+
+// The Today anchors are unconditional, so after mount both shells can start
+// immediately. Settings clears the verdict to replay on the next visit.
+export function useDayTour(testerId: string | null, visible: boolean) {
+  // Someone arriving with a time to review already has a next action.
+  const [returning] = useState(fromAstrowaves);
+  const [tourArmed, setTourArmed] = useState(false);
+  useEffect(() => {
+    setTourArmed(!returning && !!testerId && visible && tourPending(testerId));
+  }, [returning, testerId, visible]);
+  function dismissTour() {
+    setTourArmed(false);
+    document.getElementById("day-top")?.scrollIntoView({ block: "start" });
+  }
+  return { tourArmed: visible && tourArmed, dismissTour };
+}
 
 /**
  * Coach marks over the real interface — dim the page, cut a spotlight around
@@ -22,7 +40,7 @@ import { prefersReducedMotion } from "@/lib/reducedMotion";
 export default function SpotlightTour({ testerId, onDone, onFinalCta }: {
   testerId: string | null;
   onDone: () => void;
-  /** The last step's CTA — "Set my first Guiding Star" → navigate to Stars. */
+  /** Optional action after the last step. */
   onFinalCta?: () => void;
 }) {
   const [step, setStep] = useState(0);
@@ -139,12 +157,7 @@ export default function SpotlightTour({ testerId, onDone, onFinalCta }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
-  // Escape skips — the universal "get this off my screen".
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") finish("skipped"); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [finish]);
+  const { ref, props } = useDialog(() => finish("skipped"), "Walkthrough", !!rect);
 
   if (!rect) return null;
 
@@ -186,7 +199,7 @@ export default function SpotlightTour({ testerId, onDone, onFinalCta }: {
   // getBoundingClientRect returns, on any browser, at any text scale.
   const appZoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
   return createPortal(
-    <div role="dialog" aria-label={`Walkthrough — ${s.title}`} style={{ position: "fixed", inset: 0, zIndex: "var(--z-tour)", zoom: 1 / appZoom }}>
+    <div ref={ref} {...props} style={{ position: "fixed", inset: 0, zIndex: "var(--z-tour)", zoom: 1 / appZoom }}>
       {/* The dim: four plain panels around the hole. The obvious one-liner —
           a transparent div with a 9999px box-shadow — painted phantom bright
           strips on this GPU (huge shadow spreads tile unreliably), which cost
@@ -214,9 +227,11 @@ export default function SpotlightTour({ testerId, onDone, onFinalCta }: {
         background: "var(--color-card)", border: "1px solid var(--color-border)",
         borderRadius: 14, padding: "14px 16px", boxShadow: "0 8px 32px rgba(0,0,0,0.28)",
       }}>
+        <div role="status" aria-atomic="true">
         <div style={{ fontSize: 10, color: "var(--text-3)", marginBottom: 3 }}>{step + 1} of {TOUR_STEPS.length}</div>
         <div style={{ fontSize: 14.5, fontWeight: 700, color: "var(--color-primary)", marginBottom: 5 }}>{s.title}</div>
         <div style={{ fontSize: 12, color: "var(--text-2)", lineHeight: 1.6, marginBottom: 12 }}>{s.body}</div>
+        </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <button onClick={() => finish("skipped")}
             style={{ fontSize: 11, color: "var(--text-3)", background: "none", border: "none", cursor: "pointer", padding: "6px 2px" }}>

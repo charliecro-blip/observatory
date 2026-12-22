@@ -11,7 +11,7 @@
   justify-content: space-between;
   align-items: center;
   border-bottom: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-rail) 92%, transparent);
+  background: var(--color-rail);
   position: sticky;
   top: 0;
   z-index: 4;
@@ -21,22 +21,7 @@
   font-size: 21px;
   letter-spacing: -0.025em;
 }
-.timing-brand::before {
-  content: "";
-  display: inline-block;
-  width: 15px;
-  height: 15px;
-  margin-right: 9px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  vertical-align: -1px;
-  background: linear-gradient(
-    90deg,
-    transparent 46%,
-    currentColor 46% 54%,
-    transparent 54%
-  );
-}
+.timing-brand svg { margin-right: 6px; }
 .timing-account {
   position: relative;
   font-size: 12px;
@@ -725,20 +710,6 @@
   .timing-nav button { padding: 7px 9px; font-size: 14px; }
 }
 
-/* A shared observatory shell: the instruments carry the visual detail. */
-.compass-home { max-width: 980px; width: calc(100% - 48px); padding-top: 32px; }
-.compass-home-heading, .compass-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; }
-.compass-home-heading h1 { font: 400 clamp(26px, 4vw, 38px)/1.2 var(--font-display); margin: 6px 0 12px; text-wrap: balance; }
-.compass-home h2 { font: 400 22px/1.25 var(--font-display); margin: 0 0 20px; }
-.compass-home p { text-wrap: pretty; line-height: 1.6; max-width: 65ch; color: var(--text-2); }
-.compass-orientation { padding-bottom: 16px; border-bottom: 1px solid var(--color-border); }
-
-.compass-home-search { padding: 24px 0; }
-.compass-upcoming { border-top: 1px solid var(--color-border); padding-top: 28px; }
-.compass-upcoming ol { padding: 0; list-style: none; }
-.compass-upcoming li { display: grid; grid-template-columns: 220px 1fr; gap: 18px; padding: 18px 0; border-bottom: 1px solid var(--color-border); }
-.compass-upcoming time { color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
-.compass-upcoming strong { font-weight: 500; }
 .compass-calendar-actions { max-width: 1180px; margin: 20px auto 0; padding: 0 24px; display: flex; gap: 8px; }
 .timing-calendar-search { width: calc(100% - 40px); max-width: 1500px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr); gap: 24px; padding-top: 24px; }
 .timing-calendar-search > .timing-intro, .timing-calendar-search > [role="status"], .timing-calendar-search > [role="alert"] { grid-column: 1 / -1; }
@@ -751,13 +722,6 @@
   .timing-calendar-search { display: flex; flex-direction: column; }
   .compass-calendar-context { order: 2; }
   .compass-search-results { order: 1; }
-}
-@media (max-width: 600px) {
-  .compass-home { width: calc(100% - 28px); padding-top: 22px; }
-  .compass-home-heading { display: block; }
-  .compass-home-heading > button { margin-bottom: 18px; }
-  .compass-upcoming li { grid-template-columns: 1fr; gap: 6px; }
-  .compass-section-heading { flex-wrap: wrap; gap: 0; }
 }
 .calendar-opening-preview { border: 1px dashed var(--color-primary); background: color-mix(in srgb, var(--color-card) 90%, var(--color-primary)); color: var(--color-primary); border-radius: 3px; font-size: 10px; padding: 3px; overflow: hidden; text-align: left; }
 .timing-card:focus { outline: 2px solid var(--color-primary); outline-offset: 4px; }
@@ -777,40 +741,15 @@
 .compass-calendar-actions h1 { margin: 0; font: 400 32px/1.2 var(--font-display); text-wrap: balance; }
 @media (max-width: 720px) {
   .timing-header { padding: 10px 14px 0; gap: 4px; }
-  .timing-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; width: 100%; margin-bottom: 4px; }
+  .timing-nav { display: flex; gap: 0; width: 100%; margin-bottom: 4px; justify-content: space-between; }
   .timing-nav .compass-action { font-size: 13px; min-height: 44px; padding: 8px 4px; }
   .timing-account { font-size: 12px; }
-  .compass-home { padding-top: 16px; }
-  .compass-home-heading h1 { font-size: 28px; }
   .compass-home .timing-kicker { margin: 0 0 4px; }
   .compass-home .compass-current-reading { font-size: 16px; }
   .compass-reading-footer .compass-action { min-height: 36px; padding: 6px 0; font-size: 13px; }
-  .compass-home-search { padding: 20px 0; }
-  .compass-home h2 { margin-bottom: 12px; }
   .compass-action { min-height: 44px; }
   .compass-calendar-toolbar .compass-action { min-height: 40px; }
 }
-
-/* Today's practices and the several-at-once planner on Home. */
-.compass-practices { padding: 22px 0 6px; border-bottom: 1px solid var(--color-border); }
-.compass-practices h2 { margin-bottom: 12px; }
-.compass-practices ul { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 8px; }
-.compass-practices li button {
-  display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 8px 14px;
-  border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-card);
-  color: var(--text-1); font-size: 14px; cursor: pointer;
-}
-.compass-practices li button[aria-pressed="true"] { color: var(--text-3); background: var(--color-card-2); }
-.compass-practices li button[aria-pressed="true"] .compass-practice-name { text-decoration: line-through; }
-.compass-practices li button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.compass-practice-mark {
-  width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--color-border);
-  display: inline-flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0;
-}
-.compass-practices li button[aria-pressed="true"] .compass-practice-mark { border: none; background: #3f7a4a; color: #ffffff; }
-.compass-practice-count { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.compass-plan-several { border-top: 1px solid var(--color-border); padding: 28px 0 8px; }
-.compass-plan-several > p { margin: -8px 0 16px; }
 
 /* The sky panel: the workspace's rail, on request. Beside the page on wide
    screens; a drawer over it on narrow ones, where a 210px column would leave
@@ -854,20 +793,6 @@
 }
 @media (max-width: 600px) { .calendar-more-menu { right: auto; left: 0; } }
 
-/* Home after the density pass (2026-09-30). */
-.compass-moon-line { font: 400 17px/1.55 var(--font-serif); color: var(--text-1); margin: 0 0 4px; }
-.compass-sun-line { font: 400 14px/1.5 var(--font-sans); color: var(--text-3); margin: 0 0 4px; }
-.compass-moon-line .compass-action { font: 500 14px/1 var(--font-sans); padding: 0; min-height: 0; vertical-align: baseline; }
-.compass-due { padding: 22px 0 6px; border-top: 1px solid var(--color-border); }
-.compass-due h2 { margin-bottom: 10px; }
-.compass-due ul { list-style: none; padding: 0; margin: 0 0 14px; }
-.compass-due li { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 15px; color: var(--text-1); }
-.compass-due li button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: -6px; border: none; background: none; cursor: pointer; }
-.compass-plan-several { padding-bottom: 28px; }
-.compass-plan-several h2 { margin-bottom: 6px; }
-.compass-plan-toggle { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; display: inline-flex; gap: 8px; align-items: baseline; }
-.compass-plan-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
-
 /* Header on phones: the panel switch and the account become icons, so the
    top row holds the name and two small targets (H10). */
 .timing-rail-icon, .timing-account-initial { display: none; }
@@ -880,6 +805,10 @@
     border-radius: 50%; border: 1px solid var(--color-border); background: var(--color-card); font: 600 13px/1 var(--font-sans);
   }
   .timing-header-start { gap: 8px; }
+}
+
+@media (max-width: 360px) {
+  .timing-header .timing-nav .compass-action { font-size: 11.5px; padding-inline: 2px; }
 }
 
 /* Workspace inside the shell (density pass 2026-09-30, W5). */

@@ -1,5 +1,5 @@
 import Action from "@/components/Action";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTester } from "@/contexts/tester-context";
 import { timingIcal, inputTime } from "@/lib/timingQuery";
@@ -8,25 +8,26 @@ import { logEvent } from "@/lib/analytics";
 import type { TimingResponse } from "../../../api-server/src/lib/timingPresentation";
 import "./FindTime.css";
 import TimingLibrary from "./TimingLibrary";
-import TimingSources from "./TimingSources";
-import Home from "./Home";
+import { Calendar, Home, Launch, Rail, Settings } from "./secondaryViews";
+import { readArrival } from "@/lib/waveVisit";
+import { useVisitDraft } from "@/hooks/useWaveVisit";
 import CompassHome from "./CompassHome";
+import SpotlightTour, { useDayTour } from "@/components/SpotlightTour";
+import { CompassMark } from "@/components/CompassMark";
 import { addDaysLocal } from "@/lib/dates";
 import { invalidateWindows } from "@/lib/invalidateWindows";
-import Calendar, { type CalendarOpening } from "./Calendar";
+import type { CalendarOpening } from "./Calendar";
 import { useTidesNow } from "@/hooks/useTides";
 import { SessionTimer } from "@/components/SessionTimer";
 import { asksForNowOverview } from "@/lib/timingDestination";
 import { useTheme } from "@/contexts/theme-context";
-import Rail from "@/components/Rail";
 import { WorkPage, QuickCapture, type WorkTab } from "./Workspace";
-import Launch from "./Launch";
-import Settings from "./Settings";
 import MomentAdvisor from "@/components/MomentAdvisor";
 import ElectionReportView from "@/components/ElectionReportView";
 import { routeToAsk } from "../../../api-server/src/lib/askRouting";
 import FeedbackDoor from "@/components/FeedbackDoor";
 import { Guide } from "@/components/Guide";
+import AccountMenu from "@/components/AccountMenu";
 import type { AskElectionContext } from "@/App";
 
 type Query = {
@@ -171,8 +172,10 @@ export default function FindTime({
     tasks: "tasks", habits: "habits", stars: "overview", bearings: "bearings",
   };
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const [text, setText] = useState("");
-  const [calendarScope, setCalendarScope] = useState<string | null>(null);
+  const [restored] = useState(() => readArrival(testerId)?.resume?.drafts.search);
+  const [text, setText] = useState(restored?.text ?? "");
+  const [calendarScope, setCalendarScope] = useState<string | null>(restored?.calendarScope ?? null);
+  useVisitDraft("search", text || calendarScope ? { text, calendarScope } : undefined);
   function searchCalendarDay(date: string) {
     setChosen(null);
     setExported(false);
@@ -189,6 +192,30 @@ export default function FindTime({
     ReturnType<typeof interpretTimingRequest>["draft"] | null
   >(null);
   const hasDraft = draft !== null;
+  // The account, text size and available width can all change how many
+  // lines the header takes. Keep Today's shortcuts immediately below it.
+  const mast = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const header = mast.current;
+    const shell = header?.parentElement;
+    if (!header || !shell) return;
+    const measure = () => shell.style.setProperty("--cd-top", header.offsetHeight + "px");
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
+  function openToday() {
+    setCalendarScope(null);
+    setChosen(null);
+    setError("");
+    setDraft(null);
+    setResponse(null);
+    setDestination("search");
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }
+  const { tourArmed, dismissTour } = useDayTour(testerId, destination === "search" && !hasDraft);
   // A VISIT IS A FACT WORTH KEEPING. The old shell logged "view" on every
   // navigation; this one logged only searches, so after 2026-09-30 nothing
   // could say whether the owner opened the app at all, which is the measure
@@ -713,23 +740,23 @@ export default function FindTime({
       </article>
     );
   }
+  const requestStatus = (
+    <>
+      {busy && <p role="status">Checking times…</p>}
+      {error && <p id="timing-request-error" className="timing-error" role="alert">{error}</p>}
+    </>
+  );
   return (
     <div className="timing-shell">
-      <header className="timing-header">
+      {tourArmed && <SpotlightTour testerId={testerId} onDone={dismissTour} />}
+      <header className="timing-header" ref={mast}>
         {/* The panel opens on the left, so its switch sits on the left too. */}
         <div className="timing-header-start">
         <Action
           className="timing-brand"
-          onClick={() => {
-            setChosen(null);
-            setError("");
-            setCalendarScope(null);
-            setDraft(null);
-            setResponse(null);
-            setDestination("search");
-          }}
+          onClick={openToday}
         >
-          Compass
+          <CompassMark size={28} /> Compass
         </Action>
           <Action
             className="timing-rail-toggle"
@@ -749,17 +776,9 @@ export default function FindTime({
                 ? "page"
                 : undefined
             }
-            onClick={() => {
-              setCalendarScope(null);
-              setChosen(null);
-              setError("");
-              setCalendarScope(null);
-              setDraft(null);
-              setResponse(null);
-              setDestination("search");
-            }}
+            onClick={openToday}
           >
-            Home
+            Today
           </Action>
           <Action
             aria-current={
@@ -786,14 +805,7 @@ export default function FindTime({
             Workspace
           </Action>
         </nav>
-        <details className="timing-account" onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.preventDefault();
-            e.stopPropagation();
-            e.currentTarget.open = false;
-            e.currentTarget.querySelector("summary")?.focus();
-          }
-        }}>
+        <AccountMenu className="timing-account">
           <summary aria-label={profile?.displayName || "Account"}>
             <span className="timing-account-initial" aria-hidden="true">{(profile?.displayName || "A").slice(0, 1).toUpperCase()}</span>
             <span className="timing-account-name">{profile?.displayName || "Account"}</span>
@@ -813,7 +825,7 @@ export default function FindTime({
               Account and settings
             </Action>
           </div>
-        </details>
+        </AccountMenu>
       </header>
       {capture && (
         <QuickCapture testerId={testerId} onClose={() => setCapture(false)}
@@ -883,14 +895,14 @@ export default function FindTime({
               )}
             </div>
           )}
-          {busy && <p role="status">Working on your request…</p>}
-          {error && (
-            <p id="timing-request-error" className="timing-error" role="alert">
-              {error}
-            </p>
-          )}
+          {draft && requestStatus}
           {!draft && (
             <CompassHome
+              key={testerId}
+              testerId={testerId}
+              onCapture={() => setCapture(true)}
+              onWork={openWorkspace}
+              searchOpen={!!calendarScope || !!text.trim() || !!error}
               onSpread={() => { setSpreadOnOpen(true); setWorkSection("plan"); setDestination("workspace"); }}
               onCalendar={() => setDestination("calendar")}
               onNow={() => setDestination("now")}
@@ -949,6 +961,7 @@ export default function FindTime({
                   Find a time
                 </Action>
               </form>
+              {requestStatus}
             </CompassHome>
           )}
           {draft && (

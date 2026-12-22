@@ -1,4 +1,6 @@
 import Action from "@/components/Action";
+import { calendarGoogleDays, eventGridMinutes } from "@/lib/compassDay";
+import { useCalendarConnection } from "@/hooks/useCalendarConnection";
 import { previewHours } from "@/lib/calendarPreview";
 export type CalendarOpening = { id: string; start: string; end: string; label: string };
 import React, { useState, useMemo, useEffect, useRef } from "react";
@@ -377,100 +379,23 @@ function GCalBlock({ ev, topPct, heightPct }: { ev: GCalEvent; topPct: number; h
 
 // ── Google Calendar connect button / status ───────────────────────────────────
 
-function GCalButton({ testerId, qc }: { testerId: string | null; qc: ReturnType<typeof useQueryClient> }) {
-  const { data: status, isLoading: statusLoading, isError: statusError, refetch: retryStatus } = useGCalStatus(testerId);
-  const popupRef = useRef<Window | null>(null);
+function GCalButton({ testerId }: { testerId: string | null }) {
+  const { data: status, isLoading, isError, refetch } = useGCalStatus(testerId);
+  const { connect, disconnect, pending, message } = useCalendarConnection(testerId);
 
-  useEffect(() => {
-    function onMsg(e: MessageEvent) {
-      // Both ends now check: the popup targets our origin, and we ignore
-      // anything that didn't come from it.
-      if (e.origin !== window.location.origin) return;
-      if (e.data?.type === "google-cal-connected") {
-        qc.invalidateQueries({ queryKey: ["gcal-status"] });
-        qc.invalidateQueries({ queryKey: ["gcal-events"] });
-      }
-    }
-    window.addEventListener("message", onMsg);
-    return () => window.removeEventListener("message", onMsg);
-  }, [qc]);
-
-  const disconnect = useMutation({
-    mutationFn: async () => {
-      const r = await fetch("/api/integrations/google-cal/disconnect", {
-        method: "DELETE",
-        headers: testerId ? { "x-tester-id": testerId } : {},
-      });
-      if (!r.ok) throw new Error("Couldn't disconnect — try again.");
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["gcal-status"] });
-      qc.invalidateQueries({ queryKey: ["gcal-events"] });
-    },
-  });
-
-  function connect() {
-    if (!testerId) return;
-    const url = `/api/integrations/google-cal/auth?testerId=${encodeURIComponent(testerId)}`;
-    popupRef.current = window.open(url, "gcal-connect", "width=500,height=600,left=200,top=100");
-  }
-
-  if (statusLoading) return <span role="status" style={{fontSize:13,color:"var(--text-2)"}}>Checking calendar connection…</span>;
-  if (statusError) return <Action size="compact" onClick={() => retryStatus()}>Retry calendar connection check</Action>;
-
-  if (status?.configured === false) {
-    // Unconfigured = the Google OAuth credentials aren't set on the server
-    // (owner Railway task per GCAL-SETUP.md). Say so plainly so it doesn't
-    // read as a broken button — but don't leave it a dead end: the webcal
-    // feed solves the same user problem in the other direction (Compass's
-    // blocks OUT to any calendar, rather than their events IN), and this is
-    // exactly the moment someone wants it.
-    // (The "send mine to my calendar" feed button that briefly lived here was
-    // withdrawn 2026-07-30 — the feed URL carried the account credential. It
-    // returns once the feed has its own revocable token. See BACKLOG §2.)
-    return (
-      <div title="Google Calendar sync isn't set up on the server yet — coming soon." style={{
-        fontSize: 13, padding:"6px 0", borderRadius:6, border:"1px dashed var(--color-border)",
-        background:"var(--color-card-2)", color:"var(--color-muted)", cursor:"default",
-        display:"flex", alignItems:"center", gap:4,
-      }}>
-        <span style={{ fontSize:10 }}>📅</span> Google Cal · coming soon
-      </div>
-    );
-  }
-
-  if (status?.connected && status?.needsReconnect) {
-    // The state a tester actually hits: Google drops the grant (every 7 days
-    // while the OAuth app is in Testing mode), the row survives, and the
-    // calendar quietly shows nothing. This is the chip that turns a mystery
-    // into one tap — it sits where the empty calendar is, not in Settings.
-    return (
-      <Action size="compact" onClick={connect} title="Google signed us out — click to reconnect">
-        <span aria-hidden="true" style={{ fontSize:10 }}>⚠</span> Google signed us out · Reconnect
-      </Action>
-    );
-  }
-
-  if (status?.connected) {
-    return (
-      <div style={{ display:"flex", alignItems:"center", gap:4 }}>
-        <div style={{
-          fontSize: 13, padding:"6px 0", borderRadius:6, border:"1px solid #b0d0b0",
-          background:"#3a602018", color:"#408040",
-          display:"flex", alignItems:"center", gap:4,
-        }}>
-          <span style={{ fontSize:10 }}>📅</span>
-          <span>{status.email ?? "Google Cal"}</span>
-        </div>
-        <Action size="compact" onClick={() => disconnect.mutate()} title="Disconnect Google Calendar" aria-label="Disconnect Google Calendar">✕</Action>
-      </div>
-    );
-  }
-
+  if (isLoading) return <span role="status">Checking calendar connection…</span>;
+  if (isError) return <Action size="compact" onClick={() => refetch()}>Retry calendar connection check</Action>;
+  if (status?.configured === false) return <span>Google Calendar is unavailable.</span>;
   return (
-    <Action size="compact" onClick={connect}>
-      <span style={{ fontSize:10 }}>📅</span> Connect Google Cal
-    </Action>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 13 }}>
+      {status?.connected && !status.needsReconnect ? <>
+        <span>{status.email || "Google Calendar"}</span>
+        <Action size="compact" onClick={disconnect} disabled={pending} aria-label="Disconnect Google Calendar">Disconnect</Action>
+      </> : <Action size="compact" disabled={!testerId || pending} onClick={connect}>
+        {status?.needsReconnect ? "Reconnect Google Calendar" : "Connect Google Calendar"}
+      </Action>}
+      {message && <span role="alert">{message}</span>}
+    </div>
   );
 }
 
@@ -606,7 +531,13 @@ function TimeGrid({ dates, dataMap, windowsMap, eventsMap, vocSpans, gcalMap, ca
   // scrolled on its own and the labels sat still — the confusing part).
   // The astro strip's 32px leaves the header with the strip, or the gutter
   // corner floats above misaligned rows.
-  const HDR_H = (isDay ? 48 : 44) + (skyQuiet ? 0 : 32); // day/date block + astro strip — matches each column header
+  const extraRows = (date: string) => (gcalMap.get(date) ?? []).filter(ev => {
+    if (ev.allDay) return true;
+    const minutes = eventGridMinutes(ev, date);
+    return minutes.end <= HOUR_START * 60 || minutes.start >= HOUR_END * 60;
+  });
+  const extraHeight = Math.min(3, Math.max(0, ...dates.map(d => extraRows(d).length))) * 24;
+  const HDR_H = (isDay ? 48 : 44) + (skyQuiet ? 0 : 32) + extraHeight; // day/date block + astro strip — matches each column header
 
   return (
     <div style={{ flex:1, overflowY:"auto", overflowX: isDay ? "hidden" : "auto", position:"relative" }}>
@@ -727,6 +658,14 @@ function TimeGrid({ dates, dataMap, windowsMap, eventsMap, vocSpans, gcalMap, ca
                       );
                     })()}
                   </div>
+                </div>}
+                {extraHeight > 0 && <div style={{ height: extraHeight, overflowY: "auto", paddingInline: 4 }}>
+                  {extraRows(dateStr).map(ev => (
+                    <div key={ev.id} title={ev.title + " · " + (ev.calendarName || "Google Calendar")}
+                      style={{ height: 24, lineHeight: "24px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>
+                      {ev.allDay ? "All day" : fmtTime(new Date(ev.start))} · {ev.title}
+                    </div>
+                  ))}
                 </div>}
               </div>
 
@@ -916,11 +855,12 @@ function TimeGrid({ dates, dataMap, windowsMap, eventsMap, vocSpans, gcalMap, ca
 
                   {/* GCal events */}
                   {(gcalMap.get(dateStr) ?? []).filter(ev => !ev.allDay).map(ev => {
-                    const s = new Date(ev.start), e = new Date(ev.end);
-                    const sMin = s.getHours()*60+s.getMinutes();
-                    const eMin = e.getHours()*60+e.getMinutes();
-                    const topPct = Math.max(0,(sMin/60-HOUR_START)/HOURS);
-                    const hPct   = Math.max(0,(eMin-sMin)/60/HOURS);
+                    const minutes = eventGridMinutes(ev, dateStr);
+                    const start = Math.max(HOUR_START * 60, minutes.start);
+                    const end = Math.min(HOUR_END * 60, minutes.end);
+                    if (end <= start) return null;
+                    const topPct = (start / 60 - HOUR_START) / HOURS;
+                    const hPct = (end - start) / 60 / HOURS;
                     return <GCalBlock key={ev.id} ev={ev} topPct={topPct} heightPct={hPct}/>;
                   })}
 
@@ -1494,9 +1434,9 @@ function AgendaView({ dateStr, today, dayData, nowIllumination, events, vocRange
     moments.push({ min: minOf(s), time: fmtTime(s), glyph: "▦", label: w.title, sub: "your block", color: ELEMENT_COLORS.water, onDelete: () => onDeleteWindow(w.id) });
   }
   for (const ev of gcalEvents) {
-    if (ev.allDay) { moments.push({ min: -1, time: "all day", glyph: "◷", label: ev.title, sub: "Google Calendar", color: "#4a7a4a" }); continue; }
-    const s = new Date(ev.start);
-    moments.push({ min: minOf(s), time: fmtTime(s), glyph: "◷", label: ev.title, sub: "Google Calendar", color: "#4a7a4a" });
+    if (ev.allDay) { moments.push({ min: -1, time: "all day", glyph: "◷", label: ev.title, sub: (ev.calendarName || "Google Calendar") + (ev.reference ? " · For reference" : ""), color: "#4a7a4a" }); continue; }
+    const s = new Date(Math.max(Date.parse(ev.start), Date.parse(localDayRange(dateStr).from)));
+    moments.push({ min: minOf(s), time: fmtTime(s), glyph: "◷", label: ev.title, sub: (ev.calendarName || "Google Calendar") + (ev.reference ? " · For reference" : ""), color: "#4a7a4a" });
   }
 
   moments.sort((a, b) => a.min - b.min);
@@ -1764,10 +1704,17 @@ export default function Calendar({ testerId, now, lat, lon, locationKnown = true
     return m;
   }, [cautionData]);
 
-  const { data: gcalStatus } = useGCalStatus(testerId);
-  const gcalStart = useMemo(() => new Date(today).toISOString(), [today]);
-  const gcalEnd   = useMemo(() => new Date(Date.now() + 90*86400000).toISOString(), []);
-  const { data: gcalData, isError: gcalFailed, refetch: retryGcal } = useGCalEvents(testerId, gcalStart, gcalEnd, !!gcalStatus?.connected);
+  const grid = useMemo(() => buildMonthGrid(year, month), [year, month]);
+  const gcalDates = useMemo(() => calView === "month" ? grid.filter((d): d is string => !!d)
+    : getWeekDates(selectedDate), [calView, grid, selectedDate]);
+  const { data: gcalStatus, isError: connectionFailed } = useGCalStatus(testerId);
+  const gcalConnected = !!gcalStatus?.connected && !gcalStatus.needsReconnect && calView !== "almanac";
+  const gcal = useGCalEvents(testerId, localDayRange(gcalDates[0]).from,
+    localDayRange(gcalDates[gcalDates.length - 1]).to, gcalConnected, gcalStatus?.mode);
+  const gcalData = gcalConnected ? gcal.data : undefined;
+  const gcalFailed = gcalConnected && gcal.isError;
+  const retryGcal = gcal.refetch;
+  const auditEvents = (gcalData?.events ?? []).filter(event => !event.reference);
 
   // THE DAY'S OWN LIST. Agenda had every sky moment and every block, and not
   // one thing the person had written down — so it answered "what is the sky
@@ -1860,16 +1807,7 @@ export default function Calendar({ testerId, now, lat, lon, locationKnown = true
   // that starts on Tuesday is Wednesday's business too.
   const vocSpans = useMemo(() => vocSpansOf(eventsData?.events ?? []), [eventsData]);
 
-  const gcalMap = useMemo(() => {
-    const m = new Map<string, GCalEvent[]>();
-    for (const ev of gcalData?.events ?? []) {
-      const d = localDateStr(new Date(ev.start));
-      const arr = m.get(d) ?? [];
-      arr.push(ev);
-      m.set(d, arr);
-    }
-    return m;
-  }, [gcalData]);
+  const gcalMap = useMemo(() => calendarGoogleDays(gcalDates, gcalData?.events ?? []), [gcalDates, gcalData]);
 
   const windowsMap = useMemo(()=>{
     const m = new Map<string,PlanningWindow[]>();
@@ -1882,7 +1820,6 @@ export default function Calendar({ testerId, now, lat, lon, locationKnown = true
     return m;
   },[allWindows]);
 
-  const grid = useMemo(()=>buildMonthGrid(year,month),[year,month]);
 
   function prevPeriod() {
     if (calView==="month") { if(month===0){setYear(y=>y-1);setMonth(11);}else setMonth(m=>m-1); }
@@ -2006,19 +1943,27 @@ export default function Calendar({ testerId, now, lat, lon, locationKnown = true
                 {!pageQuiet && <Chip on={showSignNames} onClick={()=>setShowSignNames(v=>!v)} color="#b07020">Sign names</Chip>}
                 <Chip on={showDetail} onClick={()=>setShowDetail(v=>!v)}>Day detail</Chip>
               </>)}
-              {!pageQuiet && (gcalData?.events?.length ?? 0) > 0 && (
+              {!pageQuiet && auditEvents.length > 0 && (
                 <Action data-closes variant="text" onClick={()=>setShowAudit(true)}>◷ Read the week</Action>
               )}
               {!pageQuiet && now && (
                 <Action data-closes variant="text" onClick={()=>setShowStudio(true)}><span aria-hidden="true">↗</span> Share</Action>
               )}
               {onSavedChoices && <Action data-closes variant="text" onClick={onSavedChoices}>Saved choices</Action>}
-              <GCalButton testerId={testerId} qc={qc}/>
+              <GCalButton testerId={testerId}/>
             </div>
           </details>
         )}
       </div>}
 
+
+      {calView !== "almanac" && (
+        connectionFailed || gcalStatus?.needsReconnect ? <div style={{ padding: "6px 14px" }}><GCalButton testerId={testerId} /></div>
+        : gcalData?.otherCalendarsUnavailable ? <div role="alert" style={{ padding: "6px 14px" }}>Only your primary Google calendar loaded. <Action size="compact" onClick={() => retryGcal()}>Try again</Action></div>
+        : calView === "agenda" ? null
+        : gcalFailed ? <div role="alert" style={{ padding: "6px 14px" }}>Couldn’t refresh Google Calendar. <Action size="compact" onClick={() => retryGcal()}>Try again</Action></div>
+        : gcalConnected && gcal.isPending ? <div role="status" style={{ padding: "6px 14px" }}>Checking Google Calendar…</div> : null
+      )}
 
       {/* THE DAY CHART AND THE CYCLE BAR LEFT (owner, 2026-08-20). Two
           reasons, and the second is the one that mattered: he wants the tide
@@ -2173,8 +2118,8 @@ export default function Calendar({ testerId, now, lat, lon, locationKnown = true
       )}
 
       {showStudio && now && <Studio now={now} lat={lat} lon={lon} onClose={() => setShowStudio(false)} />}
-      {showAudit && (
-        <CalendarAudit testerId={testerId} events={gcalData?.events ?? []} onClose={() => setShowAudit(false)} />
+      {showAudit && gcalConnected && (
+        <CalendarAudit testerId={testerId} events={auditEvents} onClose={() => setShowAudit(false)} />
       )}
     </div>
   );

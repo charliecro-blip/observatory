@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 
-// The route needs a live database, so this pins the guard's shape. The
+// See compass-day.integration.test.ts for simultaneous requests to the route. The
 // behaviour itself was verified against the running server on 2026-08-31:
 // three POSTs for one task returned 201, 200, 200 and left a single window,
 // and a fourth with a new time moved that same window's id rather than adding
@@ -22,15 +22,22 @@ describe("scheduling a task twice moves it, it does not clone it", () => {
   });
 
   it("checks for an existing window before inserting", () => {
-    const guard = HANDLER.indexOf("owned?.planningWindowId");
-    const insert = HANDLER.indexOf("db.insert(planningWindows)");
+    const guard = HANDLER.indexOf("owned.planningWindowId");
+    const insert = HANDLER.indexOf("tx.insert(planningWindows)");
     expect(guard).toBeGreaterThan(-1);
     expect(insert).toBeGreaterThan(-1);
     expect(guard, "the guard has to run BEFORE the insert").toBeLessThan(insert);
   });
 
+  it("locks the task before writing either side of the link", () => {
+    expect(HANDLER).toContain("db.transaction(");
+    expect(HANDLER).toContain('.for("update")');
+    expect(HANDLER.indexOf('.for("update")')).toBeLessThan(HANDLER.indexOf("tx.insert(planningWindows)"));
+    expect(HANDLER).toContain("tx.update(tasks)");
+  });
+
   it("updates that window rather than making another", () => {
-    expect(HANDLER).toContain("db.update(planningWindows)");
+    expect(HANDLER).toContain("tx.update(planningWindows)");
     expect(HANDLER).toMatch(/eq\(planningWindows\.id, owned\.planningWindowId\)/);
   });
 
@@ -47,7 +54,7 @@ describe("scheduling a task twice moves it, it does not clone it", () => {
   });
 
   it("leaves ad-hoc sessions alone — they are logged, not scheduled", () => {
-    const guard = HANDLER.slice(HANDLER.indexOf("A TASK HAS ONE TIME"), HANDLER.indexOf("db.insert(planningWindows)"));
+    const guard = HANDLER.slice(HANDLER.indexOf("A TASK HAS ONE TIME"), HANDLER.indexOf("tx.insert(planningWindows)"));
     expect(guard).toContain("!adHoc");
   });
 });

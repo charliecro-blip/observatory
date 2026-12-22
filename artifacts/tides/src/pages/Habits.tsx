@@ -194,7 +194,7 @@ export default function Habits({ testerId, now, lat = 40.7, lon = -74.0, onNavig
       qc.invalidateQueries({ queryKey: ["north-stars"] });
     },
   });
-  const [suggestFor, setSuggestFor] = useState<{ title: string; goalId?: number; projectId?: number } | null>(null);
+  const [suggestFor, setSuggestFor] = useState<{ habitId: number; title: string; goalId?: number; projectId?: number } | null>(null);
 
   const { data: goalsList = [] } = useQuery<GoalLite[]>({
     queryKey: ["planning-goals-active", testerId],
@@ -246,10 +246,11 @@ export default function Habits({ testerId, now, lat = 40.7, lon = -74.0, onNavig
         }),
       });
       if (!r.ok) throw new Error(`create habit failed (${r.status})`);
+      return await r.json() as Habit;
     },
-    onSuccess: () => {
+    onSuccess: created => {
       qc.invalidateQueries({queryKey:["habits"]}); setShowAdd(false);
-      setSuggestFor({ title: form.name.trim(), goalId: newGoalId || undefined, projectId: newProjectId || undefined });
+      setSuggestFor({ habitId: created.id, title: created.name, goalId: newGoalId || undefined, projectId: newProjectId || undefined });
       setForm({name:"",emoji:"",favoredElements:[],favoredPhases:[],favoredPlanets:[],bestWindowType:"",minimumViable:"",cadence:"daily",targetPerWeek:3,targetPerDay:2,solarAnchors:[],chore:false});
       setNewGoalIds([]); setNewProjectId("");
       // Saved for real — the draft has nothing left to protect.
@@ -866,7 +867,7 @@ export default function Habits({ testerId, now, lat = 40.7, lon = -74.0, onNavig
                 {/* Schedule this habit — habits want recurring good-time blocks;
                     this finds the next one. Owner: 'habits need help figuring
                     out when to schedule.' */}
-                {editingId === h.id && <button onClick={()=>setSuggestFor({ title: h.name, goalId: h.goalId })} title="Find a good time for this habit"
+                {editingId === h.id && <button onClick={()=>setSuggestFor({ habitId: h.id, title: h.name, goalId: h.goalId })} title="Find a good time for this habit"
                   style={{fontSize: 10.5,padding:"2px 7px",borderRadius:5,border:"1px solid #c8b06a55",background:"#c8b06a12",color:"#8a6a20",fontWeight:600,cursor:"pointer",flexShrink:0}}>◷ schedule</button>}
                 <button onClick={()=>startEditing(h)} aria-label={`Edit ${h.name}`} title="Edit — including how often"
                   style={{fontSize:10,color: editingId===h.id ? "var(--color-brass)" : "var(--text-3)",background:"none",border:"none",cursor:"pointer",padding:"0 4px",fontWeight:editingId===h.id?600:400}}>Edit</button>
@@ -920,7 +921,7 @@ export default function Habits({ testerId, now, lat = 40.7, lon = -74.0, onNavig
       {suggestFor && (
         <ScheduleSuggest
           title={suggestFor.title} testerId={testerId} lat={lat} lon={lon}
-          goalId={suggestFor.goalId} projectId={suggestFor.projectId} kind="habit"
+          habitId={suggestFor.habitId} goalId={suggestFor.goalId} projectId={suggestFor.projectId} kind="habit"
           onClose={() => setSuggestFor(null)}
         />
       )}

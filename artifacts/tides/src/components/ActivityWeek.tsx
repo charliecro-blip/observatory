@@ -36,6 +36,9 @@ import React, { useState, useRef, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { layoutLanes, spanLabel, durationLabel } from "@/lib/activityWeek";
 import { usePreferences } from "@/contexts/preferences-context";
+import { HELP_TIMING_OPTIONS } from "@/lib/preferences";
+import { fetchJson } from "@/lib/fetchJson";
+import { addDaysLocal, localToday } from "@/lib/dates";
 import { invalidateWindows } from "@/lib/invalidateWindows";
 
 interface Win {
@@ -172,9 +175,9 @@ export default function ActivityWeek({ testerId, lat, lon, locationKnown = true 
   // global, tester-independent cache entry, which was correct while the list
   // was purely the built-in fifty and became wrong the moment it could also
   // carry a tester's own custom activities.
-  const { data: acts } = useQuery<{ activities: { key: string; label: string; custom?: boolean }[] }>({
+  const { data: acts, isError: listError, refetch: reloadList } = useQuery<{ activities: { key: string; label: string; custom?: boolean }[] }>({
     queryKey: ["election-activities", testerId],
-    queryFn: async () => (await fetch("/api/elections/activities", { headers: testerId ? { "x-tester-id": testerId } : {} })).json(),
+    queryFn: () => fetchJson("/api/elections/activities", { headers: testerId ? { "x-tester-id": testerId } : {} }),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -212,20 +215,25 @@ export default function ActivityWeek({ testerId, lat, lon, locationKnown = true 
     },
   });
 
-  const { data, isPending } = useQuery<{ windows: Win[]; personalized?: boolean; chartAvailable?: boolean; withheld?: { hourOnly: number } }>({
+  const today = localToday();
+  const { data, isPending, isError, refetch } = useQuery<{
+    activity: { label: string }; windows: Win[]; personalized?: boolean;
+    chartAvailable?: boolean; withheld?: { hourOnly: number };
+  }>({
     // Everything the answer depends on is in the key. The zone and the
     // location flag ride in the URL, and a key that omits them serves a
     // Chicago answer to a traveller — a lesson this repo has already paid for.
-    queryKey: ["activity-week", activity, testerId, lat.toFixed(2), lon.toFixed(2), tz, zone, locationKnown],
-    queryFn: async () => (await fetch(
+    queryKey: ["activity-week", activity, testerId, lat.toFixed(2), lon.toFixed(2), tz, zone, locationKnown, today],
+    queryFn: () => fetchJson(
       `/api/elections/times?activity=${encodeURIComponent(activity)}&span=week&lat=${lat}&lon=${lon}&tz=${tz}&timeZone=${encodeURIComponent(zone)}&locationKnown=${locationKnown}`,
       { headers: testerId ? { "x-tester-id": testerId } : {} },
-    )).json(),
+    ),
     enabled: !!activity,
   });
 
   const all = acts?.activities ?? [];
-  const label = all.find(a => a.key === activity)?.label ?? activity;
+  const label = all.find(a => a.key === activity)?.label ?? data?.activity?.label ??
+    HELP_TIMING_OPTIONS.find(a => a.key === activity)?.label ?? "";
   // What this person said they wanted help timing, when they said anything.
   // An empty list means never asked or nothing chosen, and the curated
   // default stands — it is never filled in on their behalf.
@@ -242,7 +250,7 @@ export default function ActivityWeek({ testerId, lat, lon, locationKnown = true 
   // than missing from a list.
   const days: { key: string; dow: string; date: string; wins: Win[] }[] = [];
   for (let i = 0; i < 7; i++) {
-    const d = new Date(Date.now() + i * 86400000);
+    const d = new Date(addDaysLocal(today, i) + "T12:00:00");
     const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
     const dow = d.toLocaleDateString("en-US", { weekday: "short" });
     days.push({ key: date, dow, date, wins: (data?.windows ?? []).filter(w => w.date === date) });
@@ -311,7 +319,10 @@ export default function ActivityWeek({ testerId, lat, lon, locationKnown = true 
 
       {isPending && <div style={{ fontSize: 11.5, color: "var(--text-3)" }}>Reading the week…</div>}
 
-      {!isPending && (
+      {listError && <p role="alert">Couldn’t load the activities. <Action size="compact" onClick={() => reloadList()}>Try again</Action></p>}
+      {isError && <p role="alert">Couldn’t load this week’s times. <Action size="compact" onClick={() => refetch()}>Try again</Action></p>}
+
+      {!isPending && !isError && (
         <>
           {/* The track runs 5 AM to 11 PM. The engine does not elect windows
               in the small hours for anything in the featured set, and giving
@@ -425,7 +436,7 @@ export default function ActivityWeek({ testerId, lat, lon, locationKnown = true 
                 {scheduled ? (
                   <span style={{ fontSize: 11, color: "#3f7a4a", fontWeight: 600 }}>Scheduled ✓</span>
                 ) : (
-                  <Action size="compact" variant="primary" onClick={() => schedule.mutate()} disabled={!testerId || schedule.isPending}>{schedule.isPending ? "Scheduling…" : "Schedule this →"}</Action>
+                  <Action size="compact" variant="primary" onClick={() => schedule.mutate()} disabled={!testerId || !label || schedule.isPending}>{schedule.isPending ? "Scheduling…" : "Schedule this →"}</Action>
                 )}
                 <Action size="compact" onClick={() => { setSelected(null); setScheduled(false); }}>close</Action>
               </div>

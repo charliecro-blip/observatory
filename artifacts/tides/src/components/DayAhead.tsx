@@ -57,7 +57,9 @@ export default function DayAhead({ testerId, lat, lon, onNavigate }: {
       // 404/409 mean "not connected" — a true empty, not a failure.
       if (r.status === 404 || r.status === 409) return { connected: false, events: [] };
       if (!r.ok) throw new Error(`calendar unreachable (${r.status})`);
-      return r.json();
+      const calendar = await r.json();
+      if (calendar.error || !Array.isArray(calendar.events)) throw new Error("Calendar unavailable");
+      return calendar;
     },
     enabled: !!testerId,
     staleTime: 1000 * 60 * 5,

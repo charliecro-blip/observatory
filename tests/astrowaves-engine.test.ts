@@ -230,6 +230,44 @@ describe("Charlie's notes, 2026-12-08", () => {
 });
 
 describe("Find a time", () => {
+  it("checks the full activity before bed and preserves two hours of wind-down for exercise", () => {
+    const tz = "America/Chicago";
+    const query = (hour: number, want: string) => P.findTime({
+      now: local(tz, 8, 6), tz, lat: 30.27, lon: -97.74, wake: 7, sleep: 23, minutes: 45, want,
+      from: local(tz, 8, hour), to: local(tz, 9, 0),
+    });
+    expect(query(22.5, "write")).toMatchObject({ picks: [], note: "asleep" });
+    expect(query(20.75, "move")).toMatchObject({ picks: [], note: "asleep" });
+    const edge = query(20.25, "move");
+    expect(edge.picks.map((p: { end: Date }) => +p.end)).toEqual([+local(tz, 8, 21)]);
+  });
+
+  it("uses civil day boundaries for a week containing either clock change", () => {
+    const tz = "America/Chicago";
+    for (const [date, length, nextMorning] of [
+      ["2026-03-08", 23, "2026-03-09T12:00:00.000Z"],
+      ["2026-11-01", 25, "2026-11-02T13:00:00.000Z"],
+    ] as const) {
+      const sameDay = new Date(date + "T12:00:00Z");
+      const midnight = Sky.localAt(sameDay, tz, 0);
+      const tomorrow = Sky.localAt(sameDay, tz, 24);
+      expect(+tomorrow - +midnight).toBe(length * 3_600_000);
+      expect(hourIn(midnight, tz)).toBe(0);
+      expect(hourIn(tomorrow, tz)).toBe(0);
+      expect(Sky.localAt(sameDay, tz, 31).toISOString()).toBe(nextMorning);
+      const events = P.findTime({ tz, lat: 30.27, lon: -97.74, wake: 7, sleep: 23, minutes: 35, want: "write",
+        now: midnight, from: Sky.localAt(sameDay, tz, 22.75), to: Sky.localAt(sameDay, tz, 31 + 35 / 60) });
+      expect(events.picks.map((e: { start: Date }) => e.start.toISOString())).toEqual([nextMorning]);
+    }
+  });
+
+  it("respects a later bedtime and notices a crossed rest period between two waking endpoints", () => {
+    const fits = (start: number, end: number) => P.fitsSession("write", start, end, "UTC", 8, 25.5);
+    const hour = 3_600_000;
+    expect(fits(23 * hour, 25.5 * hour)).toBe(true);
+    expect(fits(24 * hour, 25.5 * hour + 60_000)).toBe(false);
+    expect(fits(23 * hour, 33 * hour)).toBe(false);
+  });
   it("never offers a time inside the calendar", () => {
     const p = PEOPLE.find((x) => x.id === "lena")!;
     const busy = p.busy(p.tz);

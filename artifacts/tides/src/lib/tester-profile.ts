@@ -4,6 +4,7 @@ const KEY_LOC = "obs_location";
 const KEY_CHRONOTYPE = "obs_chronotype";
 const KEY_CAUTION_PLANETS = "obs_caution_planets";
 const KEY_RECOVERY_CODE = "obs_recovery_code";
+export const PROFILE_KEYS = [KEY_ID, KEY_NAME, KEY_LOC, KEY_CHRONOTYPE, KEY_CAUTION_PLANETS, KEY_RECOVERY_CODE];
 
 /** The default profile for the original single-user data. */
 export const DEFAULT_TESTER_ID = "obs_default_charlie";
@@ -141,9 +142,15 @@ function backfillAssumedChronotype(): Chronotype | undefined {
   }
 }
 
+/** Read just the account id. Storage events also fire for unrelated
+ * settings, so this check must not parse or backfill the entire profile. */
+export function storedTesterId(): string | null {
+  try { return localStorage.getItem(KEY_ID); } catch { return null; }
+}
+
 /** Load the saved profile from localStorage, or null if none. */
 export function loadProfile(): TesterProfile | null {
-  const testerId = localStorage.getItem(KEY_ID);
+  const testerId = storedTesterId();
   const displayName = localStorage.getItem(KEY_NAME);
   if (testerId && displayName) {
     const locRaw = localStorage.getItem(KEY_LOC);
@@ -165,6 +172,10 @@ export function loadProfile(): TesterProfile | null {
 
 /** Persist a profile to localStorage. */
 export function saveProfile(profile: TesterProfile): void {
+  // An account restored without an optional field should never inherit
+  // the last person's location, preferences or recovery code.
+  const previous = storedTesterId();
+  if (previous && previous !== profile.testerId) clearProfile();
   localStorage.setItem(KEY_ID, profile.testerId);
   localStorage.setItem(KEY_NAME, profile.displayName);
   if (profile.lat != null && profile.lon != null) {
@@ -201,31 +212,15 @@ export function saveCautionPlanets(planets: CautionPlanet[]): void {
   localStorage.setItem(KEY_CAUTION_PLANETS, JSON.stringify(planets));
 }
 
-/**
- * Create a profile for a new user. Reuses a tester ID already stashed in
- * localStorage if present — the onboarding name step generates a temp ID and
- * saves it here so it can POST natal-chart data before the profile officially
- * exists. Generating a fresh ID here instead would orphan that birth data
- * under the old ID, and the app would re-prompt for birth info right after
- * onboarding completes (the "asks for my info twice" bug).
- */
-export function createProfile(displayName: string): TesterProfile {
-  const profile: TesterProfile = {
-    testerId: localStorage.getItem(KEY_ID) || generateTesterId(),
-    displayName: displayName.trim(),
-  };
-  saveProfile(profile);
-  return profile;
+/** A draft is never a signed-in account. Only publish it once the server
+ * has returned its first session and recovery key. */
+export function freshProfile(displayName: string): TesterProfile {
+  return { testerId: generateTesterId(), displayName: displayName.trim() || "Observer" };
 }
 
 /** Clear the current profile from localStorage (does not delete server data). */
 export function clearProfile(): void {
-  localStorage.removeItem(KEY_ID);
-  localStorage.removeItem(KEY_NAME);
-  localStorage.removeItem(KEY_LOC);
-  localStorage.removeItem(KEY_CHRONOTYPE);
-  localStorage.removeItem(KEY_CAUTION_PLANETS);
-  localStorage.removeItem(KEY_RECOVERY_CODE);
+  for (const key of PROFILE_KEYS) localStorage.removeItem(key);
 }
 
 /**

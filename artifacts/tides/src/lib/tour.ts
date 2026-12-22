@@ -12,7 +12,7 @@
 // ran at all (AUDIT-JOURNEY-2026-08-18, J1). Bumping the version deliberately
 // re-offers the tour to accounts that carry a v1 verdict: the walkthrough they
 // answered is not the one that exists now, and most of them never saw it.
-export const TOUR_VERSION = 3;
+export const TOUR_VERSION = 4;
 
 export interface TourStep {
   /** Matches a data-tour attribute somewhere in the live DOM. */
@@ -23,44 +23,29 @@ export interface TourStep {
   cta?: string;
 }
 
-// Four stops, one per job, ALL ANCHORED TO HOME OR THE NAV — the tour never
-// navigates away mid-flight (a route change under a spotlight is
-// disorienting; the last step's CTA is the one deliberate exit), so every
-// anchor has to exist on the surface the tour runs on. Stops that describe
-// another surface point at its nav tab instead.
-//
-// Every anchor here survives a COLD START, which is the state a first-run
-// account is actually in. That rules out the Guiding Stars card (renders
-// nothing until a star exists) — SpotlightTour advances past a missing anchor
-// silently, so an anchor that isn't there on day one is a stop nobody is ever
-// taught.
-//
-// This paragraph was already here on 2026-08-24 and was already false: the
-// "home-answer" target had been deleted in 825b08e and the step had been
-// skipping in silence ever since, teaching nobody, failing nothing. A comment
-// asserting an invariant is not the same as a check for it, which is why
-// tests/tour-anchors.test.ts now holds this list to its promise.
+// Both shells show these anchors even when the day is empty or offline.
+// Keep the tour on Today, and leave a previous skip or completion alone.
 export const TOUR_STEPS: TourStep[] = [
   {
-    anchor: "home-work",
-    title: "Start with what you're holding",
-    body: "Type a line and press Enter — that's the whole form. Say when, and the date is read from your words. Everything you're carrying lives in this one list, split by when it's due rather than by category.",
+    anchor: "day-calendar",
+    title: "Your calendar",
+    body: "Connect Google Calendar here to see your events, or use the plus sign to add a time to Compass.",
   },
   {
-    anchor: "home-answer",
-    title: "The answer to \"what now\"",
-    body: "Once you have things on the list, this is where Compass answers — one move, a few ways in, or what to protect, depending on how you asked to be met. Its reasons are deadlines, your calendar and, if you want it, the sky. When nothing stands out it says so rather than inventing work for you.",
+    anchor: "day-tasks",
+    title: "What’s due",
+    body: "Type a task and press Enter to make it due today, or include a date like Friday. The clock beside a task lets you put it on the calendar.",
   },
   {
-    anchor: "nav-plan",
-    title: "Put it in time",
-    body: "Hand Plan a list and it finds real windows in your week, working around your calendar and your waking hours. Nothing reaches your calendar until you keep it.",
+    anchor: "day-habits",
+    title: "What you repeat",
+    body: "If you’re aiming for several times a day, check off the habit each time to see your count.",
   },
   {
-    anchor: "nav-work",
-    title: "Give it a direction",
-    body: "Guiding Stars are the longer things you're steering toward. Tasks, habits and short sprints can all serve one, so an ordinary Tuesday stays connected to somewhere.",
-    cta: "Set my first Guiding Star",
+    anchor: "day-waves",
+    title: "Astrowaves",
+    body: "You can compare suggested times for activities you’ve saved in this browser and choose which ones to put on your calendar.",
+    cta: "Back to my day",
   },
 ];
 

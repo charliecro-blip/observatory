@@ -4,37 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Astrowaves privacy</title>
-<meta name="description" content="What Astrowaves keeps, where it keeps it, and the one thing it ever sends.">
+<meta name="description" content="How Astrowaves uses your device, your calendar and Compass.">
 <link rel="icon" href="icon.svg">
 <meta name="theme-color" content="#F3EEE4">
+<link rel="stylesheet" href="../fonts/astrowaves/faces.css">
 <style>
-/* System fonts only: this page loads nothing from anyone else. */
 :root { --bg: #F3EEE4; --surface: #FFFFFF; --ink: #10233A; --muted: #5B6B7C; --accent: #1E6E8C; color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root { --bg: #0E1B33; --surface: #16264A; --ink: #EFE9DC; --muted: #9AA7C0; --accent: #5FE0CC; color-scheme: dark; } }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 18px/1.55 Newsreader, Georgia, serif; }
 main { max-width: 640px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 64px max(18px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 16px; }
-h1, h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 600; margin: 0; text-wrap: balance; }
+h1, h2 { font-family: Gloock, Georgia, serif; font-weight: 400; margin: 0; text-wrap: balance; }
 h1 { font-size: 36px; line-height: 1.1; }
 h2 { font-size: 21px; margin-top: 12px; }
 p { margin: 0; }
 ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
 .card { background: var(--surface); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
 .muted { color: var(--muted); }
-a { color: var(--accent); }
+a { color: var(--accent); text-underline-offset: 3px; }
+.back { display: inline-flex; align-items: center; min-height: 44px; }
+p, li { text-wrap: pretty; }
 </style>
 </head>
 <body>
 <main>
+<a class="back" href="./index.html">← Astrowaves</a>
 <h1>Astrowaves privacy</h1>
-<p class="muted">Effective December 13, 2026. Astrowaves is made by Charlie Cross and operated by Cross Astrology LLC, a Texas limited liability company.</p>
+<p class="muted">Updated December 21, 2026. Astrowaves is made by Charlie Cross and operated by Cross Astrology LLC, a Texas limited liability company.</p>
 
 <div class="card">
-<p><strong>In short:</strong> what you tell Astrowaves stays on your phone or in your browser. There is no account, no advertising and no tracking across apps or websites. Only two things ever reach us, and only if you choose them: feedback you send, and anonymous usage counts if you turn them on.</p>
+<p>You can use Astrowaves without a Compass account. Your device works out the suggested times, and you choose whether to save an event in Compass, send feedback or share usage counts.</p>
 </div>
 
 <h2>What stays on your device</h2>
-<p>Everything you enter is saved in the app's own storage on your phone, or in your browser's storage if you use the web version at compass.day/waves:</p>
+<p>The iPhone app and the web version at compass.day/waves each keep their own copy of the information you save.</p>
 <ul>
 <li>the things you want to make room for, and the words you use for them</li>
 <li>your city, or your location rounded to about 100 meters if you tap "Use my location"</li>
@@ -42,24 +45,35 @@ a { color: var(--accent); }
 <li>your birth date, time and place, if you add them</li>
 <li>the waves you save and the record of what you did</li>
 </ul>
-<p>Astrowaves works out the sky on your device from these. None of it is sent to us or to anyone else.</p>
+<p>People who use the same browser profile can see the same Astrowaves activities and log. When you select a city for a single search from a Compass task, habit or event, the city lasts only for that visit.</p>
+
+<h2>Using Compass on the web</h2>
+<p>If you open Astrowaves from Compass Today, Compass can provide a week of busy times in the same tab. The calendar information includes start and end times and, for linked activities, the activity category. It leaves out event titles, guests and meeting locations. Astrowaves uses those busy times for up to ten minutes.</p>
+<p>Your tab can also hold unfinished Compass forms, the requested activity and a time you choose to review. The apps use these details to take you back to your work for up to two hours. A guest can carry a selected time through sign-in.</p>
+<p>Choosing “Review in Compass” opens a draft. When you save it, Compass stores the event name, date, time and any task or habit link in your account under the <a href="/privacy">Compass privacy policy</a>. You can separately choose to show suggestions on Today. The link between an event and an Astrowaves activity, and any entries you make in the Astrowaves log, stay in this browser.</p>
+
+<h2>Calendar files</h2>
+<p>A calendar file contains the activity name, time and notes about the suggestion. If you import it, your calendar provider handles that event under its own settings.</p>
 
 <h2>Calendar and reminders on iPhone</h2>
-<p>If you allow calendar access, the iPhone app reads your events on the phone to find when you're busy, so it can suggest times around them. It adds an event only when you ask it to. Reminders are notifications scheduled on the phone itself. Your calendar and your reminders never leave the device.</p>
+<p>If you give Astrowaves calendar access, your iPhone can return events from all your calendars for the dates being checked. Astrowaves filters those events on the phone and uses the calendars you select to suggest times. If you clear every box, the app stops asking for events. Astrowaves sends no calendar events to its servers.</p>
+<p>When you add an event, the account that owns the calendar may sync it to other devices. Your iPhone schedules reminders locally. Under You, you can turn off “Ask how it went” and keep the reminders you requested.</p>
 
 <h2>Feedback you send</h2>
-<p>When you use "Tell Charlie," the app sends what you wrote, the kind of note you picked, which screen you were on, your screen size, the app version, and the wave you were looking at, if there was one. If you type your name into the optional name box, that goes too, along with a random number made on your device so Charlie can tell which notes came from the same phone. It does not send your location, your birth details or anything else you have entered. Feedback is stored on our server so Charlie can read it, and you can ask for yours to be deleted at the address below.</p>
+<p>When you use “Tell Charlie,” the app sends your message, its category, any name you include, the screen you were on, your screen size and the app version. A note about a suggestion also includes its activity category and a time identifier. The app includes a random device ID to group notes from one installation and a separate random ID to recognize retries of one note. Your calendar, location, personal activity labels and birth details stay out of the report unless you include them in your note. Charlie can read the feedback on our server. To ask for a note to be deleted, write to the address below.</p>
 
 <h2>Usage counts, if you turn them on</h2>
-<p>Astrowaves asks once whether to help Charlie improve it, and the answer starts as no. If you say yes, the app sends counts of what you do in it: when it opens, which screen you open, which setup step you reached, which kind of activity you added (a category such as "move" or "meditate," never the words you typed), whether you asked for a reminder, whether you marked a wave caught, done another time or skipped, and, after a caught wave, whether you say you would have done it anyway. Each count goes with a random number the app made up, so we can tell how many people use Astrowaves without knowing who they are. Counts never include your name, what you typed, your calendar, your location or your birth details.</p>
+<p>Sharing is off until you turn it on. Your device holds the steps you reached in setup so it can include them if you agree later.</p>
+<p>Reports include when you open the app, screens you visit, activity categories such as writing or walking, searches, calendar access choices and reminder requests. They include activities you log, skips and any answer you give about whether you would have done the activity anyway.</p>
+<p>A random ID links these reports so Charlie can see, for example, how many phones or browsers logged an activity in two different weeks. Reports include the time and whether you used the phone app or the web. They leave out your name, your own wording, calendar events, location and birth details.</p>
 <p>You can turn this off at any time under You, and nothing more is sent. Your random number is shown there too, and if you email it to us we will delete the counts sent under it.</p>
 
 <h2>What our server and others can see</h2>
-<p>When you open the web version, or the app sends feedback, the request goes to compass.day, and our hosting provider may keep ordinary server logs, such as your IP address and the time, for security and to keep the site running. Astrowaves loads its typefaces from Google Fonts, so Google receives your IP address under <a href="https://policies.google.com/privacy">Google's privacy policy</a>. This page doesn't.</p>
+<p>When you open the web version, or the app sends feedback, the request goes to compass.day, and our hosting provider may keep ordinary server logs, such as your IP address and the time, for security and to keep the site running. The web app and this page load their typefaces from compass.day.</p>
 <p>Astrowaves contains no advertising, uses no outside analytics service and does no tracking across apps or websites. We don't sell or share personal information.</p>
 
 <h2>Deleting your data</h2>
-<p>Because your data lives on your device, deleting the app removes it. On the web, clearing the site's data for compass.day removes it from that browser. To have feedback or usage counts you sent deleted, email us.</p>
+<p>Under You, choose Start over to clear your Astrowaves activities, log, chart and preferences on this iPhone or in this browser. In a browser, this also removes activity links and turns off suggestions on Today for every Compass account in that browser. If you plan to ask us to delete usage counts, keep your reporting ID before you start over. Your Compass account and saved calendar events stay in place. Remove an event in Compass or in the calendar where you added it. You can email us at the address below to request deletion of feedback or usage counts.</p>
 
 <h2>Children</h2>
 <p>Astrowaves is not meant for children under 13, and we don't knowingly collect anything from them.</p>

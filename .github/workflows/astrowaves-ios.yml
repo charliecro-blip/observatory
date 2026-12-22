@@ -3,6 +3,8 @@
 # On a pull request it compiles for the simulator without signing, so a broken native build shows up
 # before merge. On main, once the App Store Connect secrets exist, it archives, signs automatically
 # and uploads the build to TestFlight. Build numbers come from the run number.
+# Include [web only] in the main commit message to test shared code in the
+# simulator without distributing an iPhone build. Manual releases still sign.
 #
 # Secrets (Settings > Secrets and variables > Actions):
 #   ASC_KEY_ID      App Store Connect API key id
@@ -40,6 +42,7 @@ jobs:
         working-directory: artifacts/tides/astrowaves/native
     env:
       HAS_ASC: ${{ secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
+      WEB_ONLY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[web only]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,7 +57,7 @@ jobs:
           python3 build-www.py
           npx cap sync ios
       - name: Compile for the simulator (no signing)
-        if: github.event_name == 'pull_request' || env.HAS_ASC != 'true'
+        if: github.event_name == 'pull_request' || env.WEB_ONLY == 'true' || env.HAS_ASC != 'true'
         run: |
           xcodebuild build \
             -project ios/App/App.xcodeproj -scheme App \
@@ -62,7 +65,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO | tail -n 40
           test ${PIPESTATUS[0]} -eq 0
       - name: Archive and upload to TestFlight
-        if: github.event_name != 'pull_request' && env.HAS_ASC == 'true'
+        if: github.event_name != 'pull_request' && env.WEB_ONLY != 'true' && env.HAS_ASC == 'true'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -106,7 +109,7 @@ jobs:
     # upload, adds it to "Friends beta" and submits it for beta review, on a cheap Linux runner. A failure here
     # never blocks the build; the build is still in TestFlight and can be added by hand.
     needs: build
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[web only]'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true

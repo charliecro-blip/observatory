@@ -10,6 +10,421 @@ shapes, rewritten in the Astrolyrica voice. Keys and structure are load-bearing
 
 ---
 
+## Today in Compass · December 2026
+
+The Today tab is the shared starting page. Keep appointment times separate
+from task deadlines. A suggested time only goes on the calendar when the
+person saves it. Refer to the browser because the iPhone app has separate storage.
+
+### Google Calendar · src/components/DayCalendarConnection.tsx
+
+Keep the three choices distinct. Only the last lets other calendars reserve time in Compass.
+
+```ts
+[
+  { value: "primary", label: "Primary calendar only", detail: "Compass plans around busy time on your primary calendar." },
+  { value: "reference", label: "Show my other calendars", detail: "Events on other calendars checked in Google appear here and leave your time open." },
+  { value: "busy", label: "Plan around my other calendars", detail: "Compass also avoids busy times on other calendars checked in Google." },
+]
+```
+
+### First visit · src/lib/tour.ts
+
+Keep the four anchors and the final button.
+
+```ts
+[
+  {
+    anchor: "day-calendar",
+    title: "Your calendar",
+    body: "Connect Google Calendar here to see your events, or use the plus sign to add a time to Compass.",
+  },
+  {
+    anchor: "day-tasks",
+    title: "What’s due",
+    body: "Type a task and press Enter to make it due today, or include a date like Friday. The clock beside a task lets you put it on the calendar.",
+  },
+  {
+    anchor: "day-habits",
+    title: "What you repeat",
+    body: "If you’re aiming for several times a day, check off the habit each time to see your count.",
+  },
+  {
+    anchor: "day-waves",
+    title: "Astrowaves",
+    body: "You can compare suggested times for activities you’ve saved in this browser and choose which ones to put on your calendar.",
+    cta: "Back to my day",
+  },
+]
+```
+
+### Guide · src/components/Guide.tsx
+
+```ts
+  { term: "Morning", text: "Today shows your appointments and deadlines, with the morning reading under What to do now." },
+  {
+    key: "day",
+    glyph: "☼",
+    title: "Today",
+    lead: "Your calendar, tasks, habits and Astrowaves share one page.",
+    points: [
+      { term: "Calendar", text: "Connect Google Calendar on Today, then open its name to choose which calendars to show. Use the plus sign to add an event to Compass or the pencil to change its time. Open a Google event to edit it in Google Calendar." },
+      { term: "Tasks", text: "Tap a task’s name to change the deadline, or use the clock to book a time without changing when it’s due. A scheduled task appears on the calendar." },
+      { term: "Habits", text: "Use the clock to schedule a habit, then check it off here or on the calendar. Both update the same count." },
+      { term: "Astrowaves", text: "Choose Check with Astrowaves while scheduling an event, task or habit, or set up Astrowaves to see suggestions alongside your events. The plus beside a suggestion lets you link it to a task or habit." },
+      { term: "Week", text: "Open Week in Astrowaves and choose a time, then select Review in Compass. You can check the date, change the length or go back for other times before you save." },
+      { term: "Log", text: "Checking off a task or habit updates Compass. If you’d like to count it in your Astrowaves almanac too, choose Log. You can also skip an activity for today." },
+    ],
+  },
+  // Overview lead
+  "Choose What to do now on Today to see your longer reading and the work behind each Guiding Star."
+```
+
+### Times that do not fit · src/components/DayAgenda.tsx
+
+```ts
+{
+  passed: "The suggested time has passed.",
+  late: "The full activity won’t fit before the end of your day.",
+  busy: "None of the remaining times fit your calendar today.",
+  quiet: "No time stands out today.",
+  logged: "Logged today in Astrowaves",
+  skipped: "Skipped today in Astrowaves",
+}
+```
+
+When several activities share a reason, name the count and let the reader open the list.
+For `passed`, use “The suggested times have passed.” For `late`, use “There isn’t enough time left today.”
+
+### Task, habit and event times · src/components/DayTaskTime.tsx
+
+```ts
+{
+  "too-short": "There isn’t enough time left today.",
+  asleep: "This activity won’t fit within today’s waking hours.",
+  busy: "Your calendar has no opening that long today.",
+  quiet: "No time stands out for this activity today.",
+}
+```
+
+### Sample day and sign-in · src/components/WelcomeDay.tsx and src/App.tsx
+
+Keep the example separate from the person’s real account. The two starter
+habits are optional. A visitor from Astrowaves already chose an activity.
+
+```text
+See your tasks and habits alongside today’s events.
+A sample day
+Austin · Dec 28
+Finish the exhibition text
+Print studio visit
+Walk to the river
+Astrowaves suggests 7:21am for writing.
+Try this time
+The writing task now fits before the studio visit.
+Undo
+Set up my day
+Restore my account
+Try Astrowaves without an account
+Back to the sample day
+Add two daily habits, “Rise and shine” at sunrise and “Wind down” at sunset.
+Start with an empty day
+Sign in or create an account to check this time against your Compass calendar before you save it.
+Astrowaves on Today
+After you sign in, you can choose whether to show suggestions from this browser alongside your tasks, habits and calendar.
+Create account and review
+Create account and open Today
+Restore with my account key
+Back to Astrowaves
+Compass couldn’t open your account. Check your connection and try again.
+```
+
+### From Today to Astrowaves · src/components/DayAgenda.tsx, DayTaskTime.tsx and AstrowavesLink.tsx
+
+Substitute the item type, activity and clock time where indicated. The
+activity category can travel to Astrowaves. The task title stays in Compass.
+
+```text
+Why this time?
+See this time in Astrowaves
+Check with Astrowaves
+What kind of activity?
+Choose an activity
+Pick a city in Astrowaves, or save your location in Compass Settings to check times here.
+Compare times in Astrowaves
+Open Astrowaves for more times
+Your {item type} stays in Compass while you compare times for this activity.
+Checking the week’s calendar…
+This browser couldn’t keep your place.
+Open Astrowaves in a new tab
+Show on my day
+Record what you did today in Astrowaves on this browser.
+View my almanac
+Log {activity} in Astrowaves
+Undo log
+```
+
+### Choosing a time · astrowaves/web/app.html
+
+Keep the calendar file and the Compass review distinct. A person can get
+the file without signing in. They can review one time at a time in Compass.
+
+```text
+Which activity comes closest?
+Astrowaves will keep your wording.
+Where will you be?
+Astrowaves will use this city for a single search without adding an activity to your list.
+Astrowaves uses the sky over this location to suggest times. You can add a birth chart later under You.
+Show my times on Compass Today
+Stay in Astrowaves
+Just this once
+This search won’t change your saved activities.
+Next suggestion
+Back to Compass
+Busy times from Compass through {date}
+Return to Compass to check availability before saving.
+In Compass
+View in Compass
+Calendar options
+Review in Compass
+Download calendar file
+Open the file in your calendar app to add the event with a reminder.
+In Compass you can check this time against your calendar and link a task or habit before saving.
+In Compass you can show these times alongside your tasks, habits and calendar.
+Open Compass
+Plan my week
+Choose one time to review in Compass or download a calendar file for all the times you select.
+We’ve checked a set of times that don’t overlap.
+Choose at least one time.
+Uncheck the time for {activity} because it has passed.
+Choose one of the overlapping times for “{activity}” and “{other activity}”.
+{activity} · Already logged or planned
+{activity} · No other time fits in the next seven days
+For activities without a goal, choose a time only if you want one.
+Choose which times to add to your calendar.
+Add to my calendar
+Find another time
+Clear all
+Restore picks
+Logged in Compass · {count}
+```
+
+### Beta invitation and chart · static/waves/beta.html and astrowaves/web/app.html
+
+```text
+What do you keep putting off?
+Astrowaves uses the sky over your city to suggest a time for the walk, the phone call or the next page.
+Try it in your browser
+iPhone via TestFlight
+You can start without an account or a birth chart.
+A Monday in Austin
+Choose an example
+Find a time to write
+Find a time for the gym
+Find a time to make art
+Try one activity for two weeks
+Where did the timing help or get in the way?
+Add my birth chart (optional)
+Astrowaves can use your birth chart to suggest times. Your details stay on this device, and you can add them later under You.
+If you leave the time blank, Astrowaves estimates your chart using noon in the birth time zone.
+Use my chart
+“Timed to your chart” marks suggestions that use your birth chart.
+The beta is free. In the free preview you can still use your chart, see the week ahead, set reminders and keep your full activity record.
+```
+
+### iPhone calendar and reminders · astrowaves/native/host.js and astrowaves/web/app.html
+
+```text
+{activity} in {lead}
+{planet word} · {reason} · {time}. To start, {first step}.
+Astrowaves looks for busy times on this iPhone using the calendars you choose. You can change your selection under You.
+Astrowaves is using your waking hours without checking a calendar.
+Checking your calendars…
+To check for conflicts, give Astrowaves full calendar access in Settings.
+Astrowaves couldn’t check your calendar.
+This iPhone can no longer find one of the calendars you chose.
+No calendars are selected, so Astrowaves uses your waking hours.
+Astrowaves checks {count} {calendar or calendars} from {sources} for busy times.
+Which calendars should Astrowaves use?
+Choose the calendars you want to plan around, or clear every box to use your waking hours alone.
+Choose calendars
+Try again
+Continue without a calendar
+Calendar selection saved
+No calendars selected
+The gray bars show events on your calendar.
+You can choose which calendars Astrowaves uses under You.
+Reminder scheduled for {day} at {time}
+The reminder time has passed
+Choose a later time or use this one without a reminder.
+Notifications are off
+To get reminders, allow notifications for Astrowaves in Settings, then come back and try again.
+Calendar access is off
+To add this event, give Astrowaves full calendar access in Settings, then come back and try again.
+Open Settings
+Check your calendar
+{count} of {total} added
+Still unconfirmed
+Check Calendar before trying again so you don’t add the same event twice.
+Check your reminder
+Astrowaves couldn’t confirm a reminder on this iPhone. You can try again or add the time to your calendar.
+Sent to Scriptable to schedule a reminder
+Sent to Scriptable to add to your calendar
+Ask how it went
+After a reminder you request, Astrowaves can ask about one activity a day during your waking hours.
+{Activity as written}
+How did {time} work for you?
+Did you get to it today?
+```
+
+### iPhone calendars · static/waves/privacy.html
+
+```text
+If you give Astrowaves calendar access, your iPhone can return events from all your calendars for the dates being checked. Astrowaves filters those events on the phone and uses the calendars you select to suggest times. If you clear every box, the app stops asking for events. Astrowaves sends no calendar events to its servers.
+When you add an event, the account that owns the calendar may sync it to other devices. Your iPhone schedules reminders locally. Under You, you can turn off “Ask how it went” and keep the reminders you requested.
+```
+
+### Moon phase on Today · astrowaves/sky.js and astrowaves/web/app.html
+
+The phase in the Moon line comes from the same eight divisions as
+Compass. Keep the phase label separate from an exact time on the Almanac.
+
+```text
+The Moon is in {sign} ({phase}) and meets {planet} at {time}.
+The Moon is in {sign} ({phase}, void until {time}) and makes no more exact aspects today.
+{opposes, is 120° from, is 60° from, is 90° from}
+new
+waxing crescent
+first quarter
+waxing gibbous
+full
+waning gibbous
+last quarter
+waning crescent
+```
+
+### Returning to the same activity · astrowaves/web/app.html
+
+```text
+Suggested time · {day} at {time}
+In Compass · {time range}
+Did you get to it today?
+I did it
+Check your latest plan in Compass.
+I used this time
+I did it at another time
+I skipped it
+Would it have happened without Astrowaves?
+Leave unanswered
+{chosen frequency, such as Every day or Once a month}
+{count} of {target} today
+{count} of {target} this week
+{count} of {target} this month
+{activity} · {count} today
+{activity} · {count} this week
+{activity} · {count} this month
+{activity} · Logged for {date}
+Skipped for {date}
+See {weekday} at {time}
+Logged separately · {count}
+```
+
+### Reporting a problem · astrowaves/web/app.html and src/components/FeedbackDoor.tsx
+
+```text
+What happened the last time you tried a suggestion?
+Kind of feedback
+Doesn’t fit
+Note (optional)
+What made this time hard to use?
+What would you like Charlie to know?
+Your name (optional)
+Your feedback includes {the activity category and suggested time, if applicable} the current screen, its size, the app version and random IDs for this device and note.
+Sending…
+We couldn’t confirm delivery, so your note is still here to retry.
+Try again
+Feedback sent to Charlie
+Web {bundle revision}
+iPhone build {build number}
+iPhone preview
+Choose a category and add a note if you like. Compass includes this page, your screen size, your display settings{, your account ID}{, the suggestion ID} and a random ID for this note.
+What would you like us to know?
+Your feedback was saved.
+```
+
+### How a retry works · static/waves/privacy.html
+
+```text
+When you use “Tell Charlie,” the app sends your message, its category, any name you include, the screen you were on, your screen size and the app version. A note about a suggestion also includes its activity category and a time identifier. The app includes a random device ID to group notes from one installation and a separate random ID to recognize retries of one note. Your calendar, location, personal activity labels and birth details stay out of the report unless you include them in your note. Charlie can read the feedback on our server. To ask for a note to be deleted, write to the address below.
+```
+
+### Starting over · astrowaves/web/app.html and static/waves/privacy.html
+
+```text
+Start over {on this iPhone, in this browser, in Scriptable}?
+This clears your Astrowaves activities, log, chart and preferences {on this iPhone, in this browser, in Scriptable}.
+It also cancels Astrowaves notifications on this iPhone.
+It also removes activity links and turns off suggestions on Today for every Compass account in this browser.
+Events you saved in Compass or Calendar stay in place, along with feedback and reports you already sent.
+Check Scriptable separately for reminders and location settings.
+If you plan to request deletion of past reports, keep this ID first · {ID}
+Keep my data
+Clear Astrowaves {on this iPhone, in this browser, in Scriptable}
+Check your notifications
+This iPhone couldn’t confirm that it cleared all Astrowaves notifications. Try again or turn off notifications for Astrowaves in Settings.
+Wait for the current request to finish before starting over.
+Astrowaves couldn’t clear the data on this device.
+Under You, choose Start over to clear your Astrowaves activities, log, chart and preferences on this iPhone or in this browser. In a browser, this also removes activity links and turns off suggestions on Today for every Compass account in that browser. If you plan to ask us to delete usage counts, keep your reporting ID before you start over. Your Compass account and saved calendar events stay in place. Remove an event in Compass or in the calendar where you added it. You can email us at the address below to request deletion of feedback or usage counts.
+```
+
+### Voluntary reporting · astrowaves/web/app.html and static/waves/stats.html
+
+```text
+Help Charlie improve Astrowaves
+Share setup steps, screen use, activity categories, reminder requests and check-ins, including the answer about whether you’d have done it anyway. A random ID links reports from this device. Your wording, calendar events, location and birth details stay out of the reports.
+You can turn sharing off under You.
+To have Charlie delete past reports, send him this ID · {ID}
+Answer saved on this device
+The first two weeks
+Logged an activity in week one
+Logged an activity in week two
+Logged in both weeks
+Same activity category in both weeks
+Still in their first two weeks · {count}
+At the suggested time
+At another time
+Logged separately
+Skipped
+Unclassified
+Would it have happened without Astrowaves?
+Yes, anyway
+Probably not
+Not sure
+```
+
+### Review · src/components/DaySchedule.tsx and src/pages/CompassHome.tsx
+
+```text
+From Astrowaves
+Other times in Astrowaves
+Link a task or habit (optional)
+Show my Astrowaves times on Today in this browser
+Add to Compass calendar
+The task will still be due {today or on a date}, before this appointment.
+This overlaps {event}.
+Overlaps {event}
+Change time
+Change time for {event}
+Use {time} instead
+The original item is no longer available to schedule. You can choose another below.
+Your calendar changed before Compass could save this time. Check the updated schedule.
+That Astrowaves visit has ended. Choose a time again to review it here.
+That appointment changed while you were away. Check your calendar for the latest time.
+Coming up in Compass
+```
+
+---
+
 ## ADDENDUM — 2026-08-12 (read this first)
 
 The tables below are unchanged and still current. This addendum adds two new

@@ -1,12 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import {
   loadProfile,
+  storedTesterId,
   saveProfile,
   saveLocation,
   saveChronotype,
   saveCautionPlanets,
   saveRecoveryCode,
-  createProfile,
   clearProfile,
   DEFAULT_TESTER_ID,
   DEFAULT_TESTER_NAME,
@@ -15,6 +15,9 @@ import {
   type CautionPlanet,
 } from "@/lib/tester-profile";
 import { loadSessionToken, saveSessionToken, clearSessionToken, SESSION_INVALID_EVENT, type SessionInvalidDetail } from "@/lib/session";
+
+import { recoverAccount, registerAccount, requestSync } from "@/lib/accountSync";
+import { PREFERENCES_KEY } from "@/lib/preferences";
 
 interface TesterContextValue {
   profile: TesterProfile | null;
@@ -42,7 +45,7 @@ interface TesterContextValue {
   openModal: () => void;
   closeModal: () => void;
   applyProfile: (profile: TesterProfile) => void;
-  createAndApply: (displayName: string) => TesterProfile;
+  createAndApply: (displayName: string) => Promise<TesterProfile>;
   updateLocation: (lat: number, lon: number, label: string) => void;
   updateChronotype: (chronotype: Chronotype) => void;
   updateCautionPlanets: (planets: CautionPlanet[]) => void;
@@ -55,20 +58,8 @@ interface TesterContextValue {
 // app, it just means the key isn't minted yet; the next change retries.
 async function syncAccount(p: TesterProfile, onCode: (code: string) => void) {
   try {
-    const r = await fetch("/api/account/sync", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-tester-id": p.testerId },
-      body: JSON.stringify({
-        displayName: p.displayName,
-        chronotype: p.chronotype ?? null,
-        cautionPlanets: p.cautionPlanets ?? null,
-        lat: p.lat ?? null,
-        lon: p.lon ?? null,
-        locationLabel: p.locationLabel ?? null,
-      }),
-    });
-    if (!r.ok) return;
-    const data = await r.json();
+    const data = await requestSync(p);
+    if (storedTesterId() !== p.testerId) return;
     if (data?.recoveryCode) onCode(data.recoveryCode);
     // A CREATED account (201) is claimed from birth — its session arrives
     // beside the recovery code, once.
@@ -148,6 +139,19 @@ function tzFallbackCoords(): { lat: number; lon: number } {
   }
 }
 
+// A second tab can switch accounts or sign out. Stop displaying the
+// old day, including when returning from the browser's back/forward cache.
+function subscribeToAccount(refresh: () => void) {
+  window.addEventListener("storage", refresh);
+  window.addEventListener("pageshow", refresh);
+  window.addEventListener("focus", refresh);
+  return () => {
+    window.removeEventListener("storage", refresh);
+    window.removeEventListener("pageshow", refresh);
+    window.removeEventListener("focus", refresh);
+  };
+}
+
 export function TesterProvider({ children }: { children: React.ReactNode }) {
   // Read localStorage DURING the first render, not in an effect. loadProfile is
   // synchronous, so an effect bought nothing and cost a whole render at the
@@ -157,6 +161,7 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
   // (measured: /api/tides/now and /api/tides/week each twice per cold load,
   // once at 41.9/-87.6 and once at 41.8781/-87.6298).
   const [profile, setProfile] = useState<TesterProfile | null>(loadProfile);
+  const activeId = useSyncExternalStore(subscribeToAccount, storedTesterId);
   const [isReady, setIsReady] = useState(() => profile != null);
   const [showModal, setShowModal] = useState(() => profile == null);
 
@@ -205,7 +210,7 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
     // claim 403'd, its recovery failed, and its failure path cleared the
     // token the winner had just saved. Measured in the live walkthrough of
     // this very feature.
-    if (ensureSessionInFlight) return;
+    if (ensureSessionInFlight || storedTesterId() !== p.testerId) return;
     ensureSessionInFlight = true;
     try {
       if (loadSessionToken()) { setSessionBlocked(false); return; } // someone already won
@@ -215,10 +220,11 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
       });
       if (claim.ok) {
         const data = await claim.json();
+        if (storedTesterId() !== p.testerId) return;
         if (data?.sessionToken) { saveSessionToken(data.sessionToken); setSessionBlocked(false); }
         return;
       }
-      if (claim.status === 404) return; // profile not synced yet — sync path mints instead
+      if (storedTesterId() !== p.testerId || claim.status === 404) return; // profile not synced yet — sync path mints instead
       // Claimed by another device. The recovery code this device already
       // holds is the proof of ownership; use it without asking.
       const code = p.recoveryCode;
@@ -230,7 +236,8 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
         });
         if (r.ok) {
           const data = await r.json();
-          if (data?.sessionToken) { saveSessionToken(data.sessionToken); setSessionBlocked(false); return; }
+          if (storedTesterId() !== p.testerId || data?.testerId !== p.testerId) return;
+          if (data.sessionToken) { saveSessionToken(data.sessionToken); setSessionBlocked(false); return; }
         }
         // Rate-limited is "again in a minute", not "signed out". Blocking here
         // put the scary banner on a healthy account whose only sin was
@@ -240,7 +247,7 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
       // Both repairs failed — but only block if nobody else won meanwhile.
       // Clearing a token some concurrent run just minted is how a failed
       // straggler signs out a healthy device.
-      if (!loadSessionToken()) {
+      if (storedTesterId() === p.testerId && !loadSessionToken()) {
         clearSessionToken();
         setSessionBlocked(true);
       }
@@ -258,7 +265,9 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const onInvalid = (e: Event) => {
-      if (!profile) return;
+      // A request from a stale tab might have been sent with the newly
+      // selected account's token. It cannot invalidate that account.
+      if (!profile || storedTesterId() !== profile.testerId) return;
       // A dead token must go before ensureSession runs, or the "someone
       // already won" early-return reads the corpse as a victory and repairs
       // nothing. (Found live: a tampered token 401'd forever while the
@@ -316,58 +325,43 @@ export function TesterProvider({ children }: { children: React.ReactNode }) {
     void syncAccount(p, absorbCode);
   }, [absorbCode]);
 
-  const createAndApply = useCallback((displayName: string): TesterProfile => {
-    const p = createProfile(displayName.trim() || "Observer");
+  const createAndApply = useCallback(async (displayName: string): Promise<TesterProfile> => {
+    const p = await registerAccount(displayName);
     setProfile(p);
+    setSessionBlocked(false);
     setIsReady(true);
     setShowModal(false);
-    void syncAccount(p, absorbCode);
     return p;
-  }, [absorbCode]);
+  }, []);
 
-  // Restore an identity from its account key — the other half of the account
-  // system. Replaces the local profile wholesale; all server-side data (natal
-  // chart, stars, tasks, habits) follows automatically since it keys on the
-  // restored tester id.
+  // Start with a new query cache and the restored owner's preferences.
+  // Retain the current URL so a pending Astrowaves review still opens.
   const restoreFromCode = useCallback(async (code: string): Promise<{ ok: boolean; message?: string }> => {
-    try {
-      const r = await fetch("/api/account/recover", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
-      });
-      const data = await r.json();
-      if (!r.ok) return { ok: false, message: data?.message ?? "Couldn't restore that key." };
-      const restored: TesterProfile = {
-        testerId: data.testerId,
-        displayName: data.profile?.displayName ?? "Observer",
-        ...(data.profile?.lat != null ? { lat: data.profile.lat } : {}),
-        ...(data.profile?.lon != null ? { lon: data.profile.lon } : {}),
-        ...(data.profile?.locationLabel ? { locationLabel: data.profile.locationLabel } : {}),
-        ...(data.profile?.chronotype ? { chronotype: data.profile.chronotype } : {}),
-        ...(data.profile?.cautionPlanets ? { cautionPlanets: data.profile.cautionPlanets } : {}),
-        ...(data.profile?.recoveryCode ? { recoveryCode: data.profile.recoveryCode } : {}),
-      };
-      if (data.sessionToken) saveSessionToken(data.sessionToken);
-      setSessionBlocked(false);
-      saveProfile(restored);
-      setProfile(restored);
-      setIsReady(true);
-      setShowModal(false);
-      return { ok: true };
-    } catch {
-      return { ok: false, message: "Couldn't reach the server — try again in a moment." };
-    }
+    const result = await recoverAccount(code);
+    if (!result.ok) return result;
+    window.location.reload();
+    return { ok: true };
   }, []);
 
   const resetProfile = useCallback(() => {
+    if (profile?.testerId !== storedTesterId()) return;
     clearSessionToken();
     clearProfile();
-    setProfile(null);
-    
-    setIsReady(false);
-    setShowModal(true);
-  }, []);
+    localStorage.removeItem("compass-tester-id");
+    localStorage.removeItem(PREFERENCES_KEY);
+    window.location.replace("/");
+  }, [profile]);
+
+  if (profile && activeId !== profile.testerId) {
+    return (
+      <main className="mx-auto max-w-md p-6">
+        <p role="alert">Your Compass account changed in another tab.</p>
+        <button type="button" className="mt-3 min-h-11 underline" onClick={() => window.location.reload()}>
+          Reload Compass
+        </button>
+      </main>
+    );
+  }
 
   const fallback = tzFallbackCoords();
   const locationKnown = profile?.lat != null && profile?.lon != null;

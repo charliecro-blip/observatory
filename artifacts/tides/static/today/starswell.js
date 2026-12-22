@@ -279,10 +279,16 @@ var Sky = (function () {
   var SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
   var DAY = 86400000;
 
+  // Search checks many minutes in one place. Reuse the zone formatter
+  // without caching its offset, which can change within a single result.
+  var offsetClock, offsetZone;
   function offsetMin(date, tz) {
     var p = {};
-    new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })
-      .formatToParts(date).forEach(function (x) { p[x.type] = +x.value; });
+    if (!offsetClock || offsetZone !== tz) {
+      offsetClock = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+      offsetZone = tz;
+    }
+    offsetClock.formatToParts(date).forEach(function (x) { p[x.type] = +x.value; });
     var asUTC = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
     return Math.round((asUTC - date.getTime()) / 60000);
   }
@@ -296,6 +302,19 @@ var Sky = (function () {
     var guess = Date.UTC(y, m - 1, d);
     var t = guess - offsetMin(new Date(guess), tz) * 60000;
     return new Date(guess - offsetMin(new Date(t), tz) * 60000);
+  }
+  // A civil hour can be on a later day (31 = tomorrow at 7 am).
+  // Resolve the zone at the requested hour, including a skipped hour
+  // in spring and the earlier occurrence of a repeated hour in fall.
+  function localAt(date, tz, hour) {
+    var base = localYMD(date, tz), minute = Math.round(hour * 60);
+    var y = base.y, m = base.m, d = base.d + Math.floor(minute / 1440);
+    var midnight = localMidnight(y, m, d, tz);
+    if (minute % 1440 === 0) return midnight;
+    var wall = Date.UTC(y, m - 1, base.d, 0, minute);
+    var first = wall - offsetMin(midnight, tz) * 60000;
+    var next = wall - offsetMin(new Date(first), tz) * 60000;
+    return new Date(next + offsetMin(new Date(next), tz) * 60000 === wall ? next : first);
   }
   function weekday(y, m, d) { return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); }
 
@@ -342,8 +361,11 @@ var Sky = (function () {
   }
 
   function moon(date) {
-    var phase = A.MoonPhase(date);
-    var lon = A.EclipticGeoMoon(date).lon;
+    // Match the apparent longitudes and one-second clock used by
+    // Compass moonPhase. The phase name covers an eighth of a cycle.
+    var instant = new Date(Math.round(+date / 1000) * 1000);
+    var lon = A.Ecliptic(A.GeoVector('Moon', instant, true)).elon;
+    var phase = norm(lon - eclon('Sun', instant));
     var names = ['New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full Moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'];
     var name = names[Math.floor(((phase + 22.5) % 360) / 45)];
     var illum = A.Illumination('Moon', date).phase_fraction;
@@ -504,7 +526,7 @@ var Sky = (function () {
   }
   function mercuryRx(date) { return norm(eclon('Mercury', new Date(+date + 864e5)) - eclon('Mercury', date) + 180) - 180 < 0; }
 
-  return { chartAngles: chartAngles, lunarTimeline: lunarTimeline, mercuryRx: mercuryRx, positions: positions, signOf: signOf, moonAspects: moonAspects, skyAspects: skyAspects, voidMoon: voidMoon, CLASSICAL: CLASSICAL, scan: scan, zodiacal: zodiacal, eclon: eclon, dms: dms, CHALDEAN: CHALDEAN, offsetMin: offsetMin, localYMD: localYMD, SIGNS: SIGNS };
+  return { moon: moon, chartAngles: chartAngles, lunarTimeline: lunarTimeline, mercuryRx: mercuryRx, positions: positions, signOf: signOf, moonAspects: moonAspects, skyAspects: skyAspects, voidMoon: voidMoon, CLASSICAL: CLASSICAL, scan: scan, zodiacal: zodiacal, eclon: eclon, dms: dms, CHALDEAN: CHALDEAN, offsetMin: offsetMin, localYMD: localYMD, localAt: localAt, SIGNS: SIGNS };
 })();
 
 // Rulebook data for the Compass daily prototype. Mirrors the Daily Orientation Rulebook doc (draft, Oct 31 2026).
@@ -1375,6 +1397,16 @@ var StarswellPlan = (function () {
   var WIND = { move: 1, run: 1, focus: 1, admin: 1 };
   var PUSH = { move: 1, run: 1 };
   function windDown(lh, sleep) { var left = (((sleep - lh) % 24) + 24) % 24; return left > 0 && left <= 2; }
+  // The end is exclusive. Sleeping at 23:00 permits a session ending
+  // at 23:00. Check inside long sessions too, including clock changes.
+  function fitsSession(want, start, end, tz, wake, sleep) {
+    var stop = sleep - (WIND[want] ? 2 : 0);
+    if (stop <= wake || end <= start) return false;
+    for (var at = start; at < end; at += 15 * 60000) {
+      if (!awake(localHour(new Date(at), tz), wake, stop)) return false;
+    }
+    return awake(localHour(new Date(end - 1), tz), wake, stop);
+  }
   function localHour(d, tz) { var m = ((d.getUTCHours() * 60 + d.getUTCMinutes() + Sky.offsetMin(d, tz)) % 1440 + 1440) % 1440; return m / 60; }
 
   // Waking hours with their evidence, for HORIZON days. Scans overlap; keep each hour once.
@@ -1651,7 +1683,7 @@ var StarswellPlan = (function () {
   }
   var SLOW = { Jupiter: 1, Saturn: 1, Uranus: 1, Neptune: 1, Pluto: 1 };
   var DAY_RULER = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
-  function localMidnightOf(d, tz) { var y = Sky.localYMD(d, tz), u = Date.UTC(y.y, y.m - 1, y.d); return new Date(u - Sky.offsetMin(new Date(u + 12 * 3600e3), tz) * 60000); }
+  function localMidnightOf(d, tz) { return Sky.localAt(d, tz, 0); }
   function tides(o, want, days, natal, act) {
     var G = GOALS[want] || { act: want }, A = ACTS[actFor(want, act) || G.act]; if (!A) return [];
     var P = A.planets || {}, out = [], m0 = localMidnightOf(o.now, o.tz);
@@ -1670,7 +1702,7 @@ var StarswellPlan = (function () {
         var soft = SOFT[pf.aspect], hard = HARD[pf.aspect], v = pf.aspect === 'conjunction' ? 0.7 : soft ? (A.aspects === 'effort' ? 0.4 : 0.8) : hard ? (A.aspects === 'effort' ? 0.6 : -0.5) : 0;
         if (v) add('Moon ' + ({ conjunction: 'conjunct', opposition: 'opposite' }[pf.aspect] || pf.aspect) + ' ' + pf.planet, v * P[pf.planet]);
       });
-      var wake = new Date(+start + (o.wake == null ? 6.5 : o.wake) * 3600e3), sleep = new Date(+start + (o.sleep == null ? 22.5 : o.sleep) * 3600e3), voidMs = 0;
+      var wake = Sky.localAt(start, o.tz, o.wake == null ? 6.5 : o.wake), sleep = Sky.localAt(start, o.tz, o.sleep == null ? 22.5 : o.sleep), voidMs = 0;
       tl.voids.forEach(function (v) { voidMs += Math.max(0, Math.min(+v.end, +sleep) - Math.max(+v.start, +wake)); });
       var frac = voidMs / (+sleep - +wake);
       if (frac > 0.3) { if (A.voc === 'avoid') add('void Moon much of the day', -1.6 * frac); else if (A.voc === 'favor') add('void Moon much of the day', 0.6 * frac); }
@@ -1751,7 +1783,7 @@ var StarswellPlan = (function () {
     var out = { want: want, minutes: mins, from: from, to: to, picks: [], skipped: { busy: 0, asleep: 0 } };
     if (!GOALS[want] || +to - +from < mins * 60000) { out.note = 'too-short'; return out; }
     var lat = o.lat, lon = o.lon, tz = o.tz, angs = [], hours = [], seen = {};
-    for (var d = new Date(+from - 80 * 60000); +d < +to + DAY; d = new Date(+localMidnightOf(new Date(+d + DAY), tz))) {
+    for (var d = new Date(+from - 80 * 60000); +d < +to + DAY; d = Sky.localAt(d, tz, 24)) {
       var sk = Sky.scan(lat, lon, tz, d);
       sk.angles.forEach(function (a) { if (!ANGLE[a.kind]) return; var at = Sky.zodiacal(a.planet, a.kind, a.start, lat, lon) || a.start, key = a.planet + a.kind + Math.round(+at / 6e5); if (seen[key]) return; seen[key] = 1; angs.push({ planet: a.planet, kind: a.kind, at: at }); });
       sk.hours.forEach(function (h) { if (!hours.some(function (x) { return +x.start === +h.start; })) hours.push(h); });
@@ -1762,7 +1794,7 @@ var StarswellPlan = (function () {
     var cands = [], step = (+to - +from > 12 * 3600e3 ? 15 : 5) * 60000, first = Math.ceil(+from / step) * step;
     for (var t0 = first; t0 + mins * 60000 <= +to; t0 += step) {
       var st = new Date(t0), en = t0 + mins * 60000;
-      if (!awake(localHour(st, tz), wake, sleep)) { out.skipped.asleep++; continue; }
+      if (!fitsSession(want, t0, en, tz, wake, sleep)) { out.skipped.asleep++; continue; }
       if (busy.some(function (b) { return b.s < en && b.e > t0; })) { out.skipped.busy++; continue; }
       var oo = o.act ? Object.assign({}, o, { acts: (function () { var m = Object.assign({}, o.acts || {}); m[want] = o.act; return m; })() }) : o;
       var s0 = scoreAt(want, st, ctx, oo), rest = 0, n = 0;
@@ -1939,7 +1971,7 @@ var StarswellPlan = (function () {
     }
     return out.sort(function (x, y) { return x.at - y.at; });
   }
-  return { plan: plan, match: match, split: split, skyEvents: skyEvents, SIGN_DO: SIGN_DO, moment: moment, findTime: findTime, moonMeetings: moonMeetings, FLAVORS: FLAVORS, actFor: actFor, flavorOf: flavorOf, leadsOf: leadsOf, ACTS_PLANETS: function (a) { return (ACTS[a] || {}).planets || {}; }, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
+  return { plan: plan, match: match, split: split, skyEvents: skyEvents, SIGN_DO: SIGN_DO, moment: moment, findTime: findTime, fitsSession: fitsSession, moonMeetings: moonMeetings, FLAVORS: FLAVORS, actFor: actFor, flavorOf: flavorOf, leadsOf: leadsOf, ACTS_PLANETS: function (a) { return (ACTS[a] || {}).planets || {}; }, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
 })();
 
 
