@@ -6,6 +6,8 @@ revision = zlib.crc32((body + core).encode('utf-8'))
 head += f'<meta name="astrowaves-build" content="Web {revision:08x}">\n'
 t=body.index('<style>')
 full=head+body[:t]+body[t:body.index('</style>')+8]+'\n<style>:root{padding-top:env(safe-area-inset-top,0px)}</style>\n</head>\n<body>\n'+body[body.index('</style>')+8:]+'\n</body>\n</html>\n'
+# Keep the inline finder and its timing engine on the same revision after a deploy.
+full = full.replace('src="./core.js"', f'src="./core.js?v={revision:08x}"')
 open('../static/waves/index.html','w').write(full)
 open('/dev/null','w').write(body.replace('<script src="./core.js"></script>','<script>\n'+core+'\n</script>'))
 print('ok')

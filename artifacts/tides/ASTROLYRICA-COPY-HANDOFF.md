@@ -251,6 +251,128 @@ Use my chart
 The beta is free. In the free preview you can still use your chart, see the week ahead, set reminders and keep your full activity record.
 ```
 
+### One-off searches and smaller waves · astrowaves/search.js and astrowaves/web/app.html
+
+The activity menu groups the existing timing rules. Keep each name distinct from the person's own words on the calendar. A highlight belongs to the usual daily list. A smaller wave appears only when someone explores the other times.
+
+```text
+Creative
+Writing · Making art · Editing · Finishing a piece · Publishing
+
+Body
+Hard training · Walking or yoga · Rest · Long run or ride · Haircut · Starting a routine
+
+Reflection
+Meditation · Journaling · Divination · Setting intentions · Letting go · Solitude
+
+Focus
+Deep work · Studying · Learning a skill · Planning · Research
+
+People
+Calling home · Time with friends · Difficult conversations · Networking · Hosting · Meeting new people
+
+Home
+Cooking · Organizing · Repairs · Decorating · Gardening · Cleaning · Moving house
+
+Work
+Public speaking · Admin and errands · Negotiating · Job applications · Launching a project · Signing an agreement · Starting a partnership
+
+Relationships
+Romance · First date · Intimacy · Growing closer · Making amends · Dating profile · Asking someone out · Talking about commitment
+
+Money
+Budgeting · A large purchase · Settling debts
+```
+
+```text
+Try “Call my sister Friday between 2 and 5 pm” in Find a time, then choose All waves to see the smaller ones.
+Find a time just once
+Find a time
+Search again
+Back to Astrowaves
+What do you want to do?
+Rehearse a talk Friday morning
+Time it like
+Or choose an activity
+Choose an activity
+Choose the closest activity below to keep your wording.
+Type an activity or choose one from the list.
+Choose how long you need.
+Choose today or a date in the next 30 days.
+Choose an end time after the start.
+When
+How long
+One day
+Next three hours
+Next seven days
+Next week (Mon–Sun)
+Next two weeks
+Next month
+Date · {weekday}
+From
+Until
+Until next day
+Find waves
+Looking…
+Highlights today and tomorrow
+No highlights for your activities this day.
+All waves
+Choose an activity to see smaller waves too.
+See smaller waves for this day
+Show waves
+All waves ({count})
+Highlights ({count})
+Choose a day
+Explore waves by time
+Previous wave
+{index} of {count}
+Next wave
+Times in order
+Highlight
+Smaller wave
+{planet} hour at sunrise
+{planet} hour at sunset
+{planet} at its highest
+{planet} at its lowest
+{planet} near its high point
+{planet} near its low point
+{planet} near the horizon
+Moon between aspects
+Against it · {condition}
+Why this time?
+Astrowaves gives {lead planet} more weight than {planet} for {activity}.
+This wave scores {score} points, below the {minimum} needed for the daily list.
+The daily list groups neighboring hours and keeps up to three waves at least three hours apart.
+Only smaller waves fit this stretch of the day.
+There isn’t enough time left for the full activity.
+The waves in this stretch overlap your calendar or fall outside your waking hours.
+No wave fits the full activity within your waking hours and wind-down time.
+No wave fits this stretch of the day.
+Times that overlap your calendar are left out.
+The Moon’s sign can support an activity for hours, so it only appears alongside something that narrows down the time.
+Review your calendar in Compass before saving this time.
+See smaller waves
+Try the whole day
+Back to the day
+Change search
+Change the search
+Couldn’t check these times
+Try another day or check your location under You.
+Check this time again
+Return to Compass to refresh your calendar.
+This start time has passed.
+Something on your calendar now overlaps this time.
+Limit beta features
+```
+
+### One-off search in the web beta guide · static/waves/beta.html
+
+```text
+Can I look for a time just once?
+Try “Call my sister Friday between 2 and 5 pm” in the web finder. You can change the activity, date or hours before you search.
+Choose All waves to see the smaller ones, then tap the chart or pick a time from the list. Your saved activities and automatic reminders stay the same.
+```
+
 ### iPhone calendar and reminders · astrowaves/native/host.js and astrowaves/web/app.html
 
 ```text

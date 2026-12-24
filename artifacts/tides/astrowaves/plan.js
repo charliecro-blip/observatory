@@ -2,7 +2,7 @@
 // (per day, week or month). We score every waking hour over the next eight days for each one and
 // pick the windows to remind them about. No weather lines, no poems: a time, and one reason if asked.
 var StarswellPlan = (function () {
-  var DAY = 864e5, HORIZON = 8;
+  var DAY = 864e5, HORIZON = 8, HIGHLIGHT_MIN = 3;
   // name: shown in lists. short: in notifications. dfor: "a good day for ___".
   // What someone means by an intention. "Working out" can be fire, endurance or loosening up, and each one
   // asks for different planets. Every option points at an activity already in the shared table (rules.json,
@@ -169,16 +169,18 @@ var StarswellPlan = (function () {
           return busy.filter(function (e) { return e.s < b && e.e > a; })[0] || null;
         };
         var all = crossings(o, act, scans, tl, g.want), LP = (ACTS[act] || {}).planets || {};
-        var cands = all.filter(function (c) { return c.score >= 3; });
+        var extra = o.search ? all.filter(function (c) { return c.score > 0 && c.score < HIGHLIGHT_MIN; }) : null;
+        var cands = all.filter(function (c) { return c.score >= HIGHLIGHT_MIN; });
         // The rest of the lead planets' crossings: too weak to suggest, but the day chart shows them faintly so a
         // Mars crossing doesn't look forgotten when the angle simply suits the activity less.
-        var minor = all.filter(function (c) { return c.score < 3 && (LP[c.planet] || 0) >= 0.8; });
+        var minor = all.filter(function (c) { return c.score < HIGHLIGHT_MIN && (LP[c.planet] || 0) >= 0.8; });
         // Your chart: a natal crossing within twenty minutes of a sky wave makes that wave yours (it climbs and says why);
         // one on its own is a wave of its own.
         if (o.natal) natalCrossings(o, g.want, o.natal, act).forEach(function (nc) {
           var near = cands.filter(function (c) { return Math.abs(+(c.at || c.start) - +nc.at) <= 20 * 60000; }).sort(function (x, y) { return y.score - x.score; })[0];
           if (near) cands[cands.indexOf(near)] = Object.assign({}, near, { score: near.score + 1.5, natal: true, why: near.why.concat(nc.why[0]) });
-          else if (nc.score >= 3) cands.push(nc);
+          else if (nc.score >= HIGHLIGHT_MIN) cands.push(nc);
+          else if (extra && nc.score > 0) extra.push(nc);
         });
         // The Moon meeting one of the activity's own planets is a wave in its own right: a plain, strong few hours
         // of that flavor. Peak at the exact meeting, an hour either side, inside waking hours and outside wind-down.
@@ -195,7 +197,7 @@ var StarswellPlan = (function () {
           });
         })();
         // Fall back to the best planetary hours when crossings are too few.
-        var hrs = Engine.findTimes(ms, act, { limit: 999, min: 3 }).windows.map(function (w) {
+        function hourWave(w) {
           var hs = w.hours || [], bi = 0; hs.forEach(function (x, i) { if (x.score > hs[bi].score) bi = i; });
           var hr = ms.filter(function (m) { return hs[bi] && +m.h.start === +hs[bi].start; })[0];
           var why = w.why.map(function (r) { return r.replace(/^(an?|the) /, '').replace(/, which.*$/, ''); }).filter(function (r) { return !/window$|^(waxing|waning) Moon$/.test(r); });
@@ -217,7 +219,18 @@ var StarswellPlan = (function () {
             return !m || all.some(function (c) { var t = +new Date(c.at || c.start); return c.planet === m[1] && t >= hS && t <= hE; });
           });
           return { start: hs[bi] ? hs[bi].start : w.start, end: hs[bi] ? hs[bi].end : w.end, score: w.score - 1.5, word: pl ? WORD[pl] : '', planet: pl, why: why, warn: w.warn || [], kind: 'hour' };
-        }).map(function (w) {
+        }
+        var hrs = Engine.findTimes(ms, act, { limit: 999, min: HIGHLIGHT_MIN, eachHour: extra && function (x) {
+          if (x.score <= 0) return;
+          var h = x.m.h;
+          // Keep the evidence for this hour alone. A merged run can name
+          // a planet or an angle several hours away from the chosen start.
+          var wave = hourWave({ start: h.start, end: h.end, hours: [h], score: x.score, why: x.why, warn: x.warn });
+          if (PUSH[g.want] && wave.why.indexOf('Moon conjunct Sun') >= 0) return;
+          wave.score = x.score;
+          wave.sun = h.n === 1 ? 'sunrise' : h.n === 13 ? 'sunset' : null;
+          extra.push(wave);
+        } }).windows.map(hourWave).map(function (w) {
           // An hour is kept when its middle is waking time, so it can begin before the person is up. Start it
           // at wake instead, and drop it when less than 20 minutes of the hour is left.
           var lhS = localHour(new Date(w.start), tz);
@@ -269,6 +282,7 @@ var StarswellPlan = (function () {
           var top = topIds.indexOf(+w.start) >= 0, held = clashOf(w);
           return { clash: held ? held.title : null, start: w.start, end: w.end, at: at, kind: w.kind, word: w.word, planet: w.planet, angle: w.angle || null, natal: !!w.natal, sign: sign, top: top, score: Math.round(w.score * 10) / 10, tier: top ? 'strong' : 'supportive', strength: w.score >= 6 ? 'strong' : 'good', reason: (w.natal && w.why[0]) || (w.planet && w.why.filter(function (r) { return r.indexOf(w.planet) === 0; })[0]) || w.why[0] || '', why: w.why, warn: w.warn, peak: w.peak || null };
         });
+        if (extra) return searchResults(o.search, cands.concat(extra), out, busy.sort(function (a, b) { return a.s - b.s; }));
         var best = out.slice().sort(function (a, b) { return b.score - a.score; })[0] || null;
         // A thin week is an invitation to come at it another way: neighboring activities whose planets are strong.
         var alts = [];
@@ -282,6 +296,87 @@ var StarswellPlan = (function () {
         return { want: g.want, name: G.name, short: G.short, dfor: G.dfor, lead: G.lead, dur: G.dur, step: G.step, times: g.times, per: g.per, precision: prec, best: best, windows: out, minor: minor.map(function (c) { return { at: c.at, planet: c.planet, angle: c.angle, say: c.why[0] }; }), alts: alts.slice(0, 2), act: act, flavor: flavorOf(g.want, act), spans: spans(tides(o, g.want, HORIZON, o.natal, act), null, null, g.want, act) };
       })
     };
+  }
+
+  // The one-off finder keeps the ordinary plan as its set of highlights.
+  // Only an explicit search asks for the other crossings and individual
+  // hours. Never feed those back into the week, streaks or reminders.
+  function findWaves(o) {
+    var g = GOALS[o.want], minutes = o.minutes == null && g ? g.dur : o.minutes;
+    var from = Math.max(+o.from, +o.now + 5 * 60000), to = +o.to;
+    var out = { waves: [], skipped: { busy: 0, asleep: 0 }, background: [] };
+    if (!Object.prototype.hasOwnProperty.call(GOALS, o.want) || !Number.isInteger(minutes) ||
+        minutes < 1 || minutes > 1440 || !isFinite(from) || !isFinite(to) || to - from < minutes * 60000) {
+      out.note = 'too-short'; return out;
+    }
+    // A whole day chosen from the monthly list can lie beyond this week's
+    // scan. Anchor that search at its own date in the person's time zone.
+    var anchor = to <= +o.now + 7 * DAY ? o.now : Sky.localAt(new Date(from), o.tz, 0);
+    var search = { from: Math.ceil(from / 60000) * 60000, to: to, want: o.want, minutes: minutes, hours: o.hours,
+      tz: o.tz, wake: o.wake == null ? 6.5 : o.wake, sleep: o.sleep == null ? 22.5 : o.sleep, out: out };
+    return plan(Object.assign({}, o, { now: anchor, search: search,
+      goals: [{ want: o.want, act: o.act, times: 1, per: 'day' }] })).goals[0];
+  }
+  function searchResults(q, waves, highlights, busy) {
+    var out = q.out, span = q.minutes * 60000, seen = {};
+    function minute(t) { return Math.floor(+t / 60000) * 60000; }
+    function background(s) { return /^(Moon in |void Moon|heavy|hazy|generous|waxing |waning )/.test(s); }
+    waves.forEach(function (w) {
+      var hour = w.kind === 'hour', peak = minute(w.at || w.start);
+      var from = q.from, until = q.to;
+      if (q.hours) {
+        var date = new Date(peak);
+        var offset = q.hours[1] > 24 && localHour(date, q.tz) < q.hours[1] - 24 ? -24 : 0;
+        from = Math.max(from, +Sky.localAt(date, q.tz, offset + q.hours[0]));
+        until = Math.min(until, +Sky.localAt(date, q.tz, offset + q.hours[1]));
+      }
+      var start = hour ? Math.max(peak, from) : peak;
+      if (start < from || start + span > until || (hour && start >= +w.end)) return;
+      // A Moon sign can support a whole day. Repeating it at each
+      // planetary hour would manufacture a dozen separate peaks.
+      var signal = w.why.find(function (s) { return !background(s); });
+      if (!signal) {
+        w.why.forEach(function (s) { if (out.background.indexOf(s) < 0) out.background.push(s); });
+        return;
+      }
+      if (!fitsSession(q.want, start, start + span, q.tz, q.wake, q.sleep)) {
+        if (!hour || awake(localHour(new Date(start), q.tz), q.wake, q.sleep)) { out.skipped.asleep++; return; }
+        start = +Sky.localAt(new Date(start), q.tz, q.wake);
+        if (start < from || start >= +w.end || start + span > until ||
+            !fitsSession(q.want, start, start + span, q.tz, q.wake, q.sleep)) { out.skipped.asleep++; return; }
+      }
+      // A crossing is an instant. An hour already in progress can still
+      // fit after a meeting, as long as we can begin within that hour.
+      for (var i = 0; i < busy.length; i++) {
+        var b = busy[i];
+        if (b.s >= start + span) break;
+        if (b.e <= start) continue;
+        out.skipped.busy++;
+        if (!hour) return;
+        start = Math.ceil(b.e / 60000) * 60000;
+        if (start >= +w.end || start + span > until || !fitsSession(q.want, start, start + span, q.tz, q.wake, q.sleep)) return;
+      }
+      var hi = highlights.find(function (p) {
+        return p.kind === w.kind && (hour ? +p.end === +w.end : minute(p.at) === peak && p.planet === w.planet);
+      });
+      var row = { start: new Date(start), end: new Date(start + span), peak: new Date(peak), kind: w.kind,
+        planet: w.planet, natal: !!w.natal, why: w.why, warn: w.warn || [], reason: signal,
+        sun: start === peak ? w.sun : null, score: w.score, tier: hi ? hi.tier : 'small', highlight: !!hi };
+      // Two reasons for the same displayed minute make one choice.
+      var prev = seen[start];
+      if (!prev) { seen[start] = row; out.waves.push(row); }
+      else {
+        var best = row.highlight !== prev.highlight ? row.highlight : row.score > prev.score;
+        var keep = best ? row : prev, other = best ? prev : row;
+        ['why', 'warn'].forEach(function (k) {
+          keep[k] = keep[k].concat(other[k].filter(function (s) { return keep[k].indexOf(s) < 0; }));
+        });
+        if (best) Object.assign(prev, row);
+      }
+    });
+    out.waves.sort(function (a, b) { return a.start - b.start; });
+    if (!out.waves.length) out.note = out.skipped.busy ? 'busy' : out.skipped.asleep ? 'asleep' : 'quiet';
+    return out;
   }
 
   // ---- Longer waves: whole days and runs of days ----------------------------------------------
@@ -622,6 +717,6 @@ var StarswellPlan = (function () {
     }
     return out.sort(function (x, y) { return x.at - y.at; });
   }
-  return { plan: plan, match: match, split: split, skyEvents: skyEvents, SIGN_DO: SIGN_DO, moment: moment, findTime: findTime, fitsSession: fitsSession, moonMeetings: moonMeetings, FLAVORS: FLAVORS, actFor: actFor, flavorOf: flavorOf, leadsOf: leadsOf, ACTS_PLANETS: function (a) { return (ACTS[a] || {}).planets || {}; }, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
+  return { plan: plan, match: match, split: split, skyEvents: skyEvents, SIGN_DO: SIGN_DO, moment: moment, findTime: findTime, findWaves: findWaves, HIGHLIGHT_MIN: HIGHLIGHT_MIN, fitsSession: fitsSession, moonMeetings: moonMeetings, FLAVORS: FLAVORS, actFor: actFor, flavorOf: flavorOf, leadsOf: leadsOf, ACTS_PLANETS: function (a) { return (ACTS[a] || {}).planets || {}; }, tides: tides, spans: spans, natalPositions: natalPositions, GOALS: GOALS, WORD: WORD, FIT: FIT, ANGLE_MEANS: ANGLE_MEANS, HORIZON: HORIZON };
 })();
 if (typeof module !== 'undefined') module.exports = StarswellPlan;

@@ -281,6 +281,9 @@ var Engine = (function () {
       var o = m.out, line = o ? (o.kind === 'state' ? o.state.headline : o.modeLine) : null;
       return { m: m, score: out ? -99 : sc, why: why, warn: warn, line: line };
     });
+    // The finder can inspect individual hours before the daily planner
+    // merges adjacent ones. Both views use the same score and vetoes.
+    if (opts.eachHour) scored.forEach(opts.eachHour);
     var good = scored.filter(function (x) { return x.score >= (opts.min == null ? 2.5 : opts.min); });
     var wins = [];
     good.forEach(function (x) {
