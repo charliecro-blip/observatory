@@ -99,6 +99,7 @@ for anyone, including guests. It uses the displayed minute and selected length.
 | `engine.js`, `core.js` | Hour-level evidence and the older sky reading |
 | `plan.js` | The planner. `plan()` finds waves, `moment()` gives the sky right now, `tides()` and `spans()` give multi-day waves, `natalPositions()` sets up your-chart waves |
 | `plan-main.js`, `widget-shell.js` | The Scriptable app: widgets, notifications, calendar and the bridge to the web interface |
+| `search.js` | Activity phrases and local dates for one-off searches |
 | `web/app.html` | The web interface source |
 
 ## Build
@@ -226,22 +227,28 @@ A lunar conjunction colors several hours plainly. When the Moon meets one of an 
 
 ## Find a time
 
-"When this afternoon should I work out, for 45 minutes?" `findTime()` takes an activity, a length and a stretch of the day (the next three hours, this morning, afternoon or evening, tomorrow, or any time this week). It tries start times every 5 minutes (every 15 minutes for searches longer than half a day) and scores each with the same scorer as the sky right now (`scoreAt()`). The start counts most, and the rest of the session adds 0.35 × its average. Starts that run into the calendar or fall outside waking hours are skipped and counted. Up to three picks come back, at least 40 minutes apart, each marked strong, supportive or open. When nothing stands out it says so and names the best of a quiet stretch. "Find a time for something" sits on Today and on Now.
+Open [Find a time](https://compass.day/waves/#find) directly, or use **Find a time** on Today. The web shortcut asks a new visitor for a city without making them set up a repeating activity. The city for that visit stays in memory. Someone with a saved profile uses its location, waking hours and optional birth chart.
 
-## Free and Plus in the beta preview
+Try “Call my sister Friday between 2 and 5 pm” or “Rehearse a talk Friday morning for 45 minutes.” `WaveSearch.read` matches the activity and separates the date, hours and duration from the label used in the calendar. The picker covers all 53 activities in `rules.json`. If a phrase is unfamiliar, the person chooses an activity. Choosing a saved activity explicitly restores its wording and timing preferences. The app keeps the search text out of URLs and usage reports. Only an explicit calendar export or review in Compass carries the chosen label out of the finder.
 
-Free covers everything a person needs to use Astrowaves well: Today, the week, the sky right now, the astrology behind every wave, reminders, calendar, widgets, their own words for the planets and their full almanac. Free holds two intentions at a time.
+`findWaves` asks the daily planner for its shortlist and the individual hours and crossings in the same pass. **Highlights** shows the usual picks that fit. **All waves** also includes smaller positive signals and times normally lost when neighboring hours merge or a nearby wave ranks higher. A Moon sign alone supplies context. A vetoed hour never becomes a suggestion. The full session has to fit the requested hours, waking time, wind-down and any busy intervals supplied by the calendar. An hour in progress can start after a meeting. An exact crossing stays at its own minute.
 
-The free preview also includes chart timing. With no birth time, the app explains the noon estimate and leaves the field blank. The web app, the local Compass worker and iPhone reminders all use the chart when supplied. The preview does not set a launch price or start a trial.
+For a saved activity, open a date in Week and choose the activity under **All waves**. The chart, arrow controls and list choose the same minute. Smaller waves stay out of automatic reminders, the regular daily picks and Plan my week. The longer searches rank days with the selected activity before looking for individual starts. Compass continues to use `findTime` in its scheduling worker.
 
-The Plus preview adds the following features.
+The web build gives the engine script the same revision as the page. Include `[web only]` in the **main commit title** for a web release that should only test the iPhone simulator. A regular iPhone release follows its own TestFlight workflow.
+
+## Beta access
+
+The beta opens all features by default, without a trial prompt. People who turned on the earlier limited preview can turn it off under You. This release makes no change to billing.
+
+With no birth time, the app explains the noon estimate and leaves the field blank. The web app, the local Compass worker and iPhone reminders use chart timing when supplied.
+
+The beta includes the following features.
 
 - **Plan my week.** The next seven local dates respect the selected activity filter. For each activity the proposal shows at most one suggestion per day. The planner counts completed activities and known upcoming Compass reservations against the goal for each calendar period. Weeks start on Monday. The list caps weekly and monthly picks at the chosen frequency, including visible reservations. An activity without a goal has one optional suggestion, initially unchecked. Both builds check for overlapping times before adding anything. A web calendar file needs to be imported. On iPhone, check the count of events added before retrying.
 - **The longer view.** Thirty and ninety days ahead, with runs of good days for placing bigger things.
 - **Patterns in your almanac.** The app needs ten caught waves with a planet recorded and at least four of a kind before describing a pattern.
 - **Room for more.** Up to twelve activities in the planner.
-
-During the beta, Plus is open to everyone. "Preview the free version" under You shows the limits.
 
 ## Beta
 

@@ -71,7 +71,7 @@ function openToday() {
     addEventListener(event: string, cb: () => void) { if (event === "visibilitychange") change = cb; } };
   let change = () => {};
   let html = "";
-  Object.assign(S, { onboarded: true, onboardedAt: first - 3 * 86400_000, newsSeen: 4 });
+  Object.assign(S, { onboarded: true, onboardedAt: first - 3 * 86400_000, newsSeen: 5 });
   const empty = () => "";
   Object.assign(web, { document: doc, TAB: "today", layer: { innerHTML: "" }, app: { querySelector: () => null },
     Date: class extends Date {
@@ -213,9 +213,10 @@ describe("One prompt per Today visit", () => {
   });
   it("shows the news alone and leaves the next hint for another visit", () => {
     const { S, view, away, web } = openToday();
-    Object.assign(S, { newsSeen: 3, toured: true, tuneSeen: true });
+    Object.assign(S, { newsSeen: 4, toured: true, tuneSeen: true });
     expect(view()).toContain("New in Astrowaves");
-    S.newsSeen = 4;
+    expect(view()).toContain("Call my sister Friday");
+    S.newsSeen = web.NEWS[0].id;
     expect(view()).not.toContain("data-hint=");
     expect(S.hintDay).toBeUndefined();
     away(40);
