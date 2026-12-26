@@ -1724,7 +1724,8 @@ function waveSheet(w) {
   if (!span) {
     h += durationPicker(mine.dur || gl.dur);
     if (COMPASS_WEB) h += timingActions(w) + '<button class="btn soft" data-act="share" data-id="' + w.id + '">Share</button>';
-    else h += '<button class="btn wide" data-act="cal" data-id="' + w.id + '">Put it on my calendar</button><div class="row"><button class="btn soft" style="flex:1" data-act="remind" data-id="' + w.id + '">Remind me ' + leadText(mine.lead || gl.lead) + ' before</button><button class="btn soft" style="flex:1" data-act="share" data-id="' + w.id + '">Share</button></div>';
+    else h += '<button class="btn wide" data-act="cal" data-id="' + w.id + '">Put it on my calendar</button><div class="row"><button class="btn soft" style="flex:1" data-act="remind" data-id="' + w.id + '">Remind me ' + leadText(leadOf(mine, gl)) + ' before</button><button class="btn soft" style="flex:1" data-act="share" data-id="' + w.id + '">Share</button></div>';
+    if (!COMPASS_WEB && S.goals.indexOf(mine) >= 0) h += '<button class="chip" style="align-self:flex-start" data-act="editgoal" data-i="' + S.goals.indexOf(mine) + '">Change when reminders come</button>';
     if (!w.oneOff && w.id.indexOf('find:') !== 0) h += '<button class="btn soft wide" data-act="find-all" data-v="' + gl.want + '" data-day="' + (+new Date(w.at || w.start)) + '">See smaller waves for this day</button>';
   } else h += '<button class="btn wide" data-act="cal" data-id="' + w.id + '">Mark these days on my calendar</button>';
   h += '<button class="chip" style="align-self:flex-start" data-act="fb" data-kind="wrong" data-id="' + w.id + '">This doesn\u2019t fit</button>';
@@ -1755,6 +1756,15 @@ function whyLine(r, mine) {
   return '';
 }
 function leadText(m) { return m >= 60 ? (m / 60) + ' hour' + (m > 60 ? 's' : '') : m + ' minutes'; }
+// How long before a wave its reminder comes: the person's own choice for the activity, or the suggestion for that kind of activity.
+var LEADS = [5, 10, 15, 20, 30, 45, 60];
+function leadOf(mine, gl) { return (mine && mine.lead) || (gl && gl.lead) || ((mine && P.GOALS[mine.want]) || {}).lead || 10; }
+function leadSelect(gl) {
+  var own = gl.lead || 0, tip = gl.want && P.GOALS[gl.want] ? P.GOALS[gl.want].lead : 0;
+  return '<div class="field"><label for="g-lead">Remind me</label><select id="g-lead"><option value=""' + (own ? '' : ' selected') + '>' + (tip ? 'Suggested, ' + leadText(tip) + ' before' : 'At the suggested time') + '</option>' +
+    LEADS.map(function (m) { return '<option value="' + m + '"' + (own === m ? ' selected' : '') + '>' + leadText(m) + ' before</option>'; }).join('') + '</select></div>';
+}
+function readLead() { var el = document.getElementById('g-lead'); return el && +el.value ? +el.value : null; }
 function angleWord(k) { return { rise: 'Rising', mc: 'Culminating', set: 'Setting', ic: 'At the IC' }[k]; }
 function planetOf(r) { var m = String(r).match(/\b(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b/g); return m ? m[m.length - 1] : null; }
 function signOf(r) { var m = String(r).match(/\b(Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)\b/); return m && m[1]; }
@@ -2243,7 +2253,7 @@ function goalSheet(i, keep) {
     '<div class="field"><label for="g-label">In your words</label><input type="text" id="g-label" value="' + esc(gl.label || '') + '" placeholder="painting again"></div>' +
     '<div class="field"><label for="g-want">Astrowaves reads it as</label><select id="g-want"><option value="">Match my words</option>' + opts + '</select></div>' +
     (gl.want ? flavorChips(gl.want, gl.flavor, 'g-flavor') + (P.FLAVORS[gl.want] ? '<p class="small" style="margin:0">' + sayBack(Object.assign({}, gl, { label: gl.label || P.GOALS[gl.want].name })) + '</p>' : '') : '') +
-    '<div class="field"><label for="g-often">Your goal</label>' + oftenSelect('g-often', gl.times || 3, gl.per || 'week') + '</div>' + showChoice('g', showOf(gl)) +
+    '<div class="field"><label for="g-often">Your goal</label>' + oftenSelect('g-often', gl.times || 3, gl.per || 'week') + '</div>' + leadSelect(gl) + showChoice('g', showOf(gl)) +
     '<button class="btn wide" data-act="goal-save" data-i="' + (i == null ? '' : i) + '">Save</button>' + (i == null ? '' : '<button class="btn soft wide" data-act="goal-del" data-i="' + i + '">Remove</button>'));
 }
 function logSheet() {
@@ -2365,7 +2375,7 @@ async function phoneReminder(w, minutes) {
   phoneBusy = true;
   try {
     var g = w.goal, result = await HOST.requestReminder({
-      id: w.id, start: compassStart(w), end: w.end, minutes: minutes || g.dur, tz: tz(), lead: g.mine.lead || g.lead, title: goalName(g.mine),
+      id: w.id, start: compassStart(w), end: w.end, minutes: minutes || g.dur, tz: tz(), lead: leadOf(g.mine, g), title: goalName(g.mine),
       word: word(w.planet, g.mine), reason: w.reason, step: w.oneOff ? '' : (P.GOALS[g.want] || {}).step, want: g.want, oneOff: w.oneOff
     });
     if (result.state !== 'scheduled') { phoneProblem('reminder', result.state); return; }
@@ -2402,7 +2412,7 @@ async function phoneCalendar(ws, mins, lead) {
           title: goalName(g.mine) + ' · ' + word(w.planet, g.mine), start: span ? w.start : compassStart(w),
           mins: span ? null : mins || g.dur, allDay: span, end: w.end,
           notes: (step ? 'To start, ' + step + '. ' : '') + (w.why || []).join('; ') + ' (Astrowaves)',
-          lead: span ? 0 : lead || g.mine.lead || g.lead || 10
+          lead: span ? 0 : lead || leadOf(g.mine, g)
         });
       } catch (e) { result = { state: 'unconfirmed' }; }
       if (result.state !== 'added') {
@@ -2436,7 +2446,7 @@ function addToCalendar(ws, mins, lead) {
   if (isArtifact()) { toast('Calendar files download at compass.day/waves'); return; }
   // On the web the calendar is the only way a reminder can reach the person, so every timed event carries
   // its activity's alert. Android's Google Calendar imports these files (since its October 2025 update).
-  var ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Astrowaves//EN\r\n' + ws.map(function (w) { return icsEvent(w, mins || w.goal.dur, w.kind === 'span' ? 0 : lead || (w.goal.mine && w.goal.mine.lead) || w.goal.lead || 10); }).join('\r\n') + '\r\nEND:VCALENDAR\r\n';
+  var ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Astrowaves//EN\r\n' + ws.map(function (w) { return icsEvent(w, mins || w.goal.dur, w.kind === 'span' ? 0 : lead || leadOf(w.goal.mine, w.goal)); }).join('\r\n') + '\r\nEND:VCALENDAR\r\n';
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'astrowaves.ics'; document.body.appendChild(a); a.click(); a.remove();
   // The user chose these suggestions. Export alone says nothing about
   // importing the file or following the plan.
@@ -2593,7 +2603,7 @@ document.addEventListener('click', function (ev) {
   try { statClick(a, el, id, v); } catch (e) {}
   if (a === 'show') {
     if (el.getAttribute('data-for') === 'ob') { OB.show = v; render(); }
-    else if (GS) { var lb = document.getElementById('g-label'), of = readOften('g-often'); GS.gl.show = v; if (lb) GS.gl.label = lb.value; GS.gl.times = of.times; GS.gl.per = of.per; goalSheet(GS.i, GS.gl); }
+    else if (GS) { var lb = document.getElementById('g-label'), of = readOften('g-often'); GS.gl.show = v; if (lb) GS.gl.label = lb.value; GS.gl.times = of.times; GS.gl.per = of.per; GS.gl.lead = readLead(); goalSheet(GS.i, GS.gl); }
     return;
   }
   if (a === 'tune') { S.tuneSeen = true; save(); if (v === 'set') goalSheet(0); else render(); return; }
@@ -2687,8 +2697,8 @@ document.addEventListener('click', function (ev) {
     case 'remind': if (!w) break;
       if (HOST && HOST.requestReminder) { phoneReminder(w, +(document.getElementById('dur') || {}).value || w.goal.dur); break; }
       if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id); remember(w); save();
-      if (HOST) { host('ping', { id: w.id, at: w.at || w.start, lead: w.goal.mine.lead || w.goal.lead, title: goalName(w.goal.mine), word: word(w.planet, w.goal.mine), reason: w.reason }); toast('Sent to Scriptable to schedule a reminder'); }
-      else addToCalendar([w], (document.getElementById('dur') || {}).value ? +document.getElementById('dur').value : w.goal.dur, w.goal.mine.lead || w.goal.lead);
+      if (HOST) { host('ping', { id: w.id, at: w.at || w.start, lead: leadOf(w.goal.mine, w.goal), title: goalName(w.goal.mine), word: word(w.planet, w.goal.mine), reason: w.reason }); toast('Sent to Scriptable to schedule a reminder'); }
+      else addToCalendar([w], (document.getElementById('dur') || {}).value ? +document.getElementById('dur').value : w.goal.dur, leadOf(w.goal.mine, w.goal));
       break;
     case 'cal': if (w) { if (!w.oneOff && !quickSearch() && !(HOST && HOST.addEvent)) {
         if (COMPASS_WEB && !S.onboarded && S.goals.length && S.loc) finishSetup();
@@ -2747,7 +2757,7 @@ document.addEventListener('click', function (ev) {
       break;
     }
     case 'news-ok': S.newsSeen = NEWS[0].id; save(); render(); break;
-    case 'g-flavor': if (GS) { GS.gl.flavor = v; GS.gl.label = document.getElementById('g-label').value; goalSheet(GS.i, GS.gl); } break;
+    case 'g-flavor': if (GS) { GS.gl.flavor = v; GS.gl.label = document.getElementById('g-label').value; GS.gl.lead = readLead(); goalSheet(GS.i, GS.gl); } break;
     case 'flavor-yes': { var gi2 = +el.getAttribute('data-i'); S.goals[gi2].flavor = v; save(); toast('Your waves for it will lean that way from now on'); render(); break; }
     case 'flavor-no': S.flavorAsked = S.flavorAsked || {}; S.flavorAsked[el.getAttribute('data-w')] = S.done.length; save(); render(); break;
     case 'goal-save': { S.tuneSeen = true;
@@ -2755,7 +2765,7 @@ document.addEventListener('click', function (ev) {
       if (!want2) { toast('Pick what Astrowaves should read it as'); return; }
       var gi = el.getAttribute('data-i');
       if (alreadyTracking(el, want2, gi === '' ? -1 : +gi)) return;
-      var obj = { want: want2, flavor: GS && GS.gl.want === want2 ? GS.gl.flavor || null : null, label: label || P.GOALS[want2].name, times: readOften('g-often').times, per: readOften('g-often').per, show: GS ? showOf(GS.gl) : 'best' };
+      var obj = { want: want2, flavor: GS && GS.gl.want === want2 ? GS.gl.flavor || null : null, label: label || P.GOALS[want2].name, times: readOften('g-often').times, per: readOften('g-often').per, show: GS ? showOf(GS.gl) : 'best', lead: readLead() };
       if (gi === '') S.goals.push(obj); else S.goals[+gi] = Object.assign(S.goals[+gi], obj);
       stat('goal', { want: want2, op: gi === '' ? 'add' : 'edit' });
       if (WEEK_GOAL !== 'all') WEEK_GOAL = want2;
@@ -2826,7 +2836,7 @@ document.addEventListener('change', function (ev) {
     var next = document.querySelector('[data-act="ob-goal"]');
     if (next) { next.disabled = !OB.pick; next.style.opacity = OB.pick ? '' : '.5'; }
   }
-  if (t.id === 'g-want' && GS) { GS.gl.want = t.value; GS.gl.flavor = null; GS.gl.label = document.getElementById('g-label').value; goalSheet(GS.i, GS.gl); }
+  if (t.id === 'g-want' && GS) { GS.gl.want = t.value; GS.gl.flavor = null; GS.gl.label = document.getElementById('g-label').value; GS.gl.lead = readLead(); goalSheet(GS.i, GS.gl); }
   if (t.id === 'find-want') {
     var activity = t.value.startsWith('act:') && WaveSearch.profile(t.value.slice(4));
     FIND.confirmed = true;

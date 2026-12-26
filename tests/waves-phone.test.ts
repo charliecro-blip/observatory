@@ -87,7 +87,7 @@ function phone() {
   });
   vm.runInContext(bridge + "\nvar HOST = window.AW_HOST;\n" +
     section("function compassStart(", "// Freeze the offered") + section("var phoneBusy =", "function icsText(") +
-    section("function addToCalendar(", "// The waves the phone"), web);
+    section("function addToCalendar(", "// The waves the phone") + section("function leadOf(", "function leadSelect("), web);
   async function refresh() {
     save(); activate();
     await new Promise(resolve => setImmediate(resolve));
