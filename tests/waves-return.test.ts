@@ -37,7 +37,7 @@ function returnsAt(t = monday, native = false, zone = "America/Chicago") {
   const S = { done: [], goals: [goal] };
   const events: object[] = [];
   const web = vm.createContext({
-    S, Sky, KEY: "device", COMPASS_WEB: !native, HOST: native ? { native: true } : null,
+    S, Sky, Journal: null, KEY: "device", COMPASS_WEB: !native, HOST: native ? { native: true } : null,
     Date: class extends Date {
       constructor(time: string | number = now) { super(time); }
       static now() { return now; }
@@ -99,6 +99,7 @@ describe("Starting over on one device", () => {
     const store = new Map([["astrowaves-web", "private"], ["aw-rare-sample", "derived"], ["obs_tester_id", "compass"]]);
     let data = "", closed = false, renders = 0, clears = 0;
     const web = vm.createContext({
+      Journal: null,
       document: { activeElement: { tagName: "BODY" } }, KEY: "astrowaves-web",
       HOST: native ? { native: true, async clearReminders() { clears++; return true; } } : null,
       S: { birth: { date: "personal" }, stats: true, goals: [{ want: "write" }] },

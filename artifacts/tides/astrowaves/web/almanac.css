@@ -1,0 +1,69 @@
+/* Almanac inherits the installed typefaces and daylight palettes. */
+.jr-link,.jr-ref,.jr-switch,.jr-open,.jr-start {
+  min-height:44px; background:none; color:var(--ink); border:0; padding:0;
+  text-align:left; line-height:1.28; overflow-wrap:anywhere;
+}
+.jr-link,.jr-ref,.jr-open>span:last-child { color:color-mix(in srgb,var(--accent),var(--ink) 24%); font-weight:600; }
+.jr-link { text-decoration:underline; text-underline-offset:.18em; text-decoration-thickness:1px; }
+.jr-actions,.jr-day,.jr-axis,.jr-open,.jr-statline,.jr-switch { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.jr-actions,.jr-day,.jr-statline { flex-wrap:wrap; row-gap:0; }
+.jr-day .jr-link { font-size:16px; }
+.jr-tabs { display:flex; flex-wrap:wrap; gap:6px; }
+.jr-tabs .chip,.app [data-act="logsheet"] { min-height:42px; font-size:16px; overflow-wrap:anywhere; }
+.jr-tabs .chip { max-width:100%; }
+.jr-tally { color:var(--muted); margin:-4px 0 0; font-size:16px; }
+.jr-empty,.jr-panel,.jr-history,.jr-trace,.jr-stats { overflow-wrap:anywhere; }
+.jr-panel { padding:16px 18px 10px; }
+.jr-panel p,.jr-trace p,.jr-transfer p,.jr-review p,.jr-receipt { margin:4px 0; line-height:1.36; text-wrap:pretty; }
+.jr-start { font:400 clamp(20px,5.7vw,24px)/1.25 var(--display); }
+.jr-plot { display:block; width:100%; color:var(--accent); }
+.jr-axis { color:var(--muted); font-size:15px; margin:0 0 10px; }
+.jr-switch { width:100%; border-top:1px solid var(--line); padding:9px 0; margin-top:4px; font-weight:600; }
+.jr-switch>span+span { display:flex; align-items:center; padding:3px; border-radius:99px; width:46px; background:var(--muted); }
+.jr-switch>span+span span { width:21px; height:21px; background:var(--surface); border-radius:50%; }
+.jr-switch[aria-checked=true]>span+span { justify-content:flex-end; background:var(--accent); }
+.jr-how,.jr-proof,.jr-stats,.jr-review,.jr-trace { font-size:16.5px; }
+:is(.jr-how,.jr-proof,.jr-stats,.jr-review,.jr-trace) summary {
+  color:color-mix(in srgb,var(--accent),var(--ink) 24%); cursor:pointer; min-height:44px;
+  line-height:1.35; padding:11px 0; font-weight:600;
+}
+.jr-stats { padding-block:6px; }
+.jr-statline { padding:6px 0; border-bottom:1px solid var(--line); }
+.jr-statline span { color:var(--muted); }
+.jr-answers { display:grid; gap:6px; grid-template-columns:1fr 1.2fr 1fr; margin:8px 0 0; }
+.jr-answers button { cursor:pointer; font-size:17px; font-weight:500; min-height:44px; padding:6px 2px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--ink); }
+.jr-answers button[aria-pressed=true] { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.jr-history h2 { padding:4px 0; }
+.jr-row { border-top:1px solid var(--line); padding:12px 0; }
+.jr-open { width:100%; }
+.jr-open>span:last-child { font-size:16px; flex:none; }
+.jr-copy { display:grid; gap:4px; }
+.jr-copy strong { font-size:18px; font-weight:600; }
+.jr-prompt { font-size:17px; margin:10px 0 4px; }
+.jr-when { font-size:19px; margin:0; }
+.jr-ref { width:100%; display:block; border-bottom:1px solid var(--line); }
+.jr-trace { border-top:1px solid var(--line); margin-top:6px; }
+.jr-trace blockquote { margin:8px 0; padding:6px 14px; border-left:2px solid var(--accent); white-space:pre-line; font-size:18px; }
+.jr-transfer { text-align:center; }
+.jr-reviewlist { max-height:28vh; overflow:auto; }
+.jr-reviewlist p { padding-block:5px; border-bottom:1px solid var(--line); }
+.jr-review ul { padding-inline-start:20px; }
+.jr-review ul:empty,#jr-error:empty,#jr-matches:empty { display:none; }
+.jr-save { position:sticky; bottom:-1px; padding-block:8px 0; background:var(--bg); z-index:1; }
+.sheet:has(.jr-save) { gap:10px; scroll-padding-bottom:75px; }
+.sheet:has(.journal-title)>p { margin-block:0; line-height:1.38; }
+.sheet:has(.journal-title) .field label { font-size:16px; }
+.jr-link-choice { display:flex; align-items:flex-start; gap:10px; min-height:44px; margin:8px 0; }
+.jr-link-choice input { flex:none; width:20px; height:20px; margin:2px 0; accent-color:var(--accent); }
+#jr-filter { font-size:18px; min-height:48px; text-overflow:ellipsis; }
+#jr-time,#jr-note,#jr-recall { scroll-margin-bottom:80px; }
+.journal-title { padding-right:62px; font-size:24px; line-height:1.25; }
+#jr-error { margin:0; font-weight:600; }
+#jr-note,#jr-paste,#jr-recall,#jr-file,#jr-time,#jr-city { min-width:0; max-width:100%; width:100%; font-size:17px; }
+#jr-file { padding-inline:0; }
+#jr-matches p { margin:6px 0; }
+@media (max-width:360px) {
+  .jr-panel { padding-inline:13px; }
+  .app .between:has([data-act="logsheet"]) { flex-wrap:wrap; }
+  .jr-tabs .chip { padding:6px 10px; }
+}

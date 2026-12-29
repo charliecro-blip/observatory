@@ -367,6 +367,7 @@ describe("Astrowaves on Today", () => {
     expect(waveRequest(settings({ goals, birth, plus: false }), [], new Date()).birth).toBe(birth.utc);
     expect(waveRequest(settings({ goals, birth: null, freeView: true }), [], new Date()).birth).toBeUndefined();
     expect(waveRequest(settings({ goals, birth }), [], new Date()).birth).toBe(birth.utc);
+    expect(waveRequest(settings({ goals, birth, chartPaused: true }), [], new Date()).birth).toBeUndefined();
   });
 
   it("respects Only the best after the peak passes and gives an alternative for Every good wave", () => {

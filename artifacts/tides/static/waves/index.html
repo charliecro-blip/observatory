@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Astrowaves">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="astrowaves-build" content="Web a17f0957">
+<meta name="astrowaves-build" content="Web d4a61c91">
 <title>Astrowaves</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F3EEE4">
@@ -247,6 +247,10 @@ details.receipt summary::-webkit-details-marker { display: none; }
 details.receipt .why-more { font-size: 14px; color: var(--accent); white-space: nowrap; }
 details.receipt[open] .why-more { visibility: hidden; }
 details.receipt p { margin: 6px 0 0 38px; font-size: 16px; color: var(--muted); }
+details.personal-reading { margin: 6px 0; font-size: 18px; color: var(--ink); }
+details.personal-reading summary { min-height: 44px; cursor: pointer; padding: 10px 0; color: var(--accent); font-weight: 600; }
+details.personal-reading p { margin: 0 0 10px; line-height: 1.4; overflow-wrap: anywhere; }
+details.personal-reading .placement { color: var(--muted); font-size: 16px; }
 .receipt.against .g { color: var(--muted); }
 .bar { height: 6px; border-radius: 6px; background: var(--surface2); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
@@ -270,6 +274,76 @@ textarea { min-height: 84px; resize: vertical; }
 .share .w { font-family: var(--text); font-size: 48px; font-style: italic; line-height: 1; }
 .plusmark { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { body { transition: none; } }
+/* Almanac inherits the installed typefaces and daylight palettes. */
+.jr-link,.jr-ref,.jr-switch,.jr-open,.jr-start {
+  min-height:44px; background:none; color:var(--ink); border:0; padding:0;
+  text-align:left; line-height:1.28; overflow-wrap:anywhere;
+}
+.jr-link,.jr-ref,.jr-open>span:last-child { color:color-mix(in srgb,var(--accent),var(--ink) 24%); font-weight:600; }
+.jr-link { text-decoration:underline; text-underline-offset:.18em; text-decoration-thickness:1px; }
+.jr-actions,.jr-day,.jr-axis,.jr-open,.jr-statline,.jr-switch { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.jr-actions,.jr-day,.jr-statline { flex-wrap:wrap; row-gap:0; }
+.jr-day .jr-link { font-size:16px; }
+.jr-tabs { display:flex; flex-wrap:wrap; gap:6px; }
+.jr-tabs .chip,.app [data-act="logsheet"] { min-height:42px; font-size:16px; overflow-wrap:anywhere; }
+.jr-tabs .chip { max-width:100%; }
+.jr-tally { color:var(--muted); margin:-4px 0 0; font-size:16px; }
+.jr-empty,.jr-panel,.jr-history,.jr-trace,.jr-stats { overflow-wrap:anywhere; }
+.jr-panel { padding:16px 18px 10px; }
+.jr-panel p,.jr-trace p,.jr-transfer p,.jr-review p,.jr-receipt { margin:4px 0; line-height:1.36; text-wrap:pretty; }
+.jr-start { font:400 clamp(20px,5.7vw,24px)/1.25 var(--display); }
+.jr-plot { display:block; width:100%; color:var(--accent); }
+.jr-axis { color:var(--muted); font-size:15px; margin:0 0 10px; }
+.jr-switch { width:100%; border-top:1px solid var(--line); padding:9px 0; margin-top:4px; font-weight:600; }
+.jr-switch>span+span { display:flex; align-items:center; padding:3px; border-radius:99px; width:46px; background:var(--muted); }
+.jr-switch>span+span span { width:21px; height:21px; background:var(--surface); border-radius:50%; }
+.jr-switch[aria-checked=true]>span+span { justify-content:flex-end; background:var(--accent); }
+.jr-how,.jr-proof,.jr-stats,.jr-review,.jr-trace { font-size:16.5px; }
+:is(.jr-how,.jr-proof,.jr-stats,.jr-review,.jr-trace) summary {
+  color:color-mix(in srgb,var(--accent),var(--ink) 24%); cursor:pointer; min-height:44px;
+  line-height:1.35; padding:11px 0; font-weight:600;
+}
+.jr-stats { padding-block:6px; }
+.jr-statline { padding:6px 0; border-bottom:1px solid var(--line); }
+.jr-statline span { color:var(--muted); }
+.jr-answers { display:grid; gap:6px; grid-template-columns:1fr 1.2fr 1fr; margin:8px 0 0; }
+.jr-answers button { cursor:pointer; font-size:17px; font-weight:500; min-height:44px; padding:6px 2px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--ink); }
+.jr-answers button[aria-pressed=true] { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.jr-history h2 { padding:4px 0; }
+.jr-row { border-top:1px solid var(--line); padding:12px 0; }
+.jr-open { width:100%; }
+.jr-open>span:last-child { font-size:16px; flex:none; }
+.jr-copy { display:grid; gap:4px; }
+.jr-copy strong { font-size:18px; font-weight:600; }
+.jr-prompt { font-size:17px; margin:10px 0 4px; }
+.jr-when { font-size:19px; margin:0; }
+.jr-ref { width:100%; display:block; border-bottom:1px solid var(--line); }
+.jr-trace { border-top:1px solid var(--line); margin-top:6px; }
+.jr-trace blockquote { margin:8px 0; padding:6px 14px; border-left:2px solid var(--accent); white-space:pre-line; font-size:18px; }
+.jr-transfer { text-align:center; }
+.jr-reviewlist { max-height:28vh; overflow:auto; }
+.jr-reviewlist p { padding-block:5px; border-bottom:1px solid var(--line); }
+.jr-review ul { padding-inline-start:20px; }
+.jr-review ul:empty,#jr-error:empty,#jr-matches:empty { display:none; }
+.jr-save { position:sticky; bottom:-1px; padding-block:8px 0; background:var(--bg); z-index:1; }
+.sheet:has(.jr-save) { gap:10px; scroll-padding-bottom:75px; }
+.sheet:has(.journal-title)>p { margin-block:0; line-height:1.38; }
+.sheet:has(.journal-title) .field label { font-size:16px; }
+.jr-link-choice { display:flex; align-items:flex-start; gap:10px; min-height:44px; margin:8px 0; }
+.jr-link-choice input { flex:none; width:20px; height:20px; margin:2px 0; accent-color:var(--accent); }
+#jr-filter { font-size:18px; min-height:48px; text-overflow:ellipsis; }
+#jr-time,#jr-note,#jr-recall { scroll-margin-bottom:80px; }
+.journal-title { padding-right:62px; font-size:24px; line-height:1.25; }
+#jr-error { margin:0; font-weight:600; }
+#jr-note,#jr-paste,#jr-recall,#jr-file,#jr-time,#jr-city { min-width:0; max-width:100%; width:100%; font-size:17px; }
+#jr-file { padding-inline:0; }
+#jr-matches p { margin:6px 0; }
+@media (max-width:360px) {
+  .jr-panel { padding-inline:13px; }
+  .app .between:has([data-act="logsheet"]) { flex-wrap:wrap; }
+  .jr-tabs .chip { padding:6px 10px; }
+}
+
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -290,7 +364,7 @@ textarea { min-height: 84px; resize: vertical; }
 </div></nav>
 <div id="layer"></div>
 
-<script src="./core.js?v=a17f0957"></script>
+<script src="./core.js?v=d4a61c91"></script>
 <script>
 (function () {
 'use strict';
@@ -345,7 +419,7 @@ function compassBookings(want) {
 function activityStamp(d) { return d.forWaveAt || d.at; }
 function dayStatus(gl, key) {
   if (!COMPASS_WEB && !(HOST && HOST.native)) return null;
-  var entries = S.done.filter(function (d) { return d.want === gl.want && ymd(activityStamp(d)) === key; });
+  var entries = S.done.filter(function (d) { return !d.journalOnly && d.want === gl.want && ymd(activityStamp(d)) === key; });
   var count = entries.filter(function (d) { return d.how !== 'skip'; }).length;
   var repeat = showOf(gl) === 'all' && gl.per === 'day' && count > 0 && count < gl.times && count === entries.length;
   var bookings = compassBookings(gl.want).filter(function (b) {
@@ -390,6 +464,15 @@ function compassStart(w) {
   var at = w.id.indexOf('find:') === 0 ? w.start : w.at || w.start;
   return w.offered || Math.floor(+new Date(at) / 60000) * 60000;
 }
+// Leave personal timing details inside Astrowaves. Calendar descriptions,
+// reminder previews, screenshots for sharing and the Compass proposal can
+// retain the ordinary sky reasons without describing the person's chart.
+function outsideReason(s) {
+  return /\bnatal\b|your chart/i.test(s) ? '' : (s || '');
+}
+function outsideNotes(w) {
+  return (w.why || []).map(outsideReason).filter(Boolean).join('; ');
+}
 // Freeze the offered minute while a sheet is open. If the peak has
 // passed, the person can still begin while the wave is in progress.
 function updateWaveOffer(w) {
@@ -422,7 +505,7 @@ function goToCompass(w, minutes, start, enable, booked) {
       toast('Choose the time again to continue.'); return;
     }
     proposal = { title: goalName(goal.mine), want: goal.want, start: start, minutes: minutes || goal.dur,
-      sourceZone: tz(), reason: w.reason || '', step: w.oneOff ? '' : (P.GOALS[goal.want] || {}).step || '' };
+      sourceZone: tz(), reason: outsideReason(w.reason), step: w.oneOff ? '' : (P.GOALS[goal.want] || {}).step || '' };
     if (w.oneOff) proposal.oneOff = true;
   }
   try {
@@ -517,7 +600,7 @@ function showChoice(forWhat, val) {
 function showOf(gl) { return gl.show === 'all' ? 'all' : 'best'; }
 // "Only the best" is the single best time of each day for that activity, so there is something every day; the
 // day's best is judged over the whole day, so it doesn't change as earlier waves pass.
-function dayTop(w) { var pg = w.goal; return bestOf(pg.windows.filter(function (x) { return ymd(x.start) === ymd(w.start) && !x.clash && !x.tooLate; })) === w; }
+function dayTop(w) { var pg = w.goal; return dailyChoice(pg.windows.filter(function (x) { return ymd(x.start) === ymd(w.start) && !x.clash && !x.tooLate; })) === w; }
 function shows(gl, w) { return showOf(gl) === 'all' || (w.goal ? dayTop(w) : w.tier === 'strong'); }
 function readOften(id) { var v = document.getElementById(id).value.split('|'); return { per: v[0], times: +v[1] }; }
 function splitCard(text, act, i) {
@@ -634,13 +717,15 @@ function forgetBrowserLinks() {
   } catch (e) { /* A visit is optional when tab storage isn't available. */ }
 }
 function resetSession(replacement) {
+  if (Journal) Journal.reset();
   clearTimeout(STAT_T); STATQ = []; hostQ = [];
   forgetBrowserLinks();
   S = Object.assign(blank(), replacement || {});
   OB = { step: 0, text: '', guess: [], pick: null, flavor: null, times: 2, per: 'any', show: 'best' };
   FIND = { want: null, minutes: null, when: null, text: '', oneOff: false }; FOUND = {};
   CAL = null; BUSY = VISIT ? compassBlocks() : []; PLAN = null; PICKS = []; GS = null;
-  MCACHE = {}; MEET = null; RARE = null; SUN = null; SKYEV = null;
+  MCACHE = {}; MEET = null; RARE = null; RARE_ID = null; SUN = null; SKYEV = null;
+  if (typeof longView === 'function') longView.c = {};
   TAB = 'today'; WEEK_GOAL = 'all'; NOW_OFF = 0; LONG = 0;
   phoneCheckIn = null; offeredCalendars = false; visitPrompt = null;
   closeSheet(); render();
@@ -687,9 +772,21 @@ if (!HOST) {
       S.stats = false; S.statHold = []; STATQ = []; clearTimeout(STAT_T);
       if (TAB === 'you') render();
     }
-    if (!fresh || !Array.isArray(fresh.done) || JSON.stringify(fresh.done) === JSON.stringify(S.done)) return;
+    if (!fresh || !Array.isArray(fresh.done)) return;
+    var changed = JSON.stringify(fresh.done) !== JSON.stringify(S.done);
+    if (Journal) {
+      // A paused chart, changed activity or timing switch also invalidates
+      // picks in a second tab, even when the number of logs hasn't changed.
+      ['goals','chartPaused','birth','loc','wake','sleep','saved'].forEach(function (k) {
+        if (k in fresh && JSON.stringify(fresh[k]) !== JSON.stringify(S[k])) {
+          S[k] = fresh[k]; changed = true;
+        }
+      });
+    }
+    if (!changed) return;
     S.done = fresh.done;
-    PLAN = null;
+    if (Journal) Journal.invalidate();
+    PLAN = null; MCACHE = {}; RARE = null; if (FIND) delete FIND.result;
     if (!layer.innerHTML && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) render();
   };
   window.addEventListener('storage', function (e) {
@@ -700,9 +797,12 @@ if (!HOST) {
 function save() {
   // Changing a search or dismissing a hint must not persist a one-off city.
   if (quickSearch()) return;
+  if (Journal) Journal.invalidate();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   if (HOST) host('save', S);
   PLAN = null;
+  MCACHE = {};
+  if (typeof longView === 'function') longView.c = {};
 }
 var hostQ = [];
 function host(a, d) { hostQ.push({ a: a, d: d }); if (hostQ.length === 1) setTimeout(flushHost, 0); }
@@ -792,7 +892,20 @@ function paint() {
 
 // ---------- the plan ----------
 var PLAN = null, PLAN_AT = 0;
-function natal() { return S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null; }
+function natal() { return !S.chartPaused && S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null; }
+function toggleChartTiming() {
+  if (!S.birth || !S.birth.utc) return;
+  if (Journal) {
+    var error = Journal.pauseChart(!S.chartPaused);
+    if (error) return toast(error);
+    return render();
+  }
+  S.chartPaused = !S.chartPaused;
+  FOUND = {};
+  if (FIND) delete FIND.result;
+  save();
+  render();
+}
 function plan() {
   if (!S.loc || !S.goals.length) return null;
   if (PLAN && Date.now() - PLAN_AT < 10 * 60000) return PLAN;
@@ -809,15 +922,19 @@ function clash(w) { return overlaps(w).filter(function (e) { return !e.free; })[
 function alsoOn(w) { return overlaps(w).filter(function (e) { return e.free; })[0] || null; }
 // One time to act on per activity: the best wave still ahead today, or else the best on the next day that has one.
 function bestOf(xs) { return xs.slice().sort(function (a, b) { return (b.score - a.score) || (new Date(a.start) - new Date(b.start)); })[0] || null; }
+function dailyChoice(xs) {
+  var base = bestOf(xs);
+  return Journal ? Journal.choose(xs, base) : base;
+}
 // Every screen that names "the best time" (setup, Today, Now, Week, Plan my week) asks these two, so they agree.
 function ahead(pg) {
   var now = COMPASS_WEB || (HOST && HOST.native) ? Math.ceil(Date.now() / 60000) * 60000 : Date.now();
   return pg.windows.filter(function (w) {
     return +new Date(w.end) > now && !w.clash && !w.tooLate && shows(pg.mine, w) &&
-      !S.done.some(function (d) { return d.wave === w.id; });
+      !S.done.some(function (d) { return !d.journalOnly && d.wave === w.id; });
   });
 }
-function dayBest(pg, key) { return bestOf(ahead(pg).filter(function (w) { return ymd(w.start) === key; })); }
+function dayBest(pg, key) { return dailyChoice(ahead(pg).filter(function (w) { return ymd(w.start) === key; })); }
 function pickFor(pg) {
   var key = ymd(new Date()), status = dayStatus(pg.mine, key);
   if (status) return { pg: pg, today: true, status: status };
@@ -874,6 +991,7 @@ function pickCard(k) {
   h += '<div class="pt"><span class="time num">' + (k.today ? '' : '<span class="pday">' + esc(dayName(at)) + '</span> ') + hm(at) + '<small>' + ap(at) + '</small></span><span class="pw">' + (S.glyphs && GL[w.planet] ? '<span class="g" style="font-style:normal">' + GL[w.planet] + V + '</span> ' : '') + esc(word(w.planet, gl)) + '</span></div>';
   h += '<div class="small muted">' + (k.today ? esc(w.reason || 'Your best time today') : 'Next suggestion' + (w.reason ? ' · ' + esc(w.reason) : '')) + '</div>';
   if (w.natal) h += '<div class="small" style="font-weight:600">Timed to your chart</div>';
+  if (Journal && Journal.difference(w)) h += '<div class="small">Picked from your Almanac</div>';
   if (k.today && !document.hidden && !layer.innerHTML) remember(w);
   if (k.today && (P.GOALS[gl.want] || {}).step) h += '<div class="small">To start, ' + esc(P.GOALS[gl.want].step) + '.</div>';
   if (alsoOn(w)) h += '<div class="small muted">' + esc(alsoOn(w).title) + ' is on your calendar then, marked free</div>';
@@ -994,6 +1112,7 @@ function onboarding() {
     '<p class="muted">Pick something you want to do more often and Astrowaves will use the sky over your city to suggest a time.</p>' +
     '<div style="flex:1"></div><button class="btn wide" data-act="ob-next">Begin</button>' +
     (COMPASS_WEB && !VISIT ? '<button class="btn soft wide" data-act="quick-once">Find a time just once</button>' : '') +
+    (Journal && !VISIT ? '<button class="jr-link" data-act="jr-import">Bring in my record</button>' : '') +
     '<p class="small muted">' + (COMPASS_WEB ? 'You can use Astrowaves here without a Compass account.' : 'Your activities and birth details stay on this device.') + '</p></div>';
   if (OB.step === 1) {
     var guess = OB.text ? P.match(OB.text).slice(0, 3) : [], many = OB.keepOne ? '' : splitCard(OB.text, 'ob-split');
@@ -1136,7 +1255,7 @@ function logLine(gl, how, w) {
 }
 function doneIn(gl) {
   var start = periodStart(gl.per === 'any' || !gl.per ? 'week' : gl.per);
-  return S.done.filter(function (x) { return x.want === gl.want && x.how !== 'skip' && +new Date(activityStamp(x)) >= start; }).length;
+  return S.done.filter(function (x) { return !x.journalOnly && x.want === gl.want && x.how !== 'skip' && +new Date(activityStamp(x)) >= start; }).length;
 }
 
 function noActivities() {
@@ -1210,10 +1329,18 @@ function moonLine() {
       (v ? ', void until ' + tm(v.end) : '') + ') and ' + asp + '.</div>';
   } catch (e) { return ''; }
 }
-var RARE = null;
-function rareKey() { return 'aw-rare-' + ymd(new Date()) + ':' + S.goals.map(function (x) { return x.want; }).join(',') + ':' + S.loc.lat; }
+var RARE = null, RARE_ID = null;
+function rareKey() {
+  return 'aw-rare-2-' + JSON.stringify([ymd(new Date()), S.goals.map(function (x) { return [x.want, actOf(x)]; }),
+    S.loc.lat, S.loc.lon, tz(), S.wake, S.sleep]);
+}
 function rareBanner() {
-  if (!RARE) { try { RARE = JSON.parse(localStorage.getItem(rareKey()) || 'null'); } catch (e) {} }
+  // A personal calculation belongs in memory only. An old day's cached
+  // reading must not follow a change of activity, chart or location.
+  var key = rareKey(), birth = !S.chartPaused && S.birth && S.birth.utc;
+  var id = JSON.stringify([key, birth]);
+  if (RARE_ID !== id) { RARE = null; RARE_ID = id; }
+  if (!RARE && !birth) { try { RARE = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {} }
   if (!RARE) { setTimeout(computeRare, 1200); return ''; }
   var hit = RARE.filter(function (r) { return r.rare; })[0]; if (!hit) return '';
   return '<div class="span" style="background:var(--warm);color:var(--bg)"><span class="g" style="color:var(--bg)">' + (GL[hit.planet] || '\u2726') + V + '</span><span><span class="eyebrow" style="color:inherit;opacity:.85">Today is one of the good ones</span><br><strong>For ' + esc(nameFor(hit.want)).toLowerCase() + '</strong>, today ranks in the top ' + hit.top + '% of the next four months.<br><span class="small">' + esc(hit.why.slice(0, 2).join(', ')) + '</span></span></div>';
@@ -1230,7 +1357,9 @@ function computeRare() {
       var AP = (window.RULES.acts.filter(function (a) { return a.key === P.GOALS[gl.want].act; })[0] || {}).planets || {}, pl = Object.keys(AP).sort(function (a, b) { return AP[b] - AP[a]; })[0];
       return { want: gl.want, rare: top <= 2 && crest && today.score > 0, top: top, why: today.why, planet: pl };
     });
-    try { localStorage.setItem(rareKey(), JSON.stringify(RARE)); } catch (e) {}
+    if (!S.birth || !S.birth.utc || S.chartPaused) {
+      try { localStorage.setItem(rareKey(), JSON.stringify(RARE)); } catch (e) {}
+    }
   } catch (e) { RARE = []; }
   RARE_BUSY = false;
   if (TAB === 'today' && !layer.innerHTML) render();
@@ -1285,6 +1414,7 @@ function remember(w, minutes) {
     S.seen.push(seen);
   }
   seen.at = at;
+  if (Journal && minutes) seen.reserved = true;
   seen.after = Math.max(seen.end, ready);
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
 }
@@ -1338,7 +1468,7 @@ function dueSuggestions() {
     if (bookings.length && !w.booking) return false;
     var end = w.booking ? w.booking.end : w.after;
     if (end > now || end <= now - 20 * 3600e3) return false;
-    return !S.done.some(function (d) { return d.wave === w.id || (d.want === w.goal.want && ymd(activityStamp(d)) === ymd(w.at || w.start)); });
+    return !S.done.some(function (d) { return !d.journalOnly && (d.wave === w.id || (d.want === w.goal.want && ymd(activityStamp(d)) === ymd(w.at || w.start))); });
   }).sort(function (a, b) { return a.end - b.end; });
 }
 var phoneCheckIn = null;
@@ -1375,8 +1505,11 @@ function reflectCard() {
 var MCACHE = {};
 function myActs() { var m = {}; S.goals.forEach(function (x) { m[x.want] = actOf(x); }); return m; }
 function momentAt(t) {
-  var k = Math.floor(+t / 6e5) + ':' + S.loc.lat; if (MCACHE[k]) return MCACHE[k];
-  var m = P.moment({ acts: myActs(), now: new Date(), at: t, lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep }); MCACHE = {}; MCACHE[k] = m; return m;
+  var acts = myActs(), at = Math.floor(+t / 60000) * 60000;
+  var k = JSON.stringify([at, S.loc.lat, S.loc.lon, tz(), S.wake, S.sleep, acts, !S.chartPaused && S.birth && S.birth.utc]);
+  if (MCACHE[k]) return MCACHE[k];
+  var m = P.moment({ acts: acts, now: new Date(), at: new Date(at), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep, natal: natal() });
+  MCACHE = {}; MCACHE[k] = m; return m;
 }
 function nowView() {
   var t = new Date(Date.now() + NOW_OFF * 60000), m = momentAt(t), mine = S.goals.map(function (x) { return x.want; });
@@ -1388,10 +1521,10 @@ function nowView() {
   h += '<input type="range" id="now-range" min="0" max="1440" step="15" value="' + NOW_OFF + '" aria-label="Look ahead up to a day" style="width:100%;accent-color:var(--accent)">';
   var hp = m.head && m.head.planet;
   h += '<div class="hero" style="' + (hp ? 'background:color-mix(in srgb, ' + pc(hp) + ' 62%, #141A33)' : '') + '"><div class="top"><span>' + esc(lbl) + '</span><span>' + (m.until ? 'until ' + tm(m.until) : '') + '</span></div><div class="big"><span class="time" style="font-size:44px;font-style:italic">A time to ' + esc((word(hp) || 'pause').toLowerCase()) + '</span></div>' +
-    '<div class="small" style="opacity:.9">' + (hp ? g(hp) + ' ' + esc(m.head.say) + (m.head.at ? ' at ' + tm(m.head.at) : '') + ' · ' : '') + gs(m.moon.sign) + 'Moon in ' + esc(m.moon.sign) + (m.moon.isVoid ? ', void' : '') + ' · ' + gs(m.rising) + esc(m.rising) + ' rising' + (m.hour ? ' · ' + g(m.hour.planet) + ' ' + esc(m.hour.planet) + ' hour' : '') + '</div></div>';
+    '<div class="small" style="opacity:.9">' + (hp ? g(hp) + ' ' + esc(localSkyLabel(m.head.say)) + (m.head.at ? ' at ' + tm(m.head.at) : '') + ' · ' : '') + gs(m.moon.sign) + 'Moon in ' + esc(m.moon.sign) + (m.moon.isVoid ? ', void' : '') + ' · ' + gs(m.rising) + esc(m.rising) + ' rising' + (m.hour ? ' · ' + g(m.hour.planet) + ' ' + esc(m.hour.planet) + ' hour' : '') + '</div></div>';
   var row = function (r) {
     var tier = tierOf(r);
-    return '<button class="suit' + (mine.indexOf(r.want) >= 0 ? ' mine' : '') + '" data-act="suit" data-v="' + r.want + '"><span class="nm" style="min-width:0"><strong>' + esc(nameFor(r.want)) + '</strong> <span class="muted">' + (r.planet ? g(r.planet) + ' ' + esc(word(r.planet)) : '') + '</span><br><span class="small muted">' + esc(r.why.slice(0, 3).join(' · ') || 'Nothing in particular') + (r.warn.length ? ' · against it: ' + esc(r.warn.join(', ')) : '') + '</span></span><span><span class="bar"><i style="width:' + Math.max(6, Math.min(100, 100 * r.score / max)) + '%"></i></span><span class="tier ' + tier + '" style="display:inline-block;margin-top:6px">' + ({ strong: 'Strong', supportive: 'Supportive', open: 'Open' })[tier] + '</span></span></button>';
+    return '<button class="suit' + (mine.indexOf(r.want) >= 0 ? ' mine' : '') + '" data-act="suit" data-v="' + r.want + '"><span class="nm" style="min-width:0"><strong>' + esc(nameFor(r.want)) + '</strong> <span class="muted">' + (r.planet ? g(r.planet) + ' ' + esc(word(r.planet)) : '') + '</span><br><span class="small muted">' + esc(localReasons(r).slice(0, 3).map(localSkyLabel).join(' · ') || '') + (r.warn.length ? ' · against it: ' + esc(r.warn.join(', ')) : '') + '</span></span><span><span class="bar"><i style="width:' + Math.max(6, Math.min(100, 100 * r.score / max)) + '%"></i></span><span class="tier ' + tier + '" style="display:inline-block;margin-top:6px">' + ({ strong: 'Strong', supportive: 'Supportive', open: 'Open' })[tier] + '</span></span></button>' + chartDetails(r, P.GOALS[r.want].act, t);
   };
   var tierOf = function (r) { return r.score >= 4 ? 'strong' : r.score >= 2 ? 'supportive' : 'open'; };
   h += '<div class="eyebrow" style="margin:6px 0 2px">Your activities right now</div>' + S.goals.map(function (gl) {
@@ -1399,8 +1532,13 @@ function nowView() {
     var pg = (plan() || { goals: [] }).goals.filter(function (x) { return x.want === gl.want; })[0], pk = pg ? pickFor(pg) : null;
     var nx = pk && pk.w && +new Date(pk.w.at || pk.w.start) > +t ? pk.w : null;
     return '<div class="pick" style="--pc:' + goalColor(gl.want) + '"><strong>' + esc(goalName(gl)) + '</strong><div class="small">' +
-      (good ? (tierOf(r) === 'strong' ? 'A strong time for it' : 'A good time for it') + (r.why.length ? ' (' + esc(r.why.slice(0, 2).join(' · ')) + ')' : '') : 'Not a standout time for it') +
-      (nx ? (good ? ', with the next wave ' + (dayName(nx.at || nx.start) === 'Today' ? 'at ' : dayName(nx.at || nx.start).toLowerCase() + ' at ') + tm(nx.at || nx.start) : ', and ' + (dayName(nx.at || nx.start) === 'Today' ? '' : dayName(nx.at || nx.start).toLowerCase() + ' at ') + tm(nx.at || nx.start) + ' will be better') : '') + '.</div></div>';
+      (good ? (tierOf(r) === 'strong' ? 'Strong match' : 'Supportive timing') : 'Quiet timing') +
+      (good && localReasons(r).length ? ' · ' + esc(localReasons(r).slice(0, 2).map(localSkyLabel).join(' · ')) : '') +
+      (r && r.warn.length ? '<br>' + esc(r.warn.join(' · ')) : '') +
+      (nx ? '<br>Next wave · ' + esc(dayName(nx.at || nx.start)) + ' at ' + tm(nx.at || nx.start) : '') +
+      '</div>' + chartDetails(r, actOf(gl), t) + (Journal ? Journal.trace(r, gl, t, true) : '') +
+      (Journal ? '<div class="jr-actions">' + (NOW_OFF === 0 ? '<button class="jr-link" data-act="suit" data-v="' + gl.want + '">Log a session</button>' : '') +
+        (nx ? '<button class="jr-link" data-act="wave" data-id="' + esc(nx.id) + '">See wave</button>' : '') + '</div>' : '') + '</div>';
   }).join('');
   var others = m.ranked.filter(function (r) { return mine.indexOf(r.want) < 0 && tierOf(r) !== 'open'; }).slice(0, 6);
   if (others.length) h += '<details class="more"><summary>What else this moment suits</summary>' + others.map(row).join('') + '</details>';
@@ -1555,9 +1693,10 @@ function longView(gls) {
   if (!plusOn()) return plusPitch('The longer view looks up to ninety days ahead for runs of good days, so you can place the bigger things.');
   var h = '';
   gls.forEach(function (pg) {
-    var key = 'L' + LONG + pg.want + ymd(new Date()), cache = longView.c = longView.c || {};
-    var days = cache[key] || (cache[key] = P.tides({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep }, pg.want, LONG, natal()));
-    var sp = P.spans(days, null, null, pg.want), mx = Math.max.apply(null, days.map(function (d) { return d.score; }).concat([3]));
+    var act = actOf(pg.mine), key = JSON.stringify([LONG, pg.want, act, ymd(new Date()), S.loc.lat, S.loc.lon, tz(), S.wake, S.sleep, !S.chartPaused && S.birth && S.birth.utc]);
+    var cache = longView.c = longView.c || {};
+    var days = cache[key] || (cache[key] = P.tides({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep }, pg.want, LONG, natal(), act));
+    var sp = P.spans(days, null, null, pg.want, act), mx = Math.max.apply(null, days.map(function (d) { return d.score; }).concat([3]));
     h += '<div class="card"><div class="between"><h2>' + esc(goalName(pg.mine)) + '</h2><span class="small muted">' + sp.length + ' runs of easier days</span></div>' +
       calGrid(days, mx, goalColor(pg.want)) +
       '<div class="list">' + sp.slice(0, 8).map(function (s) { return '<button class="item" data-act="spanlong" data-want="' + pg.want + '" data-start="' + (+new Date(s.start)) + '">' + g(s.planet) + '<span class="t" style="font-size:15px">' + parts(s.start, { month: 'short', day: 'numeric' }) + '</span><span style="min-width:0">' + esc(parts(s.start, { weekday: 'short' }) + ' to ' + parts(new Date(+new Date(s.end) - 6e4), { weekday: 'short', month: 'short', day: 'numeric' })) + ' <span class="muted">· ' + esc(s.reason) + (s.top <= 10 ? ' · in the best ' + s.top + '% of the next ' + LONG + ' days' : '') + '</span></span>' + (s.tier === 'strong' ? '<span class="tier strong">Strong</span>' : '<span></span>') + '</button>'; }).join('') + '</div></div>';
@@ -1572,7 +1711,7 @@ function flavorSuggestion() {
   var out = '';
   S.goals.forEach(function (gl, i) {
     var F = P.FLAVORS[gl.want]; if (!F || out) return;
-    var caught = S.done.filter(function (d) { return d.want === gl.want && d.how === 'caught' && d.planet; });
+    var caught = S.done.filter(function (d) { return !d.journalOnly && d.want === gl.want && d.how === 'caught' && d.planet; });
     if (caught.length < 8 || (S.flavorAsked && S.flavorAsked[gl.want] != null && S.done.length - S.flavorAsked[gl.want] < 15)) return;
     var fit = function (act) { var Pw = P.ACTS_PLANETS(act); return caught.reduce(function (n, d) { return n + (Pw[d.planet] || 0); }, 0) / caught.length; };
     var mine = fit(actOf(gl)), best = F.map(function (f) { return { f: f, v: fit(f[2]) }; }).sort(function (a, b) { return b.v - a.v; })[0];
@@ -1584,6 +1723,7 @@ function flavorSuggestion() {
   return out;
 }
 function almanac() {
+  if (Journal) return Journal.almanac();
   var d = S.done.slice().sort(function (a, b) { return new Date(activityStamp(b)) - new Date(activityStamp(a)); });
   var caught = d.filter(function (x) { return x.how === 'caught'; }).length, other = d.filter(function (x) { return x.how === 'other' && !x.via; }).length;
   var reported = d.filter(function (x) { return x.how === 'other' && x.via === 'compass'; }).length;
@@ -1592,7 +1732,7 @@ function almanac() {
   // The record is counted in the person's own activities (Kathy Sierra: progress at the thing, never at the app).
   var since = function (days) { return Date.now() - days * 864e5; };
   h += S.goals.map(function (gl) {
-    var mine = d.filter(function (x) { return x.want === gl.want && x.how !== 'skip'; }), wk = mine.filter(function (x) { return +new Date(activityStamp(x)) >= periodStart('week'); }).length, mo = mine.filter(function (x) { return +new Date(activityStamp(x)) >= since(30); }).length;
+    var mine = d.filter(function (x) { return !x.journalOnly && x.want === gl.want && x.how !== 'skip'; }), wk = mine.filter(function (x) { return +new Date(activityStamp(x)) >= periodStart('week'); }).length, mo = mine.filter(function (x) { return +new Date(activityStamp(x)) >= since(30); }).length;
     return '<div class="card row" style="gap:12px;align-items:center"><span class="g gdot" style="--gc:' + goalColor(gl.want) + '">' + topGlyph(gl.want) + V + '</span><span style="flex:1;min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">' + (mo ? mo + (mo === 1 ? ' time' : ' times') + ' in the last 30 days' : 'Nothing recorded yet') + '</span></span><span class="num" style="font-size:30px;color:' + goalColor(gl.want) + '">' + wk + '</span><span class="small muted" style="width:3.5em">this week</span></div>';
   }).join('') + (caught + other ? '<p class="small muted" style="margin:0">' + caught + ' caught on the wave' + (other ? ', ' + other + ' done at another time' : '') + '.</p>' : '');
   if (manual) h += '<p class="small muted">Logged separately · ' + manual + '</p>';
@@ -1625,7 +1765,12 @@ function you() {
   h += '<div><div class="between"><div class="eyebrow">What you are making room for</div>' + (plusOn() ? '' : '<span class="small muted">' + S.goals.length + ' of 2 on Free</span>') + '</div><div class="list" style="margin-top:4px">' + S.goals.map(function (gl, i) {
     return '<button class="item" style="grid-template-columns:36px minmax(0,1fr) auto" data-act="editgoal" data-i="' + i + '"><span class="g gdot" style="--gc:' + goalColor(gl.want) + '">' + topGlyph(gl.want) + V + '</span><span style="min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">' + esc(oftenWord(gl).replace(/^./, function (c) { return c.toUpperCase(); })) + ' \u00B7 ' + (showOf(gl) === 'all' ? 'every good wave' : 'only the best') + ' \u00B7 read as ' + esc(P.GOALS[gl.want].name.toLowerCase()) + (feelOf(gl) ? ', ' + esc(feelOf(gl).toLowerCase()) : '') + '</span></span><span class="muted">Edit</span></button>';
   }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">In this preview, you can get suggestions for two activities at a time.</p>') + '</div>';
-  h += '<div class="card"><strong>Your chart</strong><p class="small muted" style="margin:4px 0 0">' + (S.birth && S.birth.utc ? '“Timed to your chart” marks suggestions that use your birth chart.' : 'If you add your birthday, Astrowaves can use your birth chart when it looks for times.') + '</p>' + chartBlock() + '</div>';
+  h += '<div class="card"><strong>Your chart</strong><p class="small muted" style="margin:4px 0 0">' + (S.birth && S.birth.utc ?
+    (S.chartPaused ? 'Your birth details are saved, and suggestions use only the sky where you are.' : 'In Now or on a wave, tap a planet in your chart to see why it matters for that activity.') :
+    'You can use your birth chart to compare activities in Now and find times that fit your day.') + '</p>' +
+    (S.birth && S.birth.utc ? '<button type="button" class="chip" data-act="chart-timing" style="margin-top:10px">' +
+      (S.chartPaused ? 'Resume chart timing' : 'Pause chart timing') + '</button>' : '') +
+    (Journal ? Journal.chartOptions() : '') + chartBlock() + '</div>';
   h += '<div class="card"><strong>Your day</strong>' + dayHours() + '</div>';
   if (HOST && HOST.native) h += calendarPanel();
   h += '<div class="card"><div class="field"><label for="you-city">Place</label><select id="you-city"><option value="">' + esc(S.loc ? S.loc.city || 'Current location' : 'Choose') + '</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div></div>';
@@ -1661,14 +1806,15 @@ function plusCard() {
 function plusPitch(msg) { return '<div class="card"><span class="plusmark">PLUS</span><p>' + esc(msg) + '</p><button class="btn" data-tab="you">See Plus</button></div>'; }
 function chartBlock() {
   var b = S.birth || {};
+  var originalOffset = Journal && Number.isFinite(b.offset);
   var h = '<div class="row" style="margin-top:8px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:130px"><label for="b-date">Birth date</label><input type="date" id="b-date" value="' + esc(b.date || '') + '"></div><div class="field" style="flex:1;min-width:110px"><label for="b-time">Birth time</label><input type="time" id="b-time" aria-describedby="b-help" value="' + esc(b.time || '') + '"></div></div>' +
-    '<div class="field" style="margin-top:8px"><label for="b-city">Where you were born</label><select id="b-city"><option value="">A city not listed here</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '"' + (b.city === c[0] ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('') + '</select></div>' +
-    '<div class="field" style="margin-top:8px"><label for="b-tz">If your city isn\u2019t listed, the time zone where you were born</label><select id="b-tz">' + TZS.map(function (z) { return '<option' + ((b.tz || tz()) === z ? ' selected' : '') + '>' + z + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field" style="margin-top:8px"><label for="b-city">Where you were born</label><select id="b-city"><option value="">' + esc(originalOffset && b.city ? b.city + ' (saved)' : 'A city not listed here') + '</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '"' + (!originalOffset && b.city === c[0] ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field" style="margin-top:8px"><label for="b-tz">If your city isn\u2019t listed, the time zone where you were born</label><select id="b-tz">' + (originalOffset ? '<option value="fixed" selected>Saved offset · ' + esc(Journal.offsetLabel(b.offset)) + '</option>' : '') + TZS.map(function (z) { return '<option' + (!originalOffset && (b.tz || tz()) === z ? ' selected' : '') + '>' + z + '</option>'; }).join('') + '</select></div>' +
     '<p class="small muted" id="b-help">If you leave the time blank, Astrowaves estimates your chart using noon in the birth time zone.</p>' +
     '<p class="small" role="alert" id="b-error"></p>' +
     '<button class="btn ' + (S.onboarded ? 'soft' : 'wide') + '" data-act="birth" style="margin-top:10px">' + (S.onboarded ? 'Save my chart' : 'Use my chart') + '</button>';
   if (b.utc) {
-    var N = P.natalPositions(b.utc), list = natalToday(N);
+    var N = P.natalPositions(b.utc), list = S.chartPaused ? {} : natalToday(N);
     h += '<div class="list" style="margin-top:10px">' + Object.keys(GL).map(function (pl) { return '<div class="item" style="grid-template-columns:26px 92px minmax(0,1fr)"><span class="g" style="color:var(--accent);text-align:center">' + GL[pl] + V + '</span><span class="small">' + esc(Sky.dms(N[pl])) + '</span><span class="small muted">' + esc(list[pl] || '') + '</span></div>'; }).join('') + '</div>';
   }
   return h;
@@ -1703,6 +1849,7 @@ function sheet(html) {
   }
 }
 function closeSheet() {
+  if (Journal) Journal.dismiss();
   if (layer.open && layer.close) layer.close();
   layer.innerHTML = '';
 }
@@ -1732,7 +1879,10 @@ function waveSheet(w) {
   h += '<div style="font-family:var(--text);font-style:italic;font-size:28px;color:' + pc(pl) + '">' + esc(word(pl, mine)) + '</div>';
   h += '<div class="muted">' + (span ? 'This is a run of ' + w.days + ' good days, so any time in them works, and the waves inside them are the sharpest.' : w.kind === 'day' ? 'Good all day, best around ' + tm(w.at || w.start) + '.' : range(w.start, w.end) + (w.at ? ', peak at ' + tm(w.at) : '') + '.') + '</div>';
   h += '<div><span class="tier ' + (w.tier || 'supportive') + '">' + (w.tier === 'strong' ? 'Strong wave' : 'Supportive') + '</span>' + (w.natal ? ' <span class="tier supportive">Timed to your chart</span>' : '') + '</div>';
-  h += '<div><div class="eyebrow" style="margin-bottom:2px">The sky behind it</div>' + (w.why || []).map(function (r) {
+  h += chartDetails(w, actOf(mine), w.at || w.start);
+  if (Journal && !span) h += Journal.trace(w, mine, offered);
+  var ordinary = localReasons(w);
+  h += '<div>' + (ordinary.length || (w.warn || []).length ? '<div class="eyebrow" style="margin-bottom:2px">The sky behind it</div>' : '') + ordinary.map(function (r) {
     var p2 = planetOf(r), more = whyLine(r, mine), glyph = '<span class="g" style="color:' + (GL[p2] ? pc(p2) : 'var(--accent)') + '">' + (S.glyphs ? (GL[p2] || SG[signOf(r)] || '·') + V : '') + '</span>';
     return more ? '<details class="receipt"><summary>' + glyph + '<span>' + esc(r) + '</span><span class="why-more" aria-hidden="true">\u203a</span></summary><p>' + esc(more) + '</p></details>' : '<div class="receipt">' + glyph + '<span>' + esc(r) + '</span></div>';
   }).join('') +
@@ -1747,7 +1897,7 @@ function waveSheet(w) {
   sheet(h);
 }
 // One or two plain sentences for a line under "The sky behind it": what it is, and why it helps this activity.
-var ANGLE_SAY = { rising: 'coming up over the eastern horizon', setting: 'going down in the west', 'on the Midheaven': 'at its highest point in your sky', 'on the IC': 'at its lowest point, under your feet' };
+var ANGLE_SAY = { rising: 'coming up over the eastern horizon', setting: 'going down in the west', 'on the Midheaven': 'at its highest point in your sky', 'on the IC': 'at the base of the local sky chart below the horizon' };
 function forAct(pl, mine) {
   var ap = P.ACTS_PLANETS(actOf(mine)) || {}, n = goalName(mine).toLowerCase();
   var P1 = pn(pl).replace(/^./, function (c) { return c.toUpperCase(); });
@@ -2046,12 +2196,36 @@ function findResults() {
   FIND.result = r;
   showSearch();
 }
+function localReasons(w) {
+  return (w.why || []).filter(function (s) { return !w.chartHits || !/^Your natal /.test(s); });
+}
+function localSkyLabel(s) {
+  return s.replace(' on the IC', ' at the base of the local sky chart').replace(' on the Midheaven', ' at the top of the local sky chart');
+}
+function chartDetails(w, act, when) {
+  if (!w || !w.chartHits || !w.chartHits.length) return '';
+  var positions = natal();
+  if (!positions) return '';
+  return w.chartHits.map(function (hit) {
+    var stamp = (ymd(hit.at) === ymd(when) ? '' : parts(hit.at, {weekday:'short',month:'short',day:'numeric'}) + ', ') + tm(hit.at);
+    // The activity city describes the crossing, not the place of birth.
+    var r = WaveChart.explain(hit, act, stamp + (S.loc.city ? ' in ' + S.loc.city : ''), tm(when), positions[hit.planet]);
+    if (!r) return '';
+    var estimated = S.birth && !S.birth.time;
+    var change = hit.role === 'now' && !(w.warn || []).length ? WaveChart.nowChange(w.score, w.chartBonus) : '';
+    return '<details class="personal-reading"><summary>' + g(hit.planet) + ' ' + esc(r.title) + '</summary>' +
+      '<p class="placement">' + (estimated ? 'Noon estimate' : 'At birth') + ' · ' + esc(r.place) + '</p>' +
+      '<p>' + esc(r.body) + '</p><p>' + esc(r.effect) + '</p>' + (change ? '<p>' + esc(change) + '</p>' : '') +
+      (r.method ? '<details><summary>How it’s calculated</summary><p>' + esc(r.method) + '</p></details>' : '') + '</details>';
+  }).join('');
+}
 function searchTitle(w, reason) {
   var text = reason || w.reason, hour = w.kind === 'hour';
+  if (w.chartHits) text = text.replace(/^Your natal (\w+) /, '$1’s birth position ');
   if (!reason && w.sun && / hour$/.test(text)) return text + ' at ' + w.sun;
   if (hour) text = text.replace(/ (rising|setting)$/, ' near the horizon');
   return text.replace(' on the Midheaven', hour ? ' near its high point' : ' at its highest')
-    .replace(' on the IC', hour ? ' near its low point' : ' at its lowest')
+    .replace(' on the IC', ' at the root of the chart')
     .replace('Moon conjunct ', 'Moon meets ').replace('void Moon', 'Moon between aspects')
     .replace('Moon sextile ', 'Moon 60° from ').replace('Moon square ', 'Moon 90° from ').replace('Moon trine ', 'Moon 120° from ');
 }
@@ -2081,7 +2255,7 @@ function searchWhy(w) {
   return lines.map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('');
 }
 function waveDetail(w) {
-  var more = w.why.filter(function (s) {
+  var more = localReasons(w).filter(function (s) {
     return s !== w.reason && !(w.sun === 'sunset' && s === 'Sun setting') && !(w.sun === 'sunrise' && s === 'Sun rising');
   }).map(function (s) { return esc(searchTitle(w, s)); });
   var warn = w.warn.map(function (s) { return esc(searchTitle(w, s)); });
@@ -2092,6 +2266,8 @@ function waveDetail(w) {
     '<div class="row">' + waveBadge(w) + '<div><div class="finder-tag">' + tag + '</div><h3>' + esc(searchTitle(w)) + '</h3></div></div>' +
     (more.length ? '<div class="muted small">' + more.join(' · ') + '</div>' : '') +
     (warn.length ? '<div class="small">Against it · ' + warn.join(' · ') + '</div>' : '') +
+    chartDetails(w, actOf(w.goal.mine), w.start) +
+    (Journal ? Journal.trace(w, w.goal.mine, w.start) : '') +
     (why ? '<details class="finder-why"><summary>Why this time?</summary>' + why + '</details>' : '') +
     (COMPASS_WEB ? timingActions(w) : '<div class="row"><button class="btn" data-act="cal" data-id="' + w.id + '">Put it on my calendar</button><button class="btn soft" data-act="remind" data-id="' + w.id + '">Remind me</button></div>') + '</div>';
 }
@@ -2186,6 +2362,7 @@ function showSearch(focus) {
   var best = rows.indexOf(prev) >= 0 ? prev : rows.slice().sort(function (a, b) {
     return Number(b.highlight) - Number(a.highlight) || b.score - a.score;
   })[0];
+  if (Journal && rows.indexOf(prev) < 0) best = Journal.choose(rows, best);
   var localCount = r.waves.filter(function (w) { return ymd(w.start) === r.key; }).length;
   var picked = FIND.act && WaveSearch.profile(FIND.act);
   var name = goalName(r.goal.mine), place = findPlace();
@@ -2276,7 +2453,7 @@ function weekProposal(pg) {
   function key(at) { return periodStart(per, new Date(at)); }
   days.forEach(function (d) { left[key(d)] = times; });
   S.done.forEach(function (d) {
-    if (d.want !== pg.want || d.how === 'skip') return;
+    if (d.journalOnly || d.want !== pg.want || d.how === 'skip') return;
     var at = activityStamp(d);
     if (+new Date(at) < earliest) return;
     var id = key(at);
@@ -2353,7 +2530,7 @@ function showWeekSheet(picks, gaps) {
   weekActions();
 }
 function shareSheet(w) {
-  sheet('<div class="share"><div class="eyebrow" style="color:inherit;opacity:.8">A wave to catch</div><div style="font-size:44px">' + g(w.planet) + '</div><div class="w">' + esc(word(w.planet, w.goal.mine)) + '.</div><div>' + wd(w.start) + ' · ' + tm(w.at || w.start) + '</div><div class="small" style="opacity:.85">' + esc(w.reason) + '</div><div class="small" style="margin-top:14px;opacity:.7">astrowaves</div></div><p class="small muted">Take a screenshot to share it.</p>');
+  sheet('<div class="share"><div class="eyebrow" style="color:inherit;opacity:.8">A wave to catch</div><div style="font-size:44px">' + g(w.planet) + '</div><div class="w">' + esc(word(w.planet, w.goal.mine)) + '.</div><div>' + wd(w.start) + ' · ' + tm(w.at || w.start) + '</div><div class="small" style="opacity:.85">' + esc(outsideReason(w.reason)) + '</div><div class="small" style="margin-top:14px;opacity:.7">astrowaves</div></div><p class="small muted">Take a screenshot to share it.</p>');
 }
 
 // ---------- calendar ----------
@@ -2382,7 +2559,7 @@ async function phoneReminder(w, minutes) {
   try {
     var g = w.goal, result = await HOST.requestReminder({
       id: w.id, start: compassStart(w), end: w.end, minutes: minutes || g.dur, tz: tz(), lead: g.mine.lead || g.lead, title: goalName(g.mine),
-      word: word(w.planet, g.mine), reason: w.reason, step: w.oneOff ? '' : (P.GOALS[g.want] || {}).step, want: g.want, oneOff: w.oneOff
+      word: word(w.planet, g.mine), reason: outsideReason(w.reason), step: w.oneOff ? '' : (P.GOALS[g.want] || {}).step, want: g.want, oneOff: w.oneOff
     });
     if (result.state !== 'scheduled') { phoneProblem('reminder', result.state); return; }
     if (!w.oneOff) {
@@ -2417,7 +2594,7 @@ async function phoneCalendar(ws, mins, lead) {
         result = denied ? { state: 'denied' } : await HOST.addEvent({
           title: goalName(g.mine) + ' · ' + word(w.planet, g.mine), start: span ? w.start : compassStart(w),
           mins: span ? null : mins || g.dur, allDay: span, end: w.end,
-          notes: (step ? 'To start, ' + step + '. ' : '') + (w.why || []).join('; ') + ' (Astrowaves)',
+          notes: (step ? 'To start, ' + step + '. ' : '') + outsideNotes(w) + ' (Astrowaves)',
           lead: span ? 0 : lead || g.mine.lead || g.lead || 10
         });
       } catch (e) { result = { state: 'unconfirmed' }; }
@@ -2443,12 +2620,12 @@ function icsStamp(d) { return new Date(d).toISOString().replace(/[-:]/g, '').rep
 function icsEvent(w, mins, lead) {
   var s = new Date(w.kind === 'span' ? w.start : compassStart(w)), e = w.kind === 'span' ? new Date(w.end) : new Date(+s + mins * 60000);
   var title = icsText(goalName(w.goal.mine) + ' · ' + word(w.planet, w.goal.mine));
-  return ['BEGIN:VEVENT', 'UID:' + w.id.replace(/[^a-z0-9:]/gi, '') + '@astrowaves', 'DTSTAMP:' + icsStamp(new Date()), 'DTSTART:' + icsStamp(s), 'DTEND:' + icsStamp(e), 'SUMMARY:' + title, 'DESCRIPTION:' + icsText((!w.oneOff && (P.GOALS[w.goal.want] || {}).step ? 'To start, ' + P.GOALS[w.goal.want].step + '. ' : '') + (w.why || []).join('; ') + ' (Astrowaves)'),
+  return ['BEGIN:VEVENT', 'UID:' + w.id.replace(/[^a-z0-9:]/gi, '') + '@astrowaves', 'DTSTAMP:' + icsStamp(new Date()), 'DTSTART:' + icsStamp(s), 'DTEND:' + icsStamp(e), 'SUMMARY:' + title, 'DESCRIPTION:' + icsText((!w.oneOff && (P.GOALS[w.goal.want] || {}).step ? 'To start, ' + P.GOALS[w.goal.want].step + '. ' : '') + outsideNotes(w) + ' (Astrowaves)'),
     lead ? 'BEGIN:VALARM\r\nTRIGGER:-PT' + lead + 'M\r\nACTION:DISPLAY\r\nDESCRIPTION:' + title + '\r\nEND:VALARM' : '', 'END:VEVENT'].filter(Boolean).join('\r\n');
 }
 function addToCalendar(ws, mins, lead) {
   if (HOST && HOST.addEvent) return phoneCalendar(ws, mins, lead);
-  if (HOST) { ws.forEach(function (w) { host('cal', { title: goalName(w.goal.mine) + ' · ' + word(w.planet, w.goal.mine), start: w.kind === 'span' ? w.start : new Date(+new Date(w.at || w.start) - 5 * 60000), mins: w.kind === 'span' ? null : mins || w.goal.dur, allDay: w.kind === 'span', end: w.end, notes: (w.why || []).join('; ') + ' (Astrowaves)', lead: lead || 0 }); }); toast('Sent to Scriptable to add to your calendar'); return; }
+  if (HOST) { ws.forEach(function (w) { host('cal', { title: goalName(w.goal.mine) + ' · ' + word(w.planet, w.goal.mine), start: w.kind === 'span' ? w.start : new Date(+new Date(w.at || w.start) - 5 * 60000), mins: w.kind === 'span' ? null : mins || w.goal.dur, allDay: w.kind === 'span', end: w.end, notes: outsideNotes(w) + ' (Astrowaves)', lead: lead || 0 }); }); toast('Sent to Scriptable to add to your calendar'); return; }
   if (isArtifact()) { toast('Calendar files download at compass.day/waves'); return; }
   // On the web the calendar is the only way a reminder can reach the person, so every timed event carries
   // its activity's alert. Android's Google Calendar imports these files (since its October 2025 update).
@@ -2582,13 +2759,14 @@ function canRefresh() {
 // ---------- events ----------
 function logDone(want, how, w) {
   var gl = S.goals.filter(function (x) { return x.want === want; })[0] || {};
-  if (w && S.done.some(function (entry) { return entry.wave === w.id; })) return false;
+  if (w && S.done.some(function (entry) { return !entry.journalOnly && entry.wave === w.id; })) return false;
   var at = w ? new Date(w.offered || w.at || w.start).toISOString() : null;
   var caught = w && how === 'caught';
   var entry = { want: want, label: gl.label, at: caught ? at : new Date().toISOString(), how: w || how === 'skip' ? how : 'other',
     wave: w ? w.id : null, planet: caught ? w.planet : null, word: caught ? word(w.planet, gl) : null };
   if (!w && how !== 'skip') entry.via = 'manual';
   if (w && !caught) entry.forWaveAt = at;
+  if (Journal) Journal.signed(entry, gl);
   S.done.push(entry);
   save();
   // Only an explicit check-in can say someone followed a pick.
@@ -2606,6 +2784,7 @@ document.addEventListener('click', function (ev) {
   var el = ev.target.closest('[data-act],[data-tab]'); if (!el) return;
   if (el.classList.contains('sheet-back') && ev.target !== el) return;
   var a = el.getAttribute('data-act'), id = el.getAttribute('data-id'), v = el.getAttribute('data-v');
+  if (Journal && a && a.indexOf('jr-') === 0) { Journal.handle(a.slice(3), v, el); return; }
   try { statClick(a, el, id, v); } catch (e) {}
   if (a === 'show') {
     if (el.getAttribute('data-for') === 'ob') { OB.show = v; render(); }
@@ -2703,7 +2882,7 @@ document.addEventListener('click', function (ev) {
     case 'remind': if (!w) break;
       if (HOST && HOST.requestReminder) { phoneReminder(w, +(document.getElementById('dur') || {}).value || w.goal.dur); break; }
       if (S.saved.indexOf(w.id) < 0) S.saved.push(w.id); remember(w); save();
-      if (HOST) { host('ping', { id: w.id, at: w.at || w.start, lead: w.goal.mine.lead || w.goal.lead, title: goalName(w.goal.mine), word: word(w.planet, w.goal.mine), reason: w.reason }); toast('Sent to Scriptable to schedule a reminder'); }
+      if (HOST) { host('ping', { id: w.id, at: w.at || w.start, lead: w.goal.mine.lead || w.goal.lead, title: goalName(w.goal.mine), word: word(w.planet, w.goal.mine), reason: outsideReason(w.reason) }); toast('Sent to Scriptable to schedule a reminder'); }
       else addToCalendar([w], (document.getElementById('dur') || {}).value ? +document.getElementById('dur').value : w.goal.dur, w.goal.mine.lead || w.goal.lead);
       break;
     case 'cal': if (w) { if (!w.oneOff && !quickSearch() && !(HOST && HOST.addEvent)) {
@@ -2716,7 +2895,7 @@ document.addEventListener('click', function (ev) {
     case 'dismiss-anyway': S.askAnyway = null; save(); render(); break;
     case 'anyway': { var ad = S.askAnyway && S.done.filter(function (d) { return d.wave === S.askAnyway; })[0]; if (ad) { ad.anyway = v; stat('anyway', { want: ad.want, how: v }); } S.askAnyway = null; save(); render(); if (ad) toast('Answer saved on this device'); break; }
     case 'now-off': NOW_OFF = +v; render(); break;
-    case 'suit': { if (NOW_OFF === 0 && S.goals.some(function (x) { return x.want === v; })) { logDone(v, 'other', null); toast('Recorded in your almanac'); render(); }
+    case 'suit': { if (NOW_OFF === 0 && S.goals.some(function (x) { return x.want === v; })) { logDone(v, 'other', null); if (Journal) Journal.activity({ want: v }); toast('Recorded in your almanac'); render(); }
       else { var pg = (plan() || { goals: [] }).goals.filter(function (x) { return x.want === v; })[0]; if (pg) { var nx = pg.windows.filter(function (x2) { return +new Date(x2.end) > Date.now(); })[0]; if (nx) waveSheet(nx); } else toast('Add it under You to get waves for it'); } break; }
     case 'wk-goal': WEEK_GOAL = v; render(); break;
     case 'wk-mode': WEEK_MODE = v; render(); break;
@@ -2744,8 +2923,8 @@ document.addEventListener('click', function (ev) {
       closeSheet(); addToCalendar(ch, null, null); break;
     }
     case 'logsheet': logSheet(); break;
-    case 'lognow': { var gl = S.goals[+el.getAttribute('data-i')]; logDone(gl.want, 'other', null); closeSheet(); toast(logLine(gl, 'other')); render(); break; }
-    case 'export': { var data = JSON.stringify({ exported: new Date().toISOString(), goals: S.goals, done: S.done }, null, 1); if (HOST) { host('export', { text: data }); break; } try { navigator.clipboard.writeText(data).then(function () { toast('Copied your record'); }, function () { sheet('<h2>Your record</h2><textarea style="min-height:240px">' + esc(data) + '</textarea>'); }); } catch (e) { sheet('<h2>Your record</h2><textarea style="min-height:240px">' + esc(data) + '</textarea>'); } break; }
+    case 'lognow': { var gl = S.goals[+el.getAttribute('data-i')]; logDone(gl.want, 'other', null); if (Journal) Journal.activity(gl); closeSheet(); toast(logLine(gl, 'other')); render(); break; }
+    case 'export': { var data = JSON.stringify(Journal ? Journal.record() : { exported: new Date().toISOString(), goals: S.goals, done: S.done }, null, 1); if (HOST) { host('export', { text: data }); break; } try { navigator.clipboard.writeText(data).then(function () { toast('Copied your record'); }, function () { sheet('<h2>Your record</h2><textarea style="min-height:240px">' + esc(data) + '</textarea>'); }); } catch (e) { sheet('<h2>Your record</h2><textarea style="min-height:240px">' + esc(data) + '</textarea>'); } break; }
     case 'editgoal': goalSheet(+el.getAttribute('data-i')); break;
     case 'addgoal': hintDone('second'); goalSheet(null); break;
     case 'cal-pick': calPickSheet(); break;
@@ -2780,6 +2959,7 @@ document.addEventListener('click', function (ev) {
     case 'ping': if (HOST && HOST.allowReminders) phoneMode(v); else { S.ping = v; save(); render(); } break;
     case 'remind-all': { var rw = reminderWaves(); if (!rw.length) toast(S.ping === 'saved' ? 'Ask for a reminder on a wave first' : 'No waves to remind you of this week'); else addToCalendar(rw, null, null); break; }
     case 'look': S.look = v; save(); render(); break;
+    case 'chart-timing': toggleChartTiming(); break;
     case 'birth': {
       var dateInput = document.getElementById('b-date'), bd = dateInput.value, bt = document.getElementById('b-time').value, bz = document.getElementById('b-tz').value, bci = document.getElementById('b-city').value, bc = bci === '' ? null : CITIES[+bci];
       if (bc) bz = bc[3];
@@ -2789,8 +2969,25 @@ document.addEventListener('click', function (ev) {
         dateInput.focus(); return;
       }
       var p2 = bd.split('-').map(Number), q = (bt || '12:00').split(':').map(Number), guess = Date.UTC(p2[0], p2[1] - 1, p2[2], q[0], q[1]);
-      var utc = guess - Sky.offsetMin(new Date(guess), bz) * 60000; utc = guess - Sky.offsetMin(new Date(utc), bz) * 60000;
-      S.birth = { date: bd, time: bt, tz: bz, city: bc ? bc[0] : null, lat: bc ? bc[1] : null, lon: bc ? bc[2] : null, utc: new Date(utc).toISOString() }; if (!S.onboarded) OB.step = 3; save(); render(); toast('Your chart is in'); break; }
+      var keepOffset = Journal && bz === 'fixed' && S.birth && Number.isFinite(S.birth.offset);
+      var utc;
+      if (keepOffset) utc = guess - Math.round(S.birth.offset * 60) * 60000;
+      else {
+        utc = guess - Sky.offsetMin(new Date(guess), bz) * 60000;
+        utc = guess - Sky.offsetMin(new Date(utc), bz) * 60000;
+      }
+      var newBirth = keepOffset
+        ? { date: bd, time: bt, offset: S.birth.offset, city: S.birth.city, utc: new Date(utc).toISOString() }
+        : { date: bd, time: bt, tz: bz, city: bc ? bc[0] : null, lat: bc ? bc[1] : null, lon: bc ? bc[2] : null, utc: new Date(utc).toISOString() };
+      if (Journal && S.onboarded) {
+        var birthError = Journal.saveChart(newBirth);
+        if (birthError) { document.getElementById('b-error').textContent = birthError; return; }
+        render(); toast(S.chartPaused ? 'Chart saved with timing paused.' : 'Your chart is in'); break;
+      }
+      S.birth = newBirth;
+      if (!S.onboarded) OB.step = 3;
+      FOUND = {}; if (FIND) delete FIND.result;
+      save(); render(); toast(S.chartPaused ? 'Chart saved with timing paused.' : 'Your chart is in'); break; }
     case 'fb': fbSheet(el.getAttribute('data-kind'), id); break;
     case 'fb-kind': feedbackKind(el); break;
     case 'fb-send': sendFeedback(el); break;
@@ -2939,9 +3136,938 @@ function betaStart(hash) {
   }
   return null;
 }
+var Journal = null;
+// Browser-only. These helpers never modify a log, a score, or a calendar.
+// A log describes an activity. Only a separate answer describes its timing.
+function createAlmanac(P, Sky) {
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const answers = {yes: 'Yes', maybe: 'Not sure', no: 'No'};
+  const hasAnswer = a => typeof a === 'string' && own(answers, a);
+  const stamp = d => d.forWaveAt || d.at;
+  const start = w => +(new Date(w.offered || w.at || w.start));
+  const name = d => String(d.label || P.GOALS[d.want]?.name || d.want).trim().normalize('NFC');
+  const key = g => JSON.stringify([g.want, P.actFor(g.want, g.flavor), name(g)]);
+  const enabled = g => !!g && !g.oneOff && g.useTiming === key(g);
+  const matches = (g,d) => !!g && !!d && !d.journalOnly && !g.oneOff && d.want === g.want &&
+    (d.linkedTiming ? d.linkedTiming === key(g) :
+      name(d) === name(g) && (!d.timingAct || d.timingAct === P.actFor(g.want, g.flavor)));
+  const clocks = new Map();
+  function clock(zone) {
+    if (!zone || typeof zone !== 'string' || zone.length > 80) return null;
+    if (!clocks.has(zone)) {
+      try {
+        const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: '2-digit',
+          day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+        if (clocks.size >= 40) clocks.clear();
+        clocks.set(zone, fmt);
+      } catch (_) { return null; }
+    }
+    return clocks.get(zone);
+  }
+  function local(t, zone) {
+    const at = +new Date(t), fmt = clock(zone);
+    if (!fmt || !Number.isFinite(at)) return null;
+    const p = {};
+    for (const v of fmt.formatToParts(at)) p[v.type] = v.value;
+    return {day: Date.UTC(+p.year,+p.month-1,+p.day) / 864e5, minute: +p.hour*60 + +p.minute, time: p.hour + ':' + p.minute};
+  }
+  function timeOn(d, zone, hhmm, now) {
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(hhmm) || !clock(zone)) return null;
+    const date = new Date(stamp(d)), day = local(date,zone)?.day;
+    if (!Number.isFinite(day)) return null;
+    const [h,m] = hhmm.split(':').map(Number);
+    const t = +Sky.localAt(date, zone, h + m/60), got = local(t,zone);
+    if (!got || got.time !== hhmm || day !== got.day || t > now) return null;
+    return new Date(t).toISOString();
+  }
+  function entry(d, zone, now) {
+    if (!d || d.how === 'skip' || !['caught','other'].includes(d.how)) return null;
+    const f = d.reflection || {};
+    if (clock(d.recordedZone)) zone = d.recordedZone;
+    // The time of a manual check-in (including Compass) or the time a
+    // missed wave was offered is never evidence of when the person began.
+    const at = d.actualAt || (d.how === 'caught' && d.wave && !d.forWaveAt ? d.at : null);
+    const actual = at && +new Date(at) <= now ? local(at,zone) : null;
+    return {d, f, zone, at: actual ? at : null, ...actual, answer: actual && hasAnswer(f.answer) ? f.answer : ''};
+  }
+  function recent(done,g,zone,now) {
+    if (!g || g.oneOff) return [];
+    const today = local(now,zone).day;
+    return done.filter(d => matches(g,d)).map(d => entry(d,zone,now))
+      .filter(x => x?.at && x.day >= today-89 && x.day <= today);
+  }
+  const near = (a,b) => Math.min(Math.abs(a-b),1440-Math.abs(a-b)) <= 60;
+  function evidence(rows,minute) {
+    const days = new Map(), nearby = [];
+    for (const x of rows) {
+      if (!near(x.minute,minute)) continue;
+      nearby.push(x);
+      if (!['yes','no'].includes(x.answer)) continue;
+      const last = days.get(x.day);
+      if (!last || x.f.answeredAt > last.f.answeredAt ||
+          (x.f.answeredAt === last.f.answeredAt && x.minute >= last.minute)) days.set(x.day,x);
+    }
+    const votes = [...days.values()].sort((a,b) => b.day-a.day);
+    const yes = votes.filter(x => x.answer === 'yes').length, no = votes.length - yes;
+    const repeats = n => n >= 2 && 3*n >= 2*votes.length;
+    return {minute, nearby, votes, yes, no, prefer: repeats(yes), avoid: repeats(no)};
+  }
+  function reminder(rows,minute,w) {
+    const sky = new Set([w.reason, ...(w.why || [])].filter(Boolean));
+    return rows.filter(({minute:m,f}) => f.note && (
+      (f.recall === 'hour' && near(m,minute)) ||
+      (f.recall === 'sky' && f.sky && sky.has(f.sky)) ||
+      (f.recall === 'chart' && f.contact && w.chartHits?.some(hit =>
+        hit.planet === f.contact.planet && hit.angle === f.contact.angle))
+    )).sort((a,b) => b.f.updatedAt-a.f.updatedAt)[0] || null;
+  }
+  // The planner has already applied its waking hours, activity and
+  // calendar rules. Only two comparable starts on one day can trade places.
+  function compare(base,options,rows,zone,now,held) {
+    const eligible = w => w && start(w) >= Math.floor(now / 60000)*60000 && !w.clash && !w.tooLate &&
+      !w.oneOff && !w.planId && !w.warn?.length && !w.conditions?.some(c => ['mixed','caution'].includes(c.effect)) &&
+      ['strong','supportive'].includes(w.tier) && Number.isFinite(w.score) && !held(w);
+    if (!eligible(base) || rows.length < 2) return null;
+    const when = local(start(base),zone), initial = evidence(rows,when.minute);
+    if (initial.prefer) return null;
+    let positive = null, other = null;
+    for (const w of options) {
+      if (w === base || start(w) === start(base) || w.tier !== base.tier || !eligible(w) ||
+          Math.abs(w.score-base.score) > 1.00000001 || w.goal?.want !== base.goal?.want ||
+          (w.goal?.mine && base.goal?.mine && key(w.goal.mine) !== key(base.goal.mine))) continue;
+      const point = local(start(w),zone);
+      if (point.day !== when.day) continue;
+      const info = evidence(rows,point.minute);
+      const choice = {base, pick:w, info, initial};
+      if (info.prefer && (!positive || w.score > positive.pick.score)) positive = choice;
+      if (initial.avoid && !info.no && !near(initial.minute,point.minute) && (!other || w.score > other.pick.score)) other = choice;
+    }
+    return positive || other;
+  }
+  return {hasAnswer, answers, stamp, name, start, key, enabled, matches, clock, local, timeOn, entry,
+    recent, near, evidence, reminder, compare};
+}
+
+// Accept the JSON produced by the existing web, iPhone and Scriptable
+// "Export my record" buttons. Never merge a settings object into the app.
+function recordTransfer(P, A) {
+  const maxLength = 4 * 1024 * 1024;
+  const own = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
+  function check(ok) { if (!ok) throw Error('invalid'); }
+  function text(v, max) {
+    if (v == null) return '';
+    check(typeof v === 'string' && v.length <= max && !/[\u0000-\u0008\u000b-\u001f]/.test(v));
+    return v;
+  }
+  function instant(v,now) {
+    check(typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(v));
+    const t = Date.parse(v);
+    check(Number.isFinite(t) && t >= 0 && t <= now + 60000);
+    const iso = new Date(t).toISOString();
+    check(iso.slice(0,19) === v.slice(0,19));
+    return iso;
+  }
+  function wantOf(o) {
+    check(o && typeof o.want === 'string' && own(P.GOALS,o.want));
+    return o.want;
+  }
+  function validAct(want,act) {
+    return typeof act === 'string' && /^[a-z][a-z0-9-]{0,64}$/.test(act) &&
+      (!!P.FLAVORS[want]?.some(x => x[0] === act) || P.actFor(want,act) === act);
+  }
+  function activity(g) {
+    const want = wantOf(g);
+    const label = text(g.label,500).trim() || P.GOALS[want].name;
+    const goal = {want,label,flavor: validAct(want,g.flavor) ? g.flavor : null,
+      per: ['day','week','month'].includes(g.per) ? g.per : 'any',
+      times: Number.isInteger(g.times) && g.times > 0 && g.times <= 31 ? g.times : 1,
+      show: g.show === 'all' ? 'all' : 'best'};
+    if (['hours','day','moment'].includes(g.precision)) goal.precision = g.precision;
+    return goal;
+  }
+  function log(raw,source,now,zone) {
+    const want = wantOf(raw), at = instant(raw.at,now);
+    const how = raw.how || (typeof raw.onWave === 'boolean' && (raw.onWave ? 'caught' : 'other'));
+    check(['caught','skip','other'].includes(how));
+    const wave = text(raw.wave,200) || null;
+    const label = text(raw.label,500) || source?.label || P.GOALS[want].name;
+    const d = {want,label,at,how,wave,planet: typeof raw.planet === 'string' && own(P.WORD,raw.planet) ? raw.planet : null,
+      word: text(raw.word,500) || null};
+    if (['compass','manual'].includes(raw.via)) d.via = raw.via;
+    if (['yes','no','unsure'].includes(raw.anyway)) d.anyway = raw.anyway;
+    if (raw.forWaveAt && how !== 'caught') d.forWaveAt = instant(raw.forWaveAt,now);
+    if (validAct(want,raw.timingAct)) d.timingAct = P.actFor(want,raw.timingAct);
+    else if (source && A.name(d) === A.name(source)) d.timingAct = P.actFor(want,source.flavor);
+    d.recordedZone = A.clock(raw.recordedZone) ? raw.recordedZone : zone;
+    if (how !== 'skip' && raw.actualAt) {
+      d.actualAt = instant(raw.actualAt,now);
+      check(A.local(d.actualAt,d.recordedZone).day === A.local(A.stamp(d),d.recordedZone).day);
+    }
+    if (A.hasAnswer(raw.wouldRepeat) && A.entry(d,zone,now)?.at) {
+      const t = raw.answeredAt ? +new Date(instant(raw.answeredAt,now)) : +new Date(at);
+      d.reflection = {answer:raw.wouldRepeat, answeredAt:t, updatedAt:t};
+    }
+    return d;
+  }
+  // The same wave can have a different reply timestamp on the other
+  // device. A manual session is identified by its precise log instant.
+  function id(d) {
+    return JSON.stringify([d.want, d.wave || null, d.wave ? null : +new Date(d.at)]);
+  }
+  function review(input,state,zone,now,limit) {
+    if (typeof input !== 'string' || input.length > maxLength) return {error:'size'};
+    let raw;
+    try { raw = JSON.parse(input.trim()); } catch (_) { return {error:'format'}; }
+    if (!raw || !Array.isArray(raw.goals) || !Array.isArray(raw.done) || !raw.exported) return {error:'format'};
+    if (raw.done.length > 10000 || raw.goals.length > 100) return {error:'size'};
+    const added = [], logs = [], kept = [], unavailable = [], sources = new Map(), conflicts = new Map();
+    const seen = new Set(state.done.map(id));
+    let duplicate = 0, invalid = 0, invalidGoals = 0;
+    for (const v of raw.goals) {
+      try {
+        const g = activity(v);
+        if (sources.has(g.want)) continue;
+        sources.set(g.want,g);
+        const mine = state.goals.find(old => old.want === g.want);
+        if (mine) {
+          if (A.key(g) !== A.key(mine)) kept.push({incoming:g,mine});
+        } else if (state.goals.length + added.length < limit) added.push(g);
+        else unavailable.push(g);
+      } catch (_) { invalidGoals++; }
+    }
+    for (const item of raw.done) {
+      try {
+        const d = log(item,sources.get(item?.want),now,zone);
+        const k = id(d);
+        if (seen.has(k)) { duplicate++; continue; }
+        seen.add(k);
+        const g = state.goals.find(x => x.want === d.want) || added.find(x => x.want === d.want);
+        if (!g || !A.matches(g,d)) {
+          // An old project with a familiar category does not complete
+          // today's goal. Keep the original label even after linking.
+          d.journalOnly = true;
+          if (g) {
+            const key = JSON.stringify([d.want,A.name(d),d.timingAct]);
+            if (!conflicts.has(key)) conflicts.set(key,{g,name:A.name(d),logs:[]});
+            conflicts.get(key).logs.push(d);
+          }
+        }
+        logs.push(d);
+      } catch (_) { invalid++; }
+    }
+    return {added,logs,kept,conflicts:[...conflicts.values()],unavailable,duplicate,invalid,invalidGoals};
+  }
+  function record(state,now) {
+    const goals = state.goals.map(({useTiming,...goal}) => goal);
+    const done = state.done.map(({reflection,linkedTiming,journalOnly,...entry}) => {
+      if (A.hasAnswer(reflection?.answer)) {
+        entry.wouldRepeat = reflection.answer;
+        entry.answeredAt = new Date(reflection.answeredAt).toISOString();
+      }
+      return entry;
+    });
+    return {exported:new Date(now).toISOString(),goals,done};
+  }
+  return {review,record,maxLength};
+}
+
+// A one-time, user-requested copy of the active Compass chart. Only the
+// fields required to reproduce the birth instant are kept in Astrowaves.
+// A historical offset may be fractional. Today's zone is irrelevant.
+function compassBirth(data, now) {
+  const date = data?.birthDate, rawTime = data?.timeKnown === false ? '' : data?.birthTime;
+  // Older profiles can have a one-digit hour or an explicit zero seconds field.
+  const time = typeof rawTime === 'string' && /^\d{1,2}:\d\d(?::00)?$/.test(rawTime)
+    ? rawTime.split(':').slice(0,2).join(':').padStart(5,'0') : rawTime;
+  const offset = data?.utcOffset;
+  if (typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date) ||
+      typeof time !== 'string' || (!time && data.timeKnown !== false) ||
+      (time && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) ||
+      !Number.isFinite(offset) || offset < -14 || offset > 14) return null;
+  const wall = date + 'T' + (time || '12:00') + ':00.000Z';
+  const ms = Date.parse(wall);
+  if (!Number.isFinite(ms) || new Date(ms).toISOString() !== wall || +date.slice(0,4) < 1000) return null;
+  const utc = ms - Math.round(offset * 60) * 60000;
+  if (utc > now) return null;
+  return {date, time, offset, city: typeof data.birthPlace === 'string' ? data.birthPlace.slice(0,200) : null,
+    utc:new Date(utc).toISOString()};
+}
+function offsetLabel(offset) {
+  const n = Math.abs(Math.round(offset * 60));
+  return 'UTC' + (offset < 0 ? '−' : '+') + Math.floor(n/60) + ':' + String(n%60).padStart(2,'0');
+}
+async function readCompassBirth(owner) {
+  const token = localStorage.getItem('obs_session_token');
+  if (!owner || !token || owner !== compassOwner()) return {error:'session'};
+  const response = await fetch('/api/natal-chart', {
+    method:'GET', mode:'same-origin', redirect:'error', cache:'no-store', referrerPolicy:'no-referrer',
+    headers:{'x-tester-id':owner,'x-session-token':token}
+  });
+  if (response.status === 404) return {error:'empty'};
+  if (response.status === 401 || response.status === 403) return {error:'session'};
+  if (!response.ok) return {error:'offline'};
+  const birth = compassBirth(await response.json(),Date.now());
+  if (compassOwner() !== owner || localStorage.getItem('obs_session_token') !== token) return {error:'session'};
+  return birth ? {birth} : {error:'invalid'};
+}
+
+// Included in the web build inside app.html's closure. The current browser
+// profile is the only source of chart and log data. No new storage keys.
+function createJournal() {
+  const A = createAlmanac(P,Sky), transfer = recordTransfer(P,A);
+  const title = v => '<h2 class="journal-title">' + esc(v) + '</h2>';
+  const count = (n,one,many) => n + ' ' + (n === 1 ? one : many);
+  const dateOf = (t,zone=tz()) => new Date(t).toLocaleDateString('en-US', {timeZone:zone,month:'short',day:'numeric',
+    ...(new Date(t).getUTCFullYear() !== new Date().getUTCFullYear() ? {year:'numeric'} : {})});
+  const clock = (t,zone) => new Date(t).toLocaleTimeString('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit'}).toLowerCase();
+  const badge = d => d.how === 'skip' ? 'Skipped' : d.via === 'compass' ? 'Logged in Compass' :
+    d.via === 'manual' ? 'Logged separately' : d.how === 'caught' ? 'Caught the wave' : 'Another time';
+  const dateLabel = x => dateOf(A.stamp(x.d),x.zone) + (x.at ? ' · ' + clock(x.at,x.zone) : '');
+  const journalButton = (action,v,label,cls='jr-link') =>
+    `<button type="button" class="${cls}" data-act="jr-${action}" data-v="${esc(v)}">${esc(label)}</button>`;
+  const entryOf = d => A.entry(d,tz(),Date.now());
+  const current = d => S.goals.find(g => A.matches(g,d));
+  const actual = w => A.local(A.start(w),tz());
+  let active, limit = 12, edit, pending, request, receipt = '';
+  const cache = new Map();
+  function invalidate() { cache.clear(); }
+  function reset() {
+    active = edit = pending = request = null;
+    receipt = ''; limit = 12; invalidate();
+  }
+  function historyFor(g) {
+    if (!g || g.oneOff || !S.done.length) return [];
+    const id = A.key(g), last = cache.get(id), minute = Math.floor(Date.now()/60000);
+    if (last && last.minute === minute && last.done === S.done && last.zone === tz()) return last.rows;
+    const rows = A.recent(S.done,g,tz(),Date.now());
+    cache.set(id,{minute,done:S.done,zone:tz(),rows});
+    return rows;
+  }
+  // Do not let an old sheet replace changes made in another tab. Read
+  // fresh settings just before the one atomic write. On a failed write
+  // keep both the original state and the draft in the editor.
+  function version(s) {
+    return JSON.stringify([s.v, s.onboardedAt, s.onboarded, s.goals, s.done, s.birth, !!s.chartPaused, s.loc]);
+  }
+  function commit(update, expected) {
+    let next;
+    try {
+      const existing = JSON.parse(localStorage.getItem(KEY)) || (!S.onboarded && blank());
+      if (!existing || existing.v !== S.v || (expected && expected !== version(S)) ||
+          version(Object.assign(blank(),existing,{goals:existing.goals.map(g => ({...g,show:g.show || 'best'}))})) !== version(S))
+        return 'The record changed in another tab. Reopen the entry before saving.';
+      next = {...existing,goals:S.goals.slice(),done:S.done.slice()};
+      update(next);
+      localStorage.setItem(KEY,JSON.stringify(next));
+    } catch (_) { return 'This browser couldn’t save the change. Check the available storage and try again.'; }
+    S.goals = next.goals; S.done = next.done;
+    if (next.birth !== undefined) S.birth = next.birth;
+    S.chartPaused = !!next.chartPaused;
+    if (!S.onboarded && next.onboarded) S = Object.assign(blank(),next);
+    PLAN = null; FOUND = {}; MCACHE = {}; RARE = null; if (FIND) delete FIND.result;
+    if (typeof longView === 'function') longView.c = {};
+    invalidate();
+    return '';
+  }
+  function protectedTime(w) {
+    return S.saved.includes(w.id) || S.done.some(d => !d.journalOnly && d.wave === w.id) ||
+      !!(S.seen || []).find(x => x.id === w.id && x.reserved);
+  }
+  function compare(xs,base) {
+    const g = base?.goal?.mine;
+    if (!g || g.oneOff || !xs.length || !S.done.length || calendarPaused()) return null;
+    const rows = historyFor(g);
+    if (rows.length < 2 || dayStatus(g,ymd(A.start(base))) || protectedTime(base)) return null;
+    return A.compare(base,xs,rows,tz(),Date.now(),protectedTime);
+  }
+  function choose(xs,base) {
+    if (!A.enabled(base?.goal?.mine)) return base;
+    return compare(xs,base)?.pick || base;
+  }
+  function available(pg,key) {
+    return pg.windows.filter(w => ymd(w.start) === key && !w.clash && !w.tooLate &&
+      +new Date(w.end) > Date.now() && !S.done.some(d => !d.journalOnly && d.wave === w.id));
+  }
+  function difference(w) {
+    if (!A.enabled(w?.goal?.mine)) return null;
+    let xs, base;
+    if (w.goal.windows) {
+      xs = available(w.goal,ymd(w.start)); base = bestOf(xs);
+    } else if (FIND?.result?.rows?.includes(w)) {
+      xs = FIND.result.rows;
+      base = bestOf(xs.filter(v => v.highlight)) || bestOf(xs);
+    }
+    const choice = compare(xs,base);
+    return choice?.pick === w ? choice : null;
+  }
+  function explanation(c) {
+    const yes = c.info.prefer, n = yes ? c.info.yes : c.initial.no;
+    const start = tm(A.start(yes ? c.pick : c.base));
+    return yes ? `You’d choose ${n} starts near ${start} again.` :
+      `You wanted a different time on ${n} days you started near ${start}.`;
+  }
+  function traceRow(x) {
+    const detail = x.answer ? ' · ' + A.answers[x.answer] : '';
+    return journalButton('entry',S.done.indexOf(x.d),dateLabel(x) + detail,'jr-ref');
+  }
+  function trace(w,g,when,nowView=false) {
+    const rows = historyFor(g);
+    if (!w || !rows.length || g.oneOff) return '';
+    const minute = A.local(when,tz()).minute;
+    const info = A.evidence(rows,minute), note = A.reminder(rows,minute,w);
+    const c = !nowView && difference(w);
+    if (!note && !c && !info.nearby.length) return '';
+    const shown = c ? (c.info.prefer ? c.info : c.initial).votes : info.nearby;
+    const heading = c ? 'Picked from your Almanac' : note ? 'A note from ' + dateOf(note.at,note.zone) : 'From your Almanac';
+    const intro = c ? explanation(c) + ' The other close match was ' + tm(A.start(c.base)) + '.' :
+      info.nearby.length ? count(info.nearby.length,'start','starts') + ' within an hour of ' + tm(when) + ' in the last 90 days.' : '';
+    const why = !note ? '' : note.f.recall === 'chart' ? note.f.contact.planet + ' in your chart is at the same angle.' :
+      note.f.recall === 'sky' ? localSkyLabel(note.f.sky) : 'Around the same hour';
+    return `<details class="jr-trace"><summary>${esc(heading)}</summary>
+      ${note ? `<p class="small muted">${esc(why)}</p><blockquote>${esc(note.f.note)}</blockquote>${traceRow(note)}
+        ${nowView ? nextNote(note.d,note) : ''}` : ''}
+      ${intro ? `<p>${esc(intro)}</p>` : ''}
+      ${shown.filter(x => x !== note).slice(0,4).map(traceRow).join('')}
+      ${journalButton('goal',g.want,'See in Almanac')}</details>`;
+  }
+
+  function mode(g) {
+    const on = A.enabled(g);
+    return `<button class="jr-switch" data-act="jr-switch" data-v="${g.want}" role="switch" aria-checked="${on}">
+      <span>Use my timing</span><span aria-hidden="true"><span></span></span></button>`;
+  }
+  function nextDays(g,allMatches=false) {
+    const pg = plan()?.goals.find(x => x.want === g.want);
+    if (!pg || calendarPaused()) return [];
+    return weekDays().map(d => {
+      const key = ymd(d);
+      if (dayStatus(g,key)) return null;
+      const all = available(pg,key);
+      // Under “Only the best” the day's original peak may already be
+      // over. Keep the same baseline as Today, even after that happens.
+      const base = allMatches || showOf(g) === 'all' ? bestOf(all) :
+        bestOf(pg.windows.filter(w => ymd(w.start) === key && !w.clash && !w.tooLate));
+      if (!base || !all.includes(base)) return null;
+      return {base,all,choice:compare(all,base)};
+    }).filter(Boolean);
+  }
+  function miniChart(all,pick) {
+    const points = all.map(w => ({w, start:A.start(w), score:w.score})).sort((a,b) => a.start-b.start);
+    const from = Math.min(+atHour(points[0].start,S.wake),points[0].start);
+    const until = Math.max(+atHour(points[0].start,S.sleep),points.at(-1).start);
+    const x = v => 12 + 316*(v.start-from)/Math.max(1,until-from);
+    const y = v => 72 - Math.max(10,48*v.score/Math.max(1,...points.map(p => p.score)));
+    const focus = points.find(v => v.w === pick);
+    const curve = k => {
+      let path = 'M0 73';
+      points.forEach((v,i) => {
+        const left = i ? (x(points[i-1])+x(v))/2 : 0;
+        const right = i+1 < points.length ? (x(v)+x(points[i+1]))/2 : 340;
+        const top = 73 - (73-y(v))*k;
+        path += ` C ${(left+x(v))/2} 73 ${(left+4*x(v))/5} ${top} ${x(v)} ${top}` +
+          ` S ${(x(v)+right)/2} 73 ${right} 73`;
+      });
+      return path;
+    };
+    return `<svg class="jr-plot" viewBox="0 0 340 81" aria-hidden="true">
+      <path d="${curve(1)} Z" fill="currentColor" opacity=".09"/>
+      ${[.22,.41,.6,.8,1].map(k => `<path d="${curve(k)}" stroke="currentColor" stroke-width="${k===1?2.5:1.35}" opacity="${k}" fill="none"/>`).join('')}
+      <path d="M${x(focus)} 5V75" stroke="currentColor" stroke-dasharray="3 4" opacity=".7"/>
+      ${points.map(v => `<circle cx="${x(v)}" cy="${y(v)}" r="3.6" fill="var(--surface)" stroke="currentColor" stroke-width="1.8"/>`).join('')}
+      <g transform="translate(${x(focus)} ${y(focus)})"><circle r="11" fill="var(--ink)"/><path d="M0-8Q0 0 7 0Q0 0 0 8Q0 0-7 0Q0 0 0-8" fill="var(--surface)"/></g>
+      </svg><div class="jr-axis"><span>${tm(from)}</span><span>${tm(until)}</span></div>`;
+  }
+  function comparison(g) {
+    const days = nextDays(g), day = days.find(v => v.choice) || days[0];
+    const on = A.enabled(g), rows = historyFor(g), votes = rows.filter(x => ['yes','no'].includes(x.answer));
+    let display = '';
+    if (day) {
+      const c = day.choice, w = on && c ? c.pick : day.base;
+      const other = c && (on ? c.base : c.pick);
+      const lead = c && on ? 'Picked from your Almanac' : 'Next wave';
+      display = `<div class="jr-comparison">
+        <div class="eyebrow">${esc(c && !on ? 'With timing off' : c ? lead : on ? 'Upcoming wave' : lead)}</div>
+        <div class="jr-day"><button class="jr-start" data-act="wave" data-id="${esc(w.id)}">${esc(dayName(A.start(w)))} · ${tm(A.start(w))}</button>
+        <button class="jr-link" data-act="wave" data-id="${esc(w.id)}">See wave</button></div>
+        ${c ? miniChart(day.all,w) + `<p class="small">${esc(explanation(c))}</p>
+          <button class="jr-link" data-act="wave" data-id="${esc(other.id)}">${on ? 'Original pick' : 'With my timing'} · ${tm(A.start(other))}</button>` : ''}
+        </div>`;
+    }
+    const status = !rows.length ? 'Add a start time to a session from the last 90 days to compare times.' :
+      !votes.length ? 'Mark the times you’d choose again below.' :
+      new Set(votes.map(x => x.day)).size < 2 ? 'One more day around the same hour can help you compare starts.' :
+      !day?.choice ? 'Your answers haven’t changed a pick in the next seven days.' : '';
+    const proof = day?.choice && (day.choice.info.prefer ? day.choice.info : day.choice.initial);
+    return `<div class="card jr-panel">
+      ${display}
+      ${proof ? `<details class="jr-proof"><summary>${count(proof.votes.length,'answer','answers')} near ${tm(A.start(proof.prefer ? day.choice.pick : day.choice.base))}</summary>
+        ${proof.votes.map(traceRow).join('')}</details>` : ''}
+      ${mode(g)}${status ? `<p class="small muted">${esc(status)}</p>` : ''}
+      <details class="jr-how"><summary>How timing works</summary>
+        <p>For ${esc(goalName(g))}, Astrowaves looks back 90 days for starts within an hour of a wave. Only your last Yes or No on each day counts.</p>
+        <p>If at least two days and two thirds of your answers agree, the time you prefer can come first. Both waves must be close in strength, on the same day and clear of conflicts and cautions.</p>
+        <p>You can switch this off at any time. Your notes stay in this browser and never affect the order.</p></details>
+      </div>`;
+  }
+  function buttons(choice,oneTap) {
+    return `<div class="jr-answers" role="group" aria-label="Would you choose this time again?">${Object.keys(A.answers).map(k =>
+      `<button type="button" data-act="jr-${oneTap == null ? 'answer' : 'quick'}" data-v="${k}" aria-pressed="${choice === k}"${oneTap == null ? '' : ' data-index="' + oneTap + '"'}>${A.answers[k]}</button>`
+    ).join('')}</div>`;
+  }
+  function row(d,g,prompt) {
+    const x = entryOf(d), index = S.done.indexOf(d), prefix = g ? '' : A.name(d) + ' · ';
+    const label = x?.answer ? 'Choose again? ' + A.answers[x.answer] : badge(d);
+    const when = x ? dateLabel(x) : dateOf(A.stamp(d));
+    const content = `<span class="jr-copy"><strong>${esc(prefix + when)}</strong><span class="small muted">${esc(label)}
+      ${x?.f.note ? ' · Note' : ''}${x?.zone && x.zone !== tz() ? ' · ' + esc(x.zone) : ''}</span></span>`;
+    const call = x?.answer || x?.f.note ? 'Edit' : !x?.at ? 'Add time' : prompt ? 'Add note' : 'Review';
+    return `<div class="jr-row">${x ? `<button class="jr-open" data-act="jr-entry" data-v="${index}">${content}<span>${call}</span></button>` : content}
+      ${prompt && x?.at && !x.answer ? `<div class="jr-prompt">Would you choose this time again?${buttons('',index)}</div>` : ''}</div>`;
+  }
+
+  function almanac() {
+    const logs = S.done.slice().sort((a,b) => +new Date(A.stamp(b)) - +new Date(A.stamp(a)));
+    const logged = logs.filter(d => d.how !== 'skip');
+    if (!active || active !== 'all' && !S.goals.some(g => g.want === active))
+      active = current(logged[0] || {})?.want || (logs.length ? 'all' : S.goals[0]?.want);
+    const g = S.goals.find(g => g.want === active);
+    const visible = g ? logs.filter(d => A.matches(g,d)) : logs;
+    const first = visible.find(d => { const x = entryOf(d); return x?.at && !x.answer; });
+    const tabs = S.goals.map(gl => ({want:gl.want, name:goalName(gl)}));
+    if (logs.length) tabs.push({want:'all', name:'All entries'});
+    const caught = logged.filter(d => d.how === 'caught').length;
+    const countFor = gl => logged.filter(d => A.matches(gl,d) && +new Date(A.stamp(d)) >= periodStart('week')).length;
+    const label = g ? count(visible.filter(d => d.how !== 'skip').length,'session','sessions') + ' · ' + countFor(g) + ' this week' :
+      count(logged.length,'session','sessions') + ' · ' + caught + ' caught on a wave';
+    const transferButton = journalButton('import','','Bring in my record','btn soft wide');
+    const switches = tabs.length > 3 || tabs.some(t => t.name.length > 24) ?
+      `<select id="jr-filter" aria-label="Show entries for">${tabs.map(t => `<option value="${esc(t.want)}"${t.want===active?' selected':''}>${esc(t.name)}</option>`).join('')}</select>` :
+      tabs.length > 1 ? `<div class="jr-tabs" role="group" aria-label="Show entries for">${tabs.map(t =>
+      `<button class="chip${t.want===active?' on':''}" data-act="jr-filter" data-v="${t.want}" aria-pressed="${t.want===active}">${esc(t.name)}</button>`
+    ).join('')}</div>` : '';
+    const blank = !logs.length ? `<div class="card jr-empty"><h2>Have you logged waves elsewhere?</h2>
+      <p>You can bring in your activities and entries from another browser or the iPhone app.</p>${transferButton}</div>` :
+      !visible.length ? `<p>No entries for ${esc(goalName(g))} yet.</p>` : '';
+    return `<div class="between"><h1>Your Almanac</h1><button class="chip" data-act="logsheet">Log a session</button></div>
+      ${receipt ? `<p class="jr-receipt" role="status">${esc(receipt)}</p>` : ''}
+      ${logs.length ? switches : ''}
+      ${logs.length ? `<div class="jr-tally">${esc(label)}</div>` : ''}
+      ${g && visible.some(d => d.how !== 'skip') ? comparison(g) : ''}
+      ${blank}
+      ${visible.length ? `<section class="jr-history"><h2>Entries</h2>${visible.slice(0,limit).map(d => row(d,g,d===first)).join('')}
+        ${limit < visible.length ? journalButton('more','','Show older entries','btn soft wide') : ''}</section>` : ''}
+      ${!S.birth?.utc ? journalButton('chart','','Add my birth chart','btn soft wide') : ''}
+      ${logs.length ? `<details class="card jr-stats"><summary>All activities · ${count(logged.length,'session','sessions')}</summary>
+        ${S.goals.map(gl => `<div class="jr-statline"><strong>${esc(goalName(gl))}</strong><span>${countFor(gl)} this week</span></div>`).join('')}
+        <p>${caught} caught on a wave · ${logged.length-caught} at another time · ${logs.length-logged.length} skipped</p>
+        ${plusOn() ? patterns(logs) : ''}</details>${flavorSuggestion()}${transferButton}` : ''}
+      <div class="jr-transfer"><button class="jr-link" data-act="export">Export my record</button>
+        <p class="small muted">The export includes activities, entries and timing answers. Your birth details and notes stay in this browser.</p></div>`;
+  }
+  function showActivity(want, top) {
+    active = want; limit = 12; receipt = ''; TAB = 'almanac'; closeSheet(); render();
+    if (top) scrollTo(0,0);
+    app.querySelector('.jr-tabs button[aria-pressed="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  function showChart() {
+    closeSheet(); TAB = 'you'; render();
+    const input = document.getElementById('b-date') || document.getElementById('jr-compass');
+    input.closest('.card').scrollIntoView({block:'start'});
+    if (!compassOwner()) input.focus({preventScroll:true});
+  }
+  function problem(message) {
+    const p = document.getElementById('jr-error');
+    if (p) { p.textContent = message; if (message) p.scrollIntoView({block:'nearest'}); }
+    else if (message) toast(message);
+  }
+  function update(d,values,expected) {
+    const index = S.done.indexOf(d);
+    if (index < 0) return 'This entry changed in another tab. Reopen it before saving.';
+    return commit(next => { next.done[index] = values; },expected);
+  }
+  function withAnswer(d,answer) {
+    const f = {...d.reflection}, now = Date.now();
+    if (A.hasAnswer(answer)) {
+      if (answer !== f.answer) f.answeredAt = now;
+      f.answer = answer;
+    } else { delete f.answer; delete f.answeredAt; }
+    f.updatedAt = now;
+    const result = {...d,reflection:f};
+    if (!f.answer && !f.note) delete result.reflection;
+    if (result.reflection || result.actualAt) {
+      result.recordedZone = entryOf(result).zone;
+      if (!d.linkedTiming && current(d)) result.timingAct = actOf(current(d));
+    }
+    return result;
+  }
+  function quick(d,answer) {
+    if (!entryOf(d)?.at || !A.hasAnswer(answer)) return;
+    const error = update(d,withAnswer(d,answer));
+    if (error) return problem(error);
+    render();
+    toast('Answer saved');
+  }
+  // Older records contain a start but no observation coordinates. Rebuild
+  // the moment only on demand, naming the location used for the calculation.
+  function context(d,x) {
+    const g = current(d);
+    if (!g || !x.at || !S.loc) return {};
+    const r = momentAt(new Date(x.at)).ranked.find(v => v.want === d.want);
+    if (!r) return {};
+    const contact = r.chartHits?.[0];
+    const signals = localReasons(r).filter(s => / (?:rising|setting|on the Midheaven|on the IC|hour)$/.test(s) &&
+      Object.prototype.hasOwnProperty.call(P.WORD,planetOf(s)) && whyLine(s,g));
+    return {g,r,contact,signals};
+  }
+  function nextNote(d,x) {
+    if (!x.f.note || !x.f.recall || !x.at || !current(d) ||
+        !historyFor(current(d)).some(v => v.d === d)) return '';
+    for (const day of nextDays(current(d),true)) {
+      const w = day.all.find(w => A.reminder([x],actual(w).minute,w));
+      if (w) return `<button class="jr-link" data-act="wave" data-id="${esc(w.id)}">Next match · ${esc(dayName(A.start(w)))} at ${tm(A.start(w))}</button>`;
+    }
+    return '<p class="small muted">No open match in the next seven days.</p>';
+  }
+
+  function editor(d) {
+    const x = entryOf(d);
+    if (!x) return;
+    const g = current(d);
+    const candidate = (!g || d.linkedTiming) && S.goals.find(goal => goal.want === d.want);
+    edit = {d,x,goal:g,when:x.at,answer:x.answer,version:version(S),candidate};
+    sheet(`<div class="eyebrow">${esc(badge(d))}</div>${title(A.name(d))}
+      <p class="jr-when">${esc(dateLabel(x))}<span class="small muted"> · ${esc(x.zone.replaceAll('_',' '))}</span></p>
+      ${d.how === 'caught' && x.at && !d.actualAt ? '' :
+        `<div class="field"><label for="jr-time">When did you start?</label>
+        <input id="jr-time" type="time" value="${x.time || ''}" aria-describedby="jr-zone"></div>`}
+      ${!x.at || d.actualAt ? '<p class="small muted" id="jr-zone">Leave the time blank if you’re unsure.</p>' : ''}
+      ${candidate ? `<label class="jr-link-choice"><input type="checkbox" id="jr-link-entry"${g ? ' checked' : ''}>
+        <span>Count this session toward “${esc(goalName(candidate))}” and use it for timing.</span></label>` : ''}
+      <section id="jr-reply">
+        <strong>Would you choose this time again?</strong>${buttons(x.answer)}
+        ${journalButton('clear','','Clear answer')}
+      </section>
+      <div class="field"><label for="jr-note">Private note</label>
+        <textarea id="jr-note" rows="3" maxlength="300" placeholder="What helped or got in the way?">${esc(x.f.note || '')}</textarea>
+      </div>
+      <div id="jr-matches"></div>
+      <p role="alert" id="jr-error"></p>
+      <div class="jr-save"><button class="btn wide" data-act="jr-save">Save entry</button></div>`);
+    syncMatches();
+  }
+  function answer(value) {
+    edit.answer = value;
+    for (const btn of layer.querySelectorAll('[data-act="jr-answer"]'))
+      btn.setAttribute('aria-pressed',String(btn.getAttribute('data-v') === value));
+    layer.querySelector('[data-act="jr-clear"]').hidden = !value;
+  }
+  function syncMatches() {
+    const {d,x,goal} = edit;
+    const time = document.getElementById('jr-time');
+    const same = !time || time.value === (x.time || '');
+    const timestamp = same ? x.at : A.timeOn(d,x.zone,time.value,Date.now());
+    const invalid = !same && !!time.value && !timestamp;
+    edit.when = timestamp;
+    edit.invalid = invalid;
+    problem(invalid ? 'Choose a time that has already passed on this date.' : '');
+    document.getElementById('jr-reply').hidden = !timestamp;
+    answer(timestamp ? edit.answer : '');
+    const area = document.getElementById('jr-matches');
+    edit.matches = [{value:'', name:'Only in Almanac'}];
+    const point = timestamp && A.local(timestamp,x.zone), today = A.local(Date.now(),tz()).day;
+    if (!goal || !point || point.day < today-89 || point.day > today) {
+      area.innerHTML = !goal ? '<p class="small muted">This entry belongs to an activity outside your current list.</p>' :
+        point ? '<p class="small muted">Only starts from the last 90 days can affect future waves.</p>' : '';
+      return;
+    }
+    const info = context(d,{...x,at:timestamp});
+    edit.matches.push({value:'hour',name:'Around this hour'});
+    const sky = info.signals?.[0];
+    if (sky) edit.matches.push({value:'sky',name:localSkyLabel(sky),sky});
+    if (info.contact) {
+      const {planet,angle} = info.contact;
+      edit.matches.push({value:'chart',name:planet + ' in my chart at this angle',contact:{planet,angle}});
+    }
+    let selected = 0;
+    if (same && x.f.recall) {
+      selected = edit.matches.findIndex(o => o.value === x.f.recall &&
+        o.sky === x.f.sky && o.contact?.planet === x.f.contact?.planet && o.contact?.angle === x.f.contact?.angle);
+      if (selected < 0) {
+        selected = edit.matches.length;
+        edit.matches.push({value:x.f.recall,sky:x.f.sky,contact:x.f.contact,
+          name:x.f.recall === 'sky' ? localSkyLabel(x.f.sky) : x.f.contact.planet + ' in my chart' + (S.chartPaused ? ' (paused)' : '')});
+      }
+    }
+    area.innerHTML = `<div id="jr-return"${document.getElementById('jr-note').value.trim() ? '' : ' hidden'}><div class="field"><label for="jr-recall">Show me this note</label>
+      <select id="jr-recall">${edit.matches.map((m,i) => `<option value="${i}"${i===selected?' selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
+      <p class="small muted">Notes stay in this browser. Tap the date in Now or on a matching wave to read yours.</p></div>
+      ${sky || info.contact ? `<p class="small muted">Calculated for ${esc(S.loc.city || tz())} at ${tm(timestamp)}.</p>` : ''}
+      ${sky ? `<details class="jr-how"><summary>${esc(localSkyLabel(sky))}</summary><p>${esc(whyLine(sky,goal))}</p></details>` : ''}
+      ${info.contact ? chartDetails(info.r,actOf(goal),timestamp) : ''}
+      ${same ? nextNote(d,x) : ''}`;
+  }
+  function saveEntry() {
+    const {d,x,when,invalid} = edit;
+    if (invalid) return problem('Choose a time that has already passed on this date.');
+    const note = document.getElementById('jr-note').value.trim();
+    const option = edit.matches[+(document.getElementById('jr-recall')?.value || 0)];
+    const copy = {...d};
+    if (document.getElementById('jr-time')) {
+      if (when) copy.actualAt = when;
+      else delete copy.actualAt;
+    }
+    const result = withAnswer(copy,when ? edit.answer : '');
+    if (!result.reflection && note) result.reflection = {updatedAt:Date.now()};
+    const f = result.reflection;
+    if (f) {
+      delete f.note; delete f.recall; delete f.sky; delete f.contact;
+      if (note) {
+        f.note = note.slice(0,300);
+        result.recordedZone = x.zone;
+        if (!d.linkedTiming && edit.goal) result.timingAct = actOf(edit.goal);
+        if (when && option?.value) {
+          f.recall = option.value;
+          if (option.sky) f.sky = option.sky;
+          if (option.contact) f.contact = option.contact;
+        }
+      }
+      if (!f.answer && !f.note) delete result.reflection;
+    }
+    if (edit.candidate) {
+      if (document.getElementById('jr-link-entry').checked) {
+        delete result.journalOnly;
+        result.linkedTiming = A.key(edit.candidate);
+      } else {
+        result.journalOnly = true;
+        delete result.linkedTiming;
+        if (f) { delete f.contact; delete f.recall; delete f.sky; }
+      }
+    }
+    const error = update(d,result,edit.version);
+    if (error) return problem(error);
+    edit = null; closeSheet(); render(); toast('Entry saved');
+  }
+  function replaceChart(before,after,done) {
+    if (!before || before === after) return;
+    for (const d of done) {
+      const f = d.reflection;
+      if (f?.recall === 'chart') { delete f.recall; delete f.contact; }
+    }
+    invalidate();
+  }
+  function chartOptions() {
+    if (!compassOwner() || !S.onboarded) return '';
+    return `<div><button class="jr-link" id="jr-compass" type="button" data-act="jr-read">Review my Compass chart</button></div>`;
+  }
+  async function reviewChart() {
+    const owner = compassOwner(), ticket = request = {owner,version:version(S)};
+    sheet(title('Your Compass chart') + '<p role="status">Checking the chart saved in Compass…</p>');
+    let result;
+    try { result = await readCompassBirth(owner); }
+    catch (_) { result = {error:'offline'}; }
+    if (ticket !== request || !layer.innerHTML) return;
+    const errors = {
+      session:'Sign in to Compass in this browser to copy your chart.',
+      empty:'This Compass account has no saved birth chart.',
+      offline:'Compass couldn’t load the chart. Try again when you’re connected.',
+      invalid:'Check the date, time and time zone in Compass before copying this chart.'
+    };
+    if (result.error) {
+      sheet(title('Your Compass chart') + '<p>' + errors[result.error] + '</p>' +
+        journalButton('read','','Try again','btn soft wide'));
+      return;
+    }
+    const b = ticket.birth = result.birth;
+    const same = S.birth?.utc === b.utc && !!S.birth.time === !!b.time;
+    const date = new Date(b.date + 'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
+    sheet(`${title('Your Compass chart')}
+      <div class="card"><strong>${esc(date)}</strong><br>${esc(b.time || 'Noon estimate')} · ${offsetLabel(b.offset)}
+      ${b.city ? '<br>' + esc(b.city) : ''}</div>
+      ${same ? '<p>Astrowaves already uses this chart.</p>' : `<p>Astrowaves will keep a copy in this browser. Anyone using this browser profile can see it. Changes in one app stay in that app.</p>
+      ${S.birth?.utc ? '<p>Replacing your chart keeps your entries and changes chart reminders to Only in Almanac.</p>' : ''}
+      <p role="alert" id="jr-error"></p>
+      ${journalButton('copy','',S.birth?.utc ? 'Replace my Astrowaves chart' : 'Use this chart in Astrowaves','btn wide')}`}
+      ${journalButton('close','',same ? 'Done' : 'Cancel','btn soft wide')}`);
+  }
+  function saveChart(birth,before) {
+    return commit(next => {
+      // Keep the old note bindings intact if the storage write fails.
+      next.done = next.done.map(d => d.reflection?.recall === 'chart' ? {...d,reflection:{...d.reflection}} : d);
+      replaceChart(S.birth?.utc,birth.utc,next.done);
+      next.birth = birth;
+    },before);
+  }
+  function copyChart() {
+    if (!request?.birth || !request.owner || request.owner !== compassOwner())
+      return problem('The Compass account changed. Review the chart again before copying it.');
+    const error = saveChart(request.birth,request.version);
+    if (error) return problem(error);
+    closeSheet(); render();
+    toast(S.chartPaused ? 'Chart copied with timing paused.' : 'Chart copied to Astrowaves');
+  }
+
+  function importSheet(text='') {
+    pending = null;
+    const cityPicker = !S.loc ? `<div class="field"><label for="jr-city">Where will you be?</label>
+      <select id="jr-city"><option value="">Choose a city</option>
+      ${CITIES.map((c,i) => `<option value="${i}">${esc(c[0])}</option>`).join('')}</select></div>` : '';
+    sheet(`${title('Bring in my record')}
+      <p>In the other copy of Astrowaves, open Almanac and choose <strong>Export my record</strong>. Copy the text here or choose a file.</p>
+      ${cityPicker}
+      <div class="field"><label for="jr-paste">Paste your record</label>
+        <textarea id="jr-paste" rows="4" autocomplete="off" autocorrect="off" spellcheck="false">${esc(text)}</textarea></div>
+      <div class="field"><label for="jr-file">Or choose a text or JSON file</label>
+        <input id="jr-file" type="file" accept=".json,.txt,text/plain,application/json"></div>
+      <p class="small muted">You’ll review the entries before adding them to this browser. The iPhone export leaves out birth details.</p>
+      <p role="alert" id="jr-error"></p><button class="btn wide" data-act="jr-preview">Review record</button>`);
+  }
+  async function preview() {
+    const field = document.getElementById('jr-paste');
+    const file = document.getElementById('jr-file').files[0];
+    let where = S.loc, text = field.value;
+    if (!where) {
+      const i = document.getElementById('jr-city').value;
+      if (i === '') return problem('Choose a city to set the time zone for your entries.');
+      const [city,lat,lon,tz] = CITIES[+i]; where = {city,lat,lon,tz};
+    }
+    if (file && text.trim()) return problem('Clear the text or remove the file to review one record at a time.');
+    if (file && file.size <= transfer.maxLength) {
+      try { text = await file.text(); }
+      catch (_) { return problem('The file couldn’t be read. Try pasting the text.'); }
+    }
+    if (!field.isConnected) return;
+    const zone = where.tz || tz();
+    const r = transfer.review(text,S,zone,Date.now(),plusOn() ? 12 : 2);
+    if (r.error === 'size' || file?.size > transfer.maxLength) return problem('Choose a record under 4 MB with up to 10,000 entries.');
+    if (r.error) return problem('Use the whole record from Almanac → Export my record.');
+    const available = !!(r.added.length || r.logs.length);
+    pending = {where,text,r,version:version(S)};
+    const line = (n,one,many) => n ? `<li>${count(n,one,many)}</li>` : '';
+    const name = gl => esc(goalName(gl));
+    const currentNames = r.kept.map(v => `<li>Your settings for “${name(v.mine)}” will stay as they are.</li>`).join('');
+    const conflicts = r.conflicts.map((v,i) => `<label class="jr-link-choice"><input type="checkbox" id="jr-link-${i}">
+      <span>Count “${esc(v.name)}” (${count(v.logs.length,'entry','entries')}) toward “${name(v.g)}” here.</span></label>`).join('');
+    sheet(`${title('Review your record')}
+      <div class="jr-review">
+        <h3>${count(r.logs.length,'new entry','new entries')}</h3>
+        <p>${count(r.added.length,'new activity','new activities')}${r.added.length ? ' · ' + r.added.map(name).join(', ') : ''}</p>
+        <ul>${line(r.duplicate,'duplicate left out','duplicates left out')}
+          ${line(r.invalid,'entry couldn’t be read','entries couldn’t be read')}
+          ${line(r.invalidGoals,'activity couldn’t be read','activities couldn’t be read')}
+          ${currentNames}
+          ${r.unavailable.map(gl => `<li>There’s no room for “${name(gl)}” in the planner. Its entries will still appear in All entries.</li>`).join('')}</ul>
+        ${conflicts ? `<h3>Same activity?</h3><p>Leave these unchecked to keep them in All entries without changing your goals or timing.</p>${conflicts}` : ''}
+        ${r.logs.length ? `<details><summary>Check the entries</summary><div class="jr-reviewlist">${r.logs.map(d => {
+          const x = A.entry(d,zone,Date.now());
+          return `<p>${esc(A.name(d))} · ${esc(x ? dateLabel(x) : dateOf(A.stamp(d),d.recordedZone))} · ${esc(badge(d))}</p>`;
+        }).join('')}</div></details>` : ''}
+      </div>
+      <p class="small muted">Older entries without a time zone use ${esc(zone.replaceAll('_',' '))}. Your current activities and birth chart stay as they are.</p>
+      <p role="alert" id="jr-error"></p>
+      ${available ? '<button class="btn wide" data-act="jr-accept">Add to my Almanac</button>' : '<p>There’s nothing new to add.</p>'}
+      ${journalButton('revise','','Back','btn soft wide')}`);
+  }
+  function accept() {
+    if (!pending) return;
+    const {r,where,version:before} = pending;
+    const links = new Map();
+    r.conflicts.forEach((v,i) => {
+      if (document.getElementById('jr-link-'+i).checked) v.logs.forEach(d => links.set(d,A.key(v.g)));
+    });
+    const logs = r.logs.map(d => {
+      if (!links.has(d)) return d;
+      const copy = {...d,linkedTiming:links.get(d)};
+      delete copy.journalOnly;
+      return copy;
+    });
+    const error = commit(next => {
+      next.goals = next.goals.concat(r.added);
+      next.done = next.done.concat(logs);
+      if (!next.loc) next.loc = where;
+      if (!next.onboarded) {
+        next.onboarded = true; next.onboardedAt = Date.now(); next.newsSeen = NEWS[0].id;
+      }
+    },before);
+    if (error) return problem(error);
+    pending = null;
+    const d = logs.find(x => x.how !== 'skip' && current(x));
+    active = d ? d.want : 'all';
+    limit = 12; TAB = 'almanac'; closeSheet();
+    receipt = 'Added ' + count(r.logs.length,'entry','entries') + ' and ' +
+      count(r.added.length,'activity','activities') + ' to this browser.';
+    render(); scrollTo(0,0);
+  }
+  function handle(action,v,el) {
+    switch (action) {
+      case 'filter': showActivity(v,false); break;
+      case 'goal': showActivity(v,true); break;
+      case 'chart': showChart(); break;
+      case 'read': return reviewChart();
+      case 'copy': copyChart(); break;
+      case 'close': closeSheet(); break;
+      case 'switch': {
+        const i = S.goals.findIndex(g => g.want === v);
+        if (i < 0) return;
+        const g = {...S.goals[i]};
+        if (A.enabled(g)) delete g.useTiming; else g.useTiming = A.key(g);
+        const error = commit(next => { next.goals[i] = g; });
+        if (error) return problem(error);
+        render();
+        app.querySelector('.jr-switch')?.focus({preventScroll:true});
+        break;
+      }
+      case 'more': limit += 30; render(); break;
+      case 'entry': editor(S.done[+v]); break;
+      case 'answer': answer(v); break;
+      case 'clear': answer(''); break;
+      case 'quick': quick(S.done[+el.getAttribute('data-index')],v); break;
+      case 'save': saveEntry(); break;
+      case 'import': importSheet(); break;
+      case 'preview': return preview();
+      case 'revise': importSheet(pending?.text); break;
+      case 'accept': accept(); break;
+    }
+  }
+  document.addEventListener('change',ev => {
+    if (ev.target.id === 'jr-time' && edit) syncMatches();
+    if (ev.target.id === 'jr-filter') showActivity(ev.target.value,false);
+  });
+  document.addEventListener('input',ev => {
+    if (ev.target.id === 'jr-note') {
+      const box = document.getElementById('jr-return');
+      if (box) box.hidden = !ev.target.value.trim();
+    }
+  });
+  return {choose,trace,difference,almanac,saveChart,handle,reset,invalidate,importSheet,showChart,
+    chartOptions, offsetLabel,
+    pauseChart(paused) { return commit(next => { next.chartPaused = paused; }); },
+    dismiss() { pending = edit = request = null; },
+    record: () => transfer.record(S,Date.now()),
+    signed(d,g) { d.recordedZone = tz(); if (g?.want) d.timingAct = actOf(g); },
+    activity(g) { active = g.want; limit = 12; receipt = ''; }
+  };
+}
+
+if (COMPASS_WEB) Journal = createJournal();
+
 var betaExample = betaStart(location.hash);
+var journalLink = Journal && !location.search && /^(#almanac|#record|#chart)$/.test(location.hash) ? location.hash : '';
+if (journalLink && S.onboarded) TAB = 'almanac';
 render();
 openFromCompass();
+if (journalLink === '#record' || (journalLink === '#almanac' && !S.onboarded)) Journal.importSheet();
+if (journalLink === '#chart' && S.onboarded) Journal.showChart();
+if (journalLink === '#record') history.replaceState(history.state,'',location.pathname + '#almanac');
+if (Journal) window.addEventListener('hashchange', function () {
+  // Pasting a link into an open tab should work just like opening a
+  // new tab. Leave a draft or a one-off Compass visit undisturbed.
+  if (location.search || layer.innerHTML || DIRECT_FIND) return;
+  if (location.hash === '#chart' && S.onboarded) { Journal.showChart(); return; }
+  if (location.hash !== '#record' && location.hash !== '#almanac') return;
+  if (S.onboarded) { TAB = 'almanac'; render(); scrollTo(0,0); }
+  if (location.hash === '#record' || !S.onboarded) Journal.importSheet();
+  if (location.hash === '#record') history.replaceState(history.state,'',location.pathname + '#almanac');
+});
 if (DIRECT_FIND && S.loc) findSheet();
 if (betaExample) {
   FIND.want = betaExample[1]; FIND.text = betaExample[0]; FIND.oneOff = true;

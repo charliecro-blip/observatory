@@ -169,7 +169,7 @@ function browser() {
   const S = { loc: { ...city, city: "Austin" }, words: {}, wake: city.wake, sleep: city.sleep, glyphs: true,
     goals: [{ want: "move", label: "Private saved label", flavor: "steady" }], done: [], saved: [] };
   const web = vm.createContext({
-    P, Sky, WaveSearch: Q, S, COMPASS_WEB: true, HOST: null, VISIT: null, BUSY: [],
+    P, Sky, WaveSearch: Q, S, COMPASS_WEB: true, HOST: null, Journal: null, VISIT: null, BUSY: [],
     Date: class extends Date {
       constructor(date: any = now.getTime()) { super(date); }
       static now() { return now.getTime(); }

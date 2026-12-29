@@ -24,6 +24,7 @@ interface WaveLog {
   word?: string | null;
   via?: "compass" | "manual";
   forWaveAt?: string;
+  journalOnly?: boolean;
 }
 
 // A next-morning response to yesterday's question cannot count for
@@ -36,6 +37,7 @@ interface Settings {
   loc: { lat: number; lon: number; tz?: string; city?: string };
   goals: Activity[];
   birth?: { utc?: string } | null;
+  chartPaused?: boolean;
   plus?: boolean;
   freeView?: boolean;
   wake?: number;
@@ -105,7 +107,7 @@ export type WaveLogAction = "other" | "skip" | "undo";
 // skips never add to a count. Use Compass's local date for the whole view.
 export function waveProgress(s: Settings, date: string, groups: WaveGroup[] = []) {
   const monday = addDaysLocal(date, -((new Date(date + "T12:00").getDay() + 6) % 7));
-  const logs = s.done.map(entry => ({ entry, day: localDateStr(new Date(activityTime(entry))) }));
+  const logs = s.done.filter(entry => !entry.journalOnly).map(entry => ({ entry, day: localDateStr(new Date(activityTime(entry))) }));
   return activeGoals(s).map(goal => {
     const title = goal.label?.trim() || groups.find(g => g.want === goal.want)?.name || goal.want;
     const period = goal.per === "day" || goal.per === "month" ? goal.per : "week";
@@ -133,7 +135,7 @@ export function updateWaveLog(s: Settings, date: string, now: Date, want: string
   const done = s.done.slice();
   if (action === "undo") {
     if (!item.canUndo) return null;
-    const index = done.findLastIndex(entry => entry.want === want && localDateStr(new Date(activityTime(entry))) === date);
+    const index = done.findLastIndex(entry => !entry.journalOnly && entry.want === want && localDateStr(new Date(activityTime(entry))) === date);
     done.splice(index, 1);
   } else {
     if (!item.canLog || (action === "skip" && item.logged)) return null;
@@ -151,7 +153,7 @@ export function waveRequest(s: Settings, busy: Interval[], now: Date) {
     wake: s.wake ?? 7, sleep: s.sleep ?? 22.5,
     // This is a same-device worker message. Personal timing stays available
     // in the free preview, just as it does in the Astrowaves web app.
-    birth: s.birth?.utc,
+    birth: s.chartPaused ? undefined : s.birth?.utc,
     goals: activeGoals(s).map(({ want, flavor, precision }) => ({ want, flavor, precision })),
     busy: busy.map(({ start, end }) => ({ start, end })),
   };
