@@ -116,6 +116,21 @@ describe("Using an existing Almanac", () => {
 });
 
 describe("Real starts and the right to opt out", () => {
+  it("reuses a local date for the same instant and discards it after a change of city", () => {
+    const {web} = client();
+    const midnight = "2027-03-14T05:59:00Z";
+    const parts = vi.spyOn(web,"parts");
+    expect(web.ymd(midnight)).toBe("03/13/2027");
+    expect(web.ymd(Date.parse(midnight))).toBe("03/13/2027");
+    expect(web.ymd(new Date(midnight))).toBe("03/13/2027");
+    expect(parts).toHaveBeenCalledTimes(1);
+    expect(web.ymd(Date.parse(midnight)+60_000)).toBe("03/14/2027");
+    web.S.loc.tz = "Asia/Kolkata";
+    expect(web.ymd(midnight)).toBe("03/14/2027");
+    web.S.loc.tz = tz;
+    expect(web.ymd(midnight)).toBe("03/13/2027");
+    expect(parts).toHaveBeenCalledTimes(4);
+  });
   const base = {tier:"supportive",start:instant+4*3600e3,score:5};
   const early = {tier:"supportive",start:instant+30*60000,score:4};
   const compare = (start:object,alt:object,logs=rows([yes(d1),yes(d2)]),held=(_w:object)=>false) =>

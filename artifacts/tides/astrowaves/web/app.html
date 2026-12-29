@@ -745,7 +745,18 @@ function ap(d) { return /AM$/.test(parts(d, { hour: 'numeric' })) ? 'am' : 'pm';
 function tm(d) { return hm(d) + ' ' + ap(d); }
 function range(a, b) { return ap(a) === ap(b) ? hm(a) + ' to ' + hm(b) + ' ' + ap(b) : tm(a) + ' to ' + tm(b); }
 function wd(d) { return parts(d, { weekday: 'long' }); }
-function ymd(d) { return parts(d, { year: 'numeric', month: '2-digit', day: '2-digit' }); }
+// Today and Week compare each start to other waves on its local day.
+// Reuse the exact date label for a repeated instant in the same zone.
+// Keep suggestions, timing answers and the current time out of this cache.
+function ymd(d) {
+  var zone = tz(), stamp = +new Date(d);
+  if (ymd.zone !== zone || !ymd.cache || ymd.cache.size >= 768) {
+    ymd.zone = zone;
+    ymd.cache = new Map();
+  }
+  if (!ymd.cache.has(stamp)) ymd.cache.set(stamp, parts(d, { year: 'numeric', month: '2-digit', day: '2-digit' }));
+  return ymd.cache.get(stamp);
+}
 function atHour(d, h) {
   // The previous engine can still be cached after an update.
   return Sky.localAt ? Sky.localAt(d, tz(), h) : new Date(+d + (h - localHour(d)) * 3600e3);

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Astrowaves">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="astrowaves-build" content="Web d4a61c91">
+<meta name="astrowaves-build" content="Web fec7bf54">
 <title>Astrowaves</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F3EEE4">
@@ -364,7 +364,7 @@ textarea { min-height: 84px; resize: vertical; }
 </div></nav>
 <div id="layer"></div>
 
-<script src="./core.js?v=d4a61c91"></script>
+<script src="./core.js?v=fec7bf54"></script>
 <script>
 (function () {
 'use strict';
@@ -830,7 +830,18 @@ function ap(d) { return /AM$/.test(parts(d, { hour: 'numeric' })) ? 'am' : 'pm';
 function tm(d) { return hm(d) + ' ' + ap(d); }
 function range(a, b) { return ap(a) === ap(b) ? hm(a) + ' to ' + hm(b) + ' ' + ap(b) : tm(a) + ' to ' + tm(b); }
 function wd(d) { return parts(d, { weekday: 'long' }); }
-function ymd(d) { return parts(d, { year: 'numeric', month: '2-digit', day: '2-digit' }); }
+// Today and Week compare each start to other waves on its local day.
+// Reuse the exact date label for a repeated instant in the same zone.
+// Keep suggestions, timing answers and the current time out of this cache.
+function ymd(d) {
+  var zone = tz(), stamp = +new Date(d);
+  if (ymd.zone !== zone || !ymd.cache || ymd.cache.size >= 768) {
+    ymd.zone = zone;
+    ymd.cache = new Map();
+  }
+  if (!ymd.cache.has(stamp)) ymd.cache.set(stamp, parts(d, { year: 'numeric', month: '2-digit', day: '2-digit' }));
+  return ymd.cache.get(stamp);
+}
 function atHour(d, h) {
   // The previous engine can still be cached after an update.
   return Sky.localAt ? Sky.localAt(d, tz(), h) : new Date(+d + (h - localHour(d)) * 3600e3);
