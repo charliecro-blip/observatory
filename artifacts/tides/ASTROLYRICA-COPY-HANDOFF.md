@@ -251,6 +251,339 @@ Use my chart
 The beta is free. In the free preview you can still use your chart, see the week ahead, set reminders and keep your full activity record.
 ```
 
+### Astrowaves web · Almanac and Compass chart · December 29, 2026
+
+These strings come from `astrowaves/web/journal.js`, `astrowaves/web/almanac.js` and `astrowaves/web/app.html`. The names, counts and dates in braces come from the current browser.
+
+#### Activities and entries
+
+```text
+Your Almanac
+Log a session
+Show entries for
+All entries
+{sessions} · {count} this week
+{sessions} · {count} caught on a wave
+Have you logged waves elsewhere?
+You can bring in your activities and entries from another browser or the iPhone app.
+No entries for {activity} yet.
+Entries
+Show older entries
+Add my birth chart
+All activities · {sessions}
+{caught} caught on a wave · {other} at another time · {skipped} skipped
+Caught the wave
+Logged separately
+Logged in Compass
+Another time
+Skipped
+Add time
+Add note
+Edit
+Review
+When did you start?
+Leave the time blank if you’re unsure.
+Choose a time that has already passed on this date.
+Count this session toward “{activity}” and use it for timing.
+This entry belongs to an activity outside your current list.
+Would you choose this time again?
+Yes
+Not sure
+No
+Clear answer
+Answer saved
+Private note
+What helped or got in the way?
+Show me this note
+Only in Almanac
+Around this hour
+{planet} in my chart at this angle
+Notes stay in this browser. Tap the date in Now or on a matching wave to read yours.
+Only starts from the last 90 days can affect future waves.
+Calculated for {city} at {time}.
+Next match · {date} at {time}
+No open match in the next seven days.
+Save entry
+Entry saved
+```
+
+#### From an entry to a suggestion
+
+```text
+Use my timing
+Next wave
+Upcoming wave
+With timing off
+Picked from your Almanac
+See wave
+Original pick · {time}
+With my timing · {time}
+You’d choose {count} starts near {time} again.
+You wanted a different time on {count} days you started near {time}.
+The other close match was {time}.
+{answers} near {time}
+Add a start time to a session from the last 90 days to compare times.
+Mark the times you’d choose again below.
+One more day around the same hour can help you compare starts.
+Your answers haven’t changed a pick in the next seven days.
+How timing works
+For {activity}, Astrowaves looks back 90 days for starts within an hour of a wave. Only your last Yes or No on each day counts.
+If at least two days and two thirds of your answers agree, the time you prefer can come first. Both waves must be close in strength, on the same day and clear of conflicts and cautions.
+You can switch this off at any time. Your notes stay in this browser and never affect the order.
+From your Almanac
+A note from {date}
+{starts} within an hour of {time} in the last 90 days.
+{planet} in your chart is at the same angle.
+Around the same hour
+See in Almanac
+```
+
+#### Moving an existing record
+
+```text
+Export my record
+The export includes activities, entries and timing answers. Your birth details and notes stay in this browser.
+Bring in my record
+In the other copy of Astrowaves, open Almanac and choose Export my record. Copy the text here or choose a file.
+Where will you be?
+Choose a city
+Paste your record
+Or choose a text or JSON file
+You’ll review the entries before adding them to this browser. The iPhone export leaves out birth details.
+Review record
+Review your record
+Your settings for “{activity}” will stay as they are.
+There’s no room for “{activity}” in the planner. Its entries will still appear in All entries.
+Same activity?
+Leave these unchecked to keep them in All entries without changing your goals or timing.
+Count “{name}” ({entries}) toward “{activity}” here.
+Check the entries
+Older entries without a time zone use {time zone}. Your current activities and birth chart stay as they are.
+Add to my Almanac
+There’s nothing new to add.
+Back
+Added {entries} and {activities} to this browser.
+Choose a city to set the time zone for your entries.
+Clear the text or remove the file to review one record at a time.
+The file couldn’t be read. Try pasting the text.
+Choose a record under 4 MB with up to 10,000 entries.
+Use the whole record from Almanac → Export my record.
+The record changed in another tab. Reopen the entry before saving.
+This entry changed in another tab. Reopen it before saving.
+This browser couldn’t save the change. Check the available storage and try again.
+```
+
+#### Copying a chart
+
+```text
+Review my Compass chart
+Your Compass chart
+Checking the chart saved in Compass…
+Sign in to Compass in this browser to copy your chart.
+This Compass account has no saved birth chart.
+Compass couldn’t load the chart. Try again when you’re connected.
+Check the date, time and time zone in Compass before copying this chart.
+The Compass account changed. Review the chart again before copying it.
+Try again
+Noon estimate
+Astrowaves already uses this chart.
+Astrowaves will keep a copy in this browser. Anyone using this browser profile can see it. Changes in one app stay in that app.
+Replacing your chart keeps your entries and changes chart reminders to Only in Almanac.
+Use this chart in Astrowaves
+Replace my Astrowaves chart
+Done
+Cancel
+Chart copied with timing paused.
+Chart copied to Astrowaves
+Saved offset · {offset}
+At birth · {position}
+Noon estimate · {position}
+At {crossing time} in {activity city}, that point {crossing}.
+```
+
+### Chart readings on the web · December 29, 2026
+
+The timing engine supplies the matching planet, crossing and activity. These lines come from `astrowaves/chart-reading.js` and `astrowaves/web/app.html`.
+
+#### Controls and labels
+
+```text
+{planet} in your chart
+How it’s calculated
+{planet}’s birth position {angle}
+{planet} at the root of the chart
+In Now or on a wave, tap a planet in your chart to see why it matters for that activity.
+You can use your birth chart to compare activities in Now and find times that fit your day.
+Your birth details are saved, and suggestions use only the sky where you are.
+Pause chart timing
+Resume chart timing
+Chart saved with timing paused.
+```
+
+#### What the chart changed
+
+```text
+The timing is strong with or without your chart.
+Your chart moves this time from supportive to strong.
+The timing is supportive with or without your chart.
+Your chart brings this time into the supportive range.
+Even with this crossing, the timing falls short of a supportive match.
+```
+
+#### Explanation templates
+
+```text
+At {crossing time}, that point {crossing}.
+At {crossing time}, the point {planet} occupied when you were born {crossing}.
+
+crosses the eastern horizon
+crosses the western horizon
+reaches the top of the local sky chart
+lines up with the base of the local sky chart
+
+Because Astrowaves links {planet} with {activity phrase}, this crossing adds weight to the match.
+Because Astrowaves links {planet} with {activity phrase}, this crossing sets the start of the wave.
+Because Astrowaves links {planet} with {activity phrase}, this crossing gives the {time} wave extra weight.
+Astrowaves links {planet} with {activity phrase}. This crossing adds no extra weight because a different wave set the score for this minute.
+
+The degrees and minutes show how far into {sign} {planet} was at birth.
+As Earth turns, Astrowaves checks when that position meets the horizon or the line through the top and base of the sky chart where you are.
+Now uses the strongest birth chart match for this activity. It counts most within 10 minutes of the crossing and fades to zero by 40 minutes on either side.
+Astrowaves gives a wave extra weight when the crossing falls within 20 minutes of its peak.
+```
+
+#### Planet and activity connections
+
+The first column identifies the timing rule. The person’s wording appears on screen above the explanation. The sentence also works on its own in the longer view.
+
+| Activity | Connection |
+| --- | --- |
+| Writing | Astrowaves links Mercury with putting a thought into words. |
+| Writing | Astrowaves links the Moon with drawing on memories as you write. |
+| Hard training | Astrowaves links Mars with a burst of physical effort. |
+| Hard training | Astrowaves links the Sun with the energy a demanding workout takes. |
+| Making art | Astrowaves links Venus with playing with form and rhythm. |
+| Making art | Astrowaves links the Moon with working from a feeling. |
+| Making art | Astrowaves links Mercury with trying out variations on an idea. |
+| Meditation | Astrowaves links Neptune with letting thoughts pass. |
+| Meditation | Astrowaves links the Moon with following a familiar rhythm such as your breath. |
+| Walking or yoga | Astrowaves links Venus with moving for pleasure. |
+| Walking or yoga | Astrowaves links the Moon with a familiar rhythm of movement. |
+| Deep work | Astrowaves links Saturn with sustained concentration. |
+| Deep work | Astrowaves links Mercury with working through a problem. |
+| Journaling | Astrowaves links the Moon with recalling how the day felt. |
+| Journaling | Astrowaves links Mercury with putting an experience into words. |
+| Calling home | Astrowaves links the Moon with keeping up family ties. |
+| Calling home | Astrowaves links Venus with expressing affection. |
+| Rest | Astrowaves links Neptune with letting the mind drift. |
+| Rest | Astrowaves links the Moon with the routines that help you settle. |
+| Rest | Astrowaves links Saturn with setting a limit on the workday. |
+| Cooking | Astrowaves links the Moon with feeding the people you care for. |
+| Cooking | Astrowaves links Venus with enjoying flavors and textures. |
+| Long run or ride | Astrowaves links Mars with physical effort over a long distance. |
+| Long run or ride | Astrowaves links Saturn with keeping a pace you can sustain. |
+| Time with friends | Astrowaves links Venus with the pleasure of good company. |
+| Time with friends | Astrowaves links Jupiter with bringing friends together. |
+| Time with friends | Astrowaves links the Moon with spending time with familiar people. |
+| Public speaking | Astrowaves links Mercury with explaining an idea. |
+| Public speaking | Astrowaves links the Sun with speaking in front of others. |
+| Public speaking | Astrowaves links Jupiter with giving an idea a wider context. |
+| Editing | Astrowaves links Mercury with finding a more precise word. |
+| Editing | Astrowaves links Saturn with deciding what to keep and what to cut. |
+| Finishing a piece | Astrowaves links Saturn with making the final cuts. |
+| Finishing a piece | Astrowaves links Venus with refining the look or sound of a piece. |
+| Publishing | Astrowaves links Mercury with sharing a piece of writing. |
+| Publishing | Astrowaves links Jupiter with reaching a wider audience. |
+| Publishing | Astrowaves links the Sun with putting work in public view. |
+| Studying | Astrowaves links Mercury with making sense of a new idea. |
+| Studying | Astrowaves links Saturn with staying with a difficult passage. |
+| Learning a skill | Astrowaves links Mercury with learning a new technique. |
+| Learning a skill | Astrowaves links Jupiter with seeing how the pieces fit together. |
+| Planning | Astrowaves links Saturn with planning around real limits. |
+| Planning | Astrowaves links Jupiter with seeing where a plan could lead. |
+| Planning | Astrowaves links Mercury with comparing options. |
+| Research | Astrowaves links Mercury with following a clue. |
+| Research | Astrowaves links Pluto with digging into an unanswered question. |
+| Organizing | Astrowaves links Mercury with sorting related things together. |
+| Organizing | Astrowaves links Saturn with giving things a lasting place. |
+| Repairs | Astrowaves links Mars with working with tools. |
+| Repairs | Astrowaves links Saturn with making a repair that holds. |
+| Repairs | Astrowaves links Mercury with figuring out what went wrong. |
+| Admin and errands | Astrowaves links Mercury with keeping track of messages and details. |
+| Negotiating | Astrowaves links the Sun with stating your position. |
+| Negotiating | Astrowaves links Jupiter with finding room for agreement. |
+| Negotiating | Astrowaves links Venus with finding common ground. |
+| Difficult conversations | Astrowaves links Mercury with choosing words carefully. |
+| Difficult conversations | Astrowaves links Venus with keeping the connection in mind. |
+| Difficult conversations | Astrowaves links Saturn with setting a clear boundary. |
+| Job applications | Astrowaves links Mercury with describing your experience. |
+| Job applications | Astrowaves links the Sun with making your work visible. |
+| Networking | Astrowaves links Mercury with starting a conversation. |
+| Networking | Astrowaves links Venus with finding a shared interest. |
+| Networking | Astrowaves links Jupiter with widening a professional circle. |
+| Hosting | Astrowaves links Jupiter with welcoming people in. |
+| Hosting | Astrowaves links Venus with making a gathering enjoyable. |
+| Hosting | Astrowaves links the Sun with bringing a group together. |
+| Romance | Astrowaves links Venus with affection and shared pleasure. |
+| Romance | Astrowaves links the Moon with familiar ways of showing care. |
+| First date | Astrowaves links Venus with sharing something you enjoy. |
+| First date | Astrowaves links the Moon with feeling at ease with someone new. |
+| Intimacy | Astrowaves links Venus with affection and shared pleasure. |
+| Intimacy | Astrowaves links Mars with desire and initiative. |
+| Growing closer | Astrowaves links Venus with showing affection. |
+| Growing closer | Astrowaves links the Moon with sharing something personal. |
+| Making amends | Astrowaves links Venus with making an overture. |
+| Making amends | Astrowaves links the Moon with listening for what hurt. |
+| Making amends | Astrowaves links Neptune with making room for forgiveness. |
+| Dating profile | Astrowaves links Venus with showing what you enjoy. |
+| Dating profile | Astrowaves links Mercury with describing yourself in your own words. |
+| Dating profile | Astrowaves links the Sun with letting yourself be seen. |
+| Asking someone out | Astrowaves links Venus with an invitation to spend time together. |
+| Asking someone out | Astrowaves links Mars with making the first move. |
+| Asking someone out | Astrowaves links Mercury with putting the invitation into words. |
+| Meeting new people | Astrowaves links Venus with finding a shared interest. |
+| Meeting new people | Astrowaves links Jupiter with widening your circle. |
+| Meeting new people | Astrowaves links the Moon with feeling at home with new people. |
+| Talking about commitment | Astrowaves links Venus with what you value in a relationship. |
+| Talking about commitment | Astrowaves links Mercury with saying what you want. |
+| Talking about commitment | Astrowaves links Saturn with making a commitment clear. |
+| Decorating | Astrowaves links Venus with choosing colors and textures you enjoy. |
+| Gardening | Astrowaves links the Moon with cycles of growth. |
+| Gardening | Astrowaves links Venus with the pleasure of tending plants. |
+| Gardening | Astrowaves links Saturn with steady care over time. |
+| Cleaning | Astrowaves links Saturn with restoring order. |
+| Cleaning | Astrowaves links Mars with the effort of a thorough clean. |
+| Budgeting | Astrowaves links Saturn with setting spending limits. |
+| Budgeting | Astrowaves links Mercury with checking the figures. |
+| A large purchase | Astrowaves links Venus with what you value in a purchase. |
+| A large purchase | Astrowaves links Jupiter with considering the size of a commitment. |
+| Settling debts | Astrowaves links Saturn with keeping track of obligations. |
+| Settling debts | Astrowaves links Pluto with facing what remains unresolved. |
+| Divination | Astrowaves links Neptune with working with images. |
+| Divination | Astrowaves links Mercury with interpreting symbols. |
+| Divination | Astrowaves links the Moon with noticing an intuitive response. |
+| Setting intentions | Astrowaves links the Sun with choosing a direction. |
+| Setting intentions | Astrowaves links the Moon with the beginning of a cycle. |
+| Letting go | Astrowaves links Pluto with ending an old pattern. |
+| Letting go | Astrowaves links the Moon with a cycle coming to a close. |
+| Letting go | Astrowaves links Neptune with letting go. |
+| Solitude | Astrowaves links Saturn with protecting time alone. |
+| Solitude | Astrowaves links Neptune with stepping away from daily demands. |
+| Haircut | Astrowaves links Venus with choosing a look you enjoy. |
+| Starting a routine | Astrowaves links Saturn with building a routine you can repeat. |
+| Starting a routine | Astrowaves links the Moon with fitting a new habit into your day. |
+| Launching a project | Astrowaves links the Sun with introducing a project in public. |
+| Launching a project | Astrowaves links Jupiter with reaching new people. |
+| Launching a project | Astrowaves links Saturn with the commitments a launch involves. |
+| Signing an agreement | Astrowaves links Mercury with reviewing the wording. |
+| Signing an agreement | Astrowaves links Saturn with understanding an obligation. |
+| Moving house | Astrowaves links the Moon with making a place feel like home. |
+| Moving house | Astrowaves links Saturn with the practical work of a move. |
+| Moving house | Astrowaves links Venus with choosing a space you enjoy. |
+| Starting a partnership | Astrowaves links Venus with shared values. |
+| Starting a partnership | Astrowaves links the Moon with building trust. |
+| Starting a partnership | Astrowaves links Saturn with agreeing on responsibilities. |
+
 ### One-off searches and smaller waves · astrowaves/search.js and astrowaves/web/app.html
 
 The activity menu groups the existing timing rules. Keep each name distinct from the person's own words on the calendar. A highlight belongs to the usual daily list. A smaller wave appears only when someone explores the other times.

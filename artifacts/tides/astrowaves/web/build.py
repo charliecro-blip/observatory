@@ -1,5 +1,16 @@
 import zlib
 body=open('web/app.html').read()
+# The web Almanac stays out of the native and Scriptable builds. Hash the
+# actual assembled page, including these files, with the timing engine.
+for marker,files in [
+    ('/* web journal styles */', ['almanac.css']),
+    ('/* web journal code */', ['almanac.js', 'record.js', 'compass-chart.js', 'journal.js']),
+]:
+    assert body.count(marker) == 1
+    component = '\n'.join(open('web/' + name).read() for name in files)
+    if marker == '/* web journal code */':
+        component += '\nif (COMPASS_WEB) Journal = createJournal();\n'
+    body = body.replace(marker, component)
 head='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<link rel="icon" href="icon.svg">\n<link rel="manifest" href="manifest.json">\n<link rel="apple-touch-icon" href="icon-180.png">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Astrowaves">\n<meta name="apple-mobile-web-app-status-bar-style" content="default">\n'
 core = open('../static/waves/core.js').read()
 revision = zlib.crc32((body + core).encode('utf-8'))

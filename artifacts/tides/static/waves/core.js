@@ -1345,6 +1345,7 @@ var Starswell = (function () {
 // pick the windows to remind them about. No weather lines, no poems: a time, and one reason if asked.
 var StarswellPlan = (function () {
   var DAY = 864e5, HORIZON = 8, HIGHLIGHT_MIN = 3;
+  var CHART_BOOST = 1.5, CHART_JOIN_MIN = 20;
   // name: shown in lists. short: in notifications. dfor: "a good day for ___".
   // What someone means by an intention. "Working out" can be fire, endurance or loosening up, and each one
   // asks for different planets. Every option points at an activity already in the shared table (rules.json,
@@ -1519,8 +1520,14 @@ var StarswellPlan = (function () {
         // Your chart: a natal crossing within twenty minutes of a sky wave makes that wave yours (it climbs and says why);
         // one on its own is a wave of its own.
         if (o.natal) natalCrossings(o, g.want, o.natal, act).forEach(function (nc) {
-          var near = cands.filter(function (c) { return Math.abs(+(c.at || c.start) - +nc.at) <= 20 * 60000; }).sort(function (x, y) { return y.score - x.score; })[0];
-          if (near) cands[cands.indexOf(near)] = Object.assign({}, near, { score: near.score + 1.5, natal: true, why: near.why.concat(nc.why[0]) });
+          var near = cands.filter(function (c) { return Math.abs(+(c.at || c.start) - +nc.at) <= CHART_JOIN_MIN * 60000; }).sort(function (x, y) { return y.score - x.score; })[0];
+          if (near) cands[cands.indexOf(near)] = Object.assign({}, near, {
+            score: near.score + CHART_BOOST, natal: true, why: near.why.concat(nc.why[0]),
+            chartHits: (near.chartHits || []).concat(chartHit(nc, 'near'))
+          });
+          // A chart contact can still explain an upcoming wave after
+          // its own start is too close to offer (or just passed).
+          else if (+nc.at < +o.now + 10 * 60000) return;
           else if (nc.score >= HIGHLIGHT_MIN) cands.push(nc);
           else if (extra && nc.score > 0) extra.push(nc);
         });
@@ -1622,7 +1629,9 @@ var StarswellPlan = (function () {
         var out = picked.map(function (w) {
           var at = w.at || w.start, sign = w.planet ? Sky.signOf(Sky.positions(new Date(at))[w.planet]) : '';
           var top = topIds.indexOf(+w.start) >= 0, held = clashOf(w);
-          return { clash: held ? held.title : null, start: w.start, end: w.end, at: at, kind: w.kind, word: w.word, planet: w.planet, angle: w.angle || null, natal: !!w.natal, sign: sign, top: top, score: Math.round(w.score * 10) / 10, tier: top ? 'strong' : 'supportive', strength: w.score >= 6 ? 'strong' : 'good', reason: (w.natal && w.why[0]) || (w.planet && w.why.filter(function (r) { return r.indexOf(w.planet) === 0; })[0]) || w.why[0] || '', why: w.why, warn: w.warn, peak: w.peak || null };
+          var result = { clash: held ? held.title : null, start: w.start, end: w.end, at: at, kind: w.kind, word: w.word, planet: w.planet, angle: w.angle || null, natal: !!w.natal, sign: sign, top: top, score: Math.round(w.score * 10) / 10, tier: top ? 'strong' : 'supportive', strength: w.score >= 6 ? 'strong' : 'good', reason: (w.natal && w.why[0]) || (w.planet && w.why.filter(function (r) { return r.indexOf(w.planet) === 0; })[0]) || w.why[0] || '', why: w.why, warn: w.warn, peak: w.peak || null };
+          if (w.chartHits) result.chartHits = w.chartHits;
+          return result;
         });
         if (extra) return searchResults(o.search, cands.concat(extra), out, busy.sort(function (a, b) { return a.s - b.s; }));
         var best = out.slice().sort(function (a, b) { return b.score - a.score; })[0] || null;
@@ -1704,6 +1713,7 @@ var StarswellPlan = (function () {
       var row = { start: new Date(start), end: new Date(start + span), peak: new Date(peak), kind: w.kind,
         planet: w.planet, natal: !!w.natal, why: w.why, warn: w.warn || [], reason: signal,
         sun: start === peak ? w.sun : null, score: w.score, tier: hi ? hi.tier : 'small', highlight: !!hi };
+      if (w.chartHits) row.chartHits = w.chartHits;
       // Two reasons for the same displayed minute make one choice.
       var prev = seen[start];
       if (!prev) { seen[start] = row; out.waves.push(row); }
@@ -1713,6 +1723,11 @@ var StarswellPlan = (function () {
         ['why', 'warn'].forEach(function (k) {
           keep[k] = keep[k].concat(other[k].filter(function (s) { return keep[k].indexOf(s) < 0; }));
         });
+        // The other start supplied evidence, but did not set this minute's score.
+        if (other.chartHits) {
+          keep.natal = true;
+          keep.chartHits = (keep.chartHits || []).concat(other.chartHits.map(function (h) { return chartHit(h, 'also'); }));
+        }
         if (best) Object.assign(prev, row);
       }
     });
@@ -1951,7 +1966,9 @@ var StarswellPlan = (function () {
     var ctx = { angs: angs, hours: sky.hours, tl: tl, lat: lat, lon: lon, tz: tz };
     var near = function (a) { return nearness(a, t); };
     var keys = o.wants || Object.keys(GOALS);
-    var ranked = keys.map(function (k) { return scoreAt(k, t, ctx, o, { pos: pos, moonSign: moonSign, asc: asc, isVoid: isVoid, hour: hour });     }).sort(function (a, b) { return b.score - a.score; });
+    var ranked = keys.map(function (k) { return scoreAt(k, t, ctx, o, { pos: pos, moonSign: moonSign, asc: asc, isVoid: isVoid, hour: hour }); });
+    if (o.natal) personalMoment(ranked, o, t);
+    ranked.sort(function (a, b) { return b.score - a.score; });
     // Name the moment by its strongest planet on an angle; failing that, by the hour's ruler.
     var W = { Sun: 1, Moon: 1, Mercury: 0.9, Venus: 1, Mars: 1, Jupiter: 1, Saturn: 0.9, Uranus: 0.7, Neptune: 0.7, Pluto: 0.6 };
     var head = null, hv = 0;
@@ -1968,26 +1985,88 @@ var StarswellPlan = (function () {
       moon: { sign: moonSign, isVoid: isVoid, phase: sky.moon && sky.moon.name }, rising: asc, ranked: ranked, next: next };
   }
 
-  // ---- Your chart (Plus): when the degrees of your natal planets cross the angles where you are ----
+  // An angle crossing is local to the observer. A chart supplies the birth
+  // longitudes only. Keep the time + planet that contributed, never a copy
+  // of the birth data in a result. Both searches sample the same local angles.
   function natalPositions(utc) { return Sky.positions(new Date(utc)); }
-  var natalCache = {};
-  function natalCrossings(o, want, natal, act) {
-    var G = GOALS[want], A = ACTS[actFor(want, act)], P = A.planets || {}, out = [], wake = o.wake == null ? 6.5 : o.wake, sleep = o.sleep == null ? 22.5 : o.sleep;
-    var key = Math.floor(+o.now / 6e5) + ':' + o.lat + ':' + o.lon, ser = natalCache[key];
-    if (!ser) { ser = []; for (var m = 0; m <= HORIZON * 144; m++) { var t = new Date(+o.now + m * 6e5), c = Sky.chartAngles(t, o.lat, o.lon); ser.push({ t: t, rise: c.asc, mc: c.mc, set: c.dsc, ic: c.ic }); } natalCache = {}; natalCache[key] = ser; }
-    var d = function (x, L) { return (((x - L) % 360) + 540) % 360 - 180; };
-    Object.keys(P).forEach(function (pl) {
-      var L = natal[pl]; if (L == null) return;
-      ['rise', 'mc', 'set', 'ic'].forEach(function (k) {
-        for (var i = 1; i < ser.length; i++) {
-          var a = d(ser[i - 1][k], L), b = d(ser[i][k], L); if (!(a < 0 && b >= 0 && b - a < 30)) continue;
-          var t = new Date(+ser[i - 1].t + 6e5 * (-a / (b - a)));
-          var lh = localHour(t, o.tz); if (+t < +o.now + 10 * 60000 || !awake(lh, wake, sleep - 0.25) || (WIND[want] && windDown(lh, sleep))) continue;
-          var why = ['Your natal ' + pl + ' ' + ANGLE[k].say], score = P[pl] * ANGLE[k].w * ((FIT[want] || {})[k] || 1) * 0.95;
-          var moon = Sky.signOf(Sky.positions(t).Moon); if (A.signs && A.signs[moon]) { score += 0.8; why.push('Moon in ' + moon); }
-          out.push({ start: new Date(+t - 5 * 60000), end: new Date(+t + 10 * 60000), at: t, score: score, word: WORD[pl], planet: pl, angle: k, natal: true, why: why, warn: [], kind: 'crossing' });
+  function chartHit(c, role) { return { planet: c.planet, angle: c.angle, at: +c.at, role: role }; }
+  function chartTrack(o, start, steps) {
+    var series = [];
+    for (var i = 0; i <= steps; i++) {
+      var t = new Date(+start + i * 6e5), a = Sky.chartAngles(t, o.lat, o.lon);
+      series.push({ t: +t, rise: a.asc, mc: a.mc, set: a.dsc, ic: a.ic });
+    }
+    return series;
+  }
+  function chartContacts(series, natal, planets) {
+    var out = [], diff = function (x, L) { return (((x - L) % 360) + 540) % 360 - 180; };
+    Object.keys(planets).forEach(function (pl) {
+      var L = natal[pl];
+      if (!Number.isFinite(L) || L < 0 || L >= 360) return;
+      Object.keys(ANGLE).forEach(function (k) {
+        for (var i = 1; i < series.length; i++) {
+          var left = series[i - 1], right = series[i];
+          var a = diff(left[k], L), b = diff(right[k], L);
+          if (!(a < 0 && b >= 0 && b - a < 30)) continue;
+          out.push({ planet: pl, angle: k, at: Math.floor(left.t + (right.t - left.t) * (-a / (b - a))) });
         }
       });
+    });
+    return out;
+  }
+  function chartWeight(P, want, hit) {
+    return P[hit.planet] * ANGLE[hit.angle].w * ((FIT[want] || {})[hit.angle] || 1) * 0.95;
+  }
+  function chartReason(hit) { return 'Your natal ' + hit.planet + ' ' + ANGLE[hit.angle].say; }
+  // Now includes crossings that already peaked. A point in time isn't a
+  // booking, so it has no 10-minute lead time or eight-day scan. Keep the
+  // strongest relevant contact only, capped at the existing wave bonus.
+  function personalMoment(rows, o, t) {
+    var hour = localHour(t, o.tz), sleep = o.sleep == null ? 22.5 : o.sleep;
+    // The preview can use individual activity hours (checked with the full
+    // session by its caller). Only an explicit waking window is global.
+    if (o.wake != null && !awake(hour, o.wake, sleep)) return;
+    var midnight = +Sky.localAt(t, o.tz, 0);
+    var base = midnight + Math.floor((+t - midnight) / 6e5) * 6e5;
+    var pad = Math.ceil(ORB_MIN / 10);
+    var hits = chartContacts(chartTrack(o, base - pad * 6e5, 2 * pad + 1), o.natal, WORD);
+    rows.forEach(function (row) {
+      if (WIND[row.want] && windDown(hour, sleep)) return;
+      var act = actFor(row.want, (o.acts || {})[row.want]), P = ACTS[act].planets || {};
+      var best = null, bonus = 0;
+      hits.forEach(function (hit) {
+        if (!P[hit.planet]) return;
+        var weight = Math.min(CHART_BOOST, chartWeight(P, row.want, hit)) * nearness(hit, t);
+        if (weight > bonus || (best && weight === bonus && Math.abs(hit.at - t) < Math.abs(best.at - t))) {
+          bonus = weight; best = hit;
+        }
+      });
+      var tenths = Math.round(bonus * 10);
+      if (!tenths) return;
+      row.score = (Math.round(row.score * 10) + tenths) / 10;
+      row.chartBonus = tenths / 10;
+      row.natal = true;
+      row.chartHits = [chartHit(best, 'now')];
+      row.why.push(chartReason(best));
+    });
+  }
+  var natalCache = {};
+  function natalCrossings(o, want, natal, act) {
+    var A = ACTS[actFor(want, act)], P = A.planets || {}, out = [], wake = o.wake == null ? 6.5 : o.wake, sleep = o.sleep == null ? 22.5 : o.sleep;
+    // Use the same ten-minute grid as Now. The lookback is for evidence
+    // only. The caller enforces the lead time for a standalone start.
+    var midnight = +Sky.localAt(o.now, o.tz, 0);
+    var begin = midnight + Math.floor((+o.now - midnight) / 6e5) * 6e5 - CHART_JOIN_MIN * 60000;
+    var key = begin + ':' + o.lat + ':' + o.lon, ser = natalCache[key];
+    if (!ser) { ser = chartTrack(o, begin, HORIZON * 144 + 3); natalCache = {}; natalCache[key] = ser; }
+    chartContacts(ser, natal, P).forEach(function (hit) {
+      var t = new Date(hit.at), lh = localHour(t, o.tz);
+      if (+t > +o.now + HORIZON * DAY || !awake(lh, wake, sleep - 0.25) || (WIND[want] && windDown(lh, sleep))) return;
+      var why = [chartReason(hit)], score = chartWeight(P, want, hit);
+      var moon = Sky.signOf(Sky.positions(t).Moon);
+      if (A.signs && A.signs[moon]) { score += 0.8; why.push('Moon in ' + moon); }
+      out.push({ start: new Date(+t - 5 * 60000), end: new Date(+t + 10 * 60000), at: t, score: score, word: WORD[hit.planet],
+        planet: hit.planet, angle: hit.angle, natal: true, chartHits: [chartHit(hit, 'peak')], why: why, warn: [], kind: 'crossing' });
     });
     return out;
   }
@@ -2323,5 +2402,120 @@ var WaveSearch = (function () {
         time.range && !(time.range[0] < time.range[1] && time.range[1] <= 30) ? 'time' : null };
   }
   return { activities: activities, profile: profile, match: match, read: read, iso: iso, onDate: onDate, dayAt: dayAt };
+})();
+
+// Shared by the web app and the owner preview. These are descriptions of
+// existing activity weights, never additional matches or scoring rules.
+var WaveChart = (function () {
+  var link = {
+    'train-hard': { Mars: 'a burst of physical effort', Sun: 'the energy a demanding workout takes' },
+    endurance: { Mars: 'physical effort over a long distance', Saturn: 'keeping a pace you can sustain' },
+    'gentle-movement': { Venus: 'moving for pleasure', Moon: 'a familiar rhythm of movement' },
+    'deep-rest': { Neptune: 'letting the mind drift', Moon: 'the routines that help you settle', Saturn: 'setting a limit on the workday' },
+    haircut: { Venus: 'choosing a look you enjoy' },
+    'start-regimen': { Saturn: 'building a routine you can repeat', Moon: 'fitting a new habit into your day' },
+    intimacy: { Venus: 'affection and shared pleasure', Mars: 'desire and initiative' },
+    'deep-study': { Mercury: 'making sense of a new idea', Saturn: 'staying with a difficult passage' },
+    'first-draft': { Mercury: 'putting a thought into words', Moon: 'drawing on memories as you write' },
+    'edit-revise': { Mercury: 'finding a more precise word', Saturn: 'deciding what to keep and what to cut' },
+    'learn-skill': { Mercury: 'learning a new technique', Jupiter: 'seeing how the pieces fit together' },
+    strategize: { Saturn: 'planning around real limits', Jupiter: 'seeing where a plan could lead', Mercury: 'comparing options' },
+    investigate: { Mercury: 'following a clue', Pluto: 'digging into an unanswered question' },
+    'teach-present': { Mercury: 'explaining an idea', Sun: 'speaking in front of others', Jupiter: 'giving an idea a wider context' },
+    'deep-work': { Saturn: 'sustained concentration', Mercury: 'working through a problem' },
+    'creative-practice': { Venus: 'playing with form and rhythm', Moon: 'working from a feeling', Mercury: 'trying out variations on an idea' },
+    'finish-polish': { Saturn: 'making the final cuts', Venus: 'refining the look or sound of a piece' },
+    organize: { Mercury: 'sorting related things together', Saturn: 'giving things a lasting place' },
+    repair: { Mars: 'working with tools', Saturn: 'making a repair that holds', Mercury: 'figuring out what went wrong' },
+    'admin-errands': { Mercury: 'keeping track of messages and details' },
+    negotiate: { Sun: 'stating your position', Jupiter: 'finding room for agreement', Venus: 'finding common ground' },
+    'hard-conversation': { Mercury: 'choosing words carefully', Venus: 'keeping the connection in mind', Saturn: 'setting a clear boundary' },
+    'apply-job': { Mercury: 'describing your experience', Sun: 'making your work visible' },
+    'first-date': { Venus: 'sharing something you enjoy', Moon: 'feeling at ease with someone new' },
+    'romantic-time': { Venus: 'affection and shared pleasure', Moon: 'familiar ways of showing care' },
+    'deepen-bond': { Venus: 'showing affection', Moon: 'sharing something personal' },
+    'repair-bond': { Venus: 'making an overture', Moon: 'listening for what hurt', Neptune: 'making room for forgiveness' },
+    'dating-profile': { Venus: 'showing what you enjoy', Mercury: 'describing yourself in your own words', Sun: 'letting yourself be seen' },
+    'ask-someone-out': { Venus: 'an invitation to spend time together', Mars: 'making the first move', Mercury: 'putting the invitation into words' },
+    'meet-someone-new': { Venus: 'finding a shared interest', Jupiter: 'widening your circle', Moon: 'feeling at home with new people' },
+    'define-relationship': { Venus: 'what you value in a relationship', Mercury: 'saying what you want', Saturn: 'making a commitment clear' },
+    host: { Jupiter: 'welcoming people in', Venus: 'making a gathering enjoyable', Sun: 'bringing a group together' },
+    'see-friends': { Venus: 'the pleasure of good company', Jupiter: 'bringing friends together', Moon: 'spending time with familiar people' },
+    network: { Mercury: 'starting a conversation', Venus: 'finding a shared interest', Jupiter: 'widening a professional circle' },
+    'call-family': { Moon: 'keeping up family ties', Venus: 'expressing affection' },
+    cook: { Moon: 'feeding the people you care for', Venus: 'enjoying flavors and textures' },
+    beautify: { Venus: 'choosing colors and textures you enjoy' },
+    garden: { Moon: 'cycles of growth', Venus: 'the pleasure of tending plants', Saturn: 'steady care over time' },
+    'deep-clean': { Saturn: 'restoring order', Mars: 'the effort of a thorough clean' },
+    budget: { Saturn: 'setting spending limits', Mercury: 'checking the figures' },
+    'big-purchase': { Venus: 'what you value in a purchase', Jupiter: 'considering the size of a commitment' },
+    'settle-debts': { Saturn: 'keeping track of obligations', Pluto: 'facing what remains unresolved' },
+    meditate: { Neptune: 'letting thoughts pass', Moon: 'following a familiar rhythm such as your breath' },
+    journal: { Moon: 'recalling how the day felt', Mercury: 'putting an experience into words' },
+    divination: { Neptune: 'working with images', Mercury: 'interpreting symbols', Moon: 'noticing an intuitive response' },
+    'set-intention': { Sun: 'choosing a direction', Moon: 'the beginning of a cycle' },
+    release: { Pluto: 'ending an old pattern', Moon: 'a cycle coming to a close', Neptune: 'letting go' },
+    retreat: { Saturn: 'protecting time alone', Neptune: 'stepping away from daily demands' },
+    publish: { Mercury: 'sharing a piece of writing', Jupiter: 'reaching a wider audience', Sun: 'putting work in public view' },
+    'launch-venture': { Sun: 'introducing a project in public', Jupiter: 'reaching new people', Saturn: 'the commitments a launch involves' },
+    'sign-contract': { Mercury: 'reviewing the wording', Saturn: 'understanding an obligation' },
+    'move-home': { Moon: 'making a place feel like home', Saturn: 'the practical work of a move', Venus: 'choosing a space you enjoy' },
+    'begin-partnership': { Venus: 'shared values', Moon: 'building trust', Saturn: 'agreeing on responsibilities' }
+  };
+  var crossings = {
+    rise: 'crosses the eastern horizon',
+    set: 'crosses the western horizon',
+    mc: 'reaches the top of the local sky chart',
+    ic: 'lines up with the base of the local sky chart'
+  };
+  // Reuse the exact sign, degrees and minutes shown in the chart settings.
+  function position(degrees) {
+    if (!Number.isFinite(degrees) || degrees < 0 || degrees >= 360) return '';
+    return Sky.dms(degrees);
+  }
+  function connection(act, planet) {
+    var phrase = (link[act] || {})[planet];
+    if (!phrase || !StarswellPlan.ACTS_PLANETS(act)[planet]) return '';
+    var body = (planet === 'Sun' || planet === 'Moon' ? 'the ' : '') + planet;
+    return 'Astrowaves links ' + body + ' with ' + phrase + '.';
+  }
+  // Compare a reading with the exact awarded contribution removed. Use
+  // the same thresholds as Now and make no claim about rank or outcome.
+  function nowChange(score, bonus) {
+    if (!Number.isFinite(score) || !Number.isFinite(bonus) || bonus <= 0) return '';
+    if (score < 2) return 'Even with this crossing, the timing falls short of a supportive match.';
+    var base = Math.round((score - bonus) * 10) / 10;
+    if (base >= 4) return 'The timing is strong with or without your chart.';
+    if (score >= 4) return 'Your chart moves this time from supportive to strong.';
+    if (base >= 2) return 'The timing is supportive with or without your chart.';
+    return 'Your chart brings this time into the supportive range.';
+  }
+  // The caller supplies local clock labels, including dates across midnight.
+  function explain(hit, act, crossingTime, chosenTime, longitude) {
+    var planet = hit.planet, meaning = connection(act, planet), angle = crossings[hit.angle];
+    if (!meaning || !angle || !Number.isFinite(hit.at)) return null;
+    var subject = (planet === 'Sun' || planet === 'Moon' ? 'the ' : '') + planet;
+    var place = position(longitude);
+    var effects = {
+      now: 'this crossing adds weight to the match',
+      peak: 'this crossing sets the start of the wave',
+      near: 'this crossing gives the ' + chosenTime + ' wave extra weight',
+      also: 'a different wave set the score for this minute'
+    };
+    if (!effects[hit.role]) return null;
+    return {
+      title: planet + ' in your chart',
+      place: place,
+      body: 'At ' + crossingTime + ', ' + (place ? 'that point' : 'the point ' + subject + ' occupied when you were born') + ' ' + angle + '.',
+      effect: hit.role === 'also' ? meaning + ' This crossing adds no extra weight because ' + effects.also + '.'
+        : 'Because ' + meaning.slice(0, -1) + ', ' + effects[hit.role] + '.',
+      method: ((place ? 'The degrees and minutes show how far into ' + place.split(' ')[1] + ' ' + subject + ' was at birth. ' : '') +
+        'As Earth turns, Astrowaves checks when that position meets the horizon or the line through the top and base of the sky chart where you are. ' + (hit.role === 'now'
+        ? 'Now uses the strongest birth chart match for this activity. It counts most within 10 minutes of the crossing and fades to zero by 40 minutes on either side.'
+        : hit.role === 'near' ? 'Astrowaves gives a wave extra weight when the crossing falls within 20 minutes of its peak.'
+        : '')).trim()
+    };
+  }
+  return { explain: explain, connection: connection, position: position, nowChange: nowChange };
 })();
 

@@ -101,6 +101,9 @@ for anyone, including guests. It uses the displayed minute and selected length.
 | `plan-main.js`, `widget-shell.js` | The Scriptable app: widgets, notifications, calendar and the bridge to the web interface |
 | `search.js` | Activity phrases and local dates for one-off searches |
 | `web/app.html` | The web interface source |
+| `chart-reading.js` | Descriptions for a planet, activity and local crossing |
+| `web/almanac.js`, `web/journal.js`, `web/almanac.css` | Local evidence, timing preferences, notes and their presentation on the web |
+| `web/record.js`, `web/compass-chart.js` | Reviewed import of an exported record and a separate copy of a signed-in Compass chart |
 
 ## Build
 
@@ -122,7 +125,30 @@ python3 web/build.py                     # writes ../static/waves/index.html fro
 4. **Tiers.** Every good wave is shown. The strongest few, one a day at most, up to how often the person wants the thing, are marked **strong**, and only where the calendar is open. The rest are **supportive**. A wave the calendar already holds stays in the list with the event's name (`clash`) and never gets an unasked-for reminder. A day with no wave is **open for practice**.
 5. **Multi-day waves.** `tides()` scores whole days from day-level conditions: the Moon's sign, the day's ruler, aspects between the activity's planets, the Moon's aspects that day, and how much of the waking day the Moon is void. Aspects between two slow planets count lightly, because they last for weeks. `spans()` joins runs of good days, judged against that activity's own range, into one wave such as "Saturday to Sunday".
 6. **The sky right now.** `moment()` scores every activity for one moment, names the moment by its strongest angular planet (falling back to the hour's ruler), and says what comes next.
-7. **Your chart (optional).** When the degree of a natal planet the activity needs crosses an angle where the person is, that becomes a wave too.
+7. **Your chart (optional).** A relevant planet’s position at birth can cross a local angle. The planner can use the crossing as its own wave or add weight to a nearby one. Now uses the strongest nearby crossing for the chosen activity, including a crossing that just passed.
+
+### Personal timing on the web
+
+`plan.js` produces a `chartHits` entry for each contributing crossing. Its planet, angle, UTC instant in milliseconds and role travel with the suggestion. The calling view looks up the birth degree only to render the explanation. `chart-reading.js` maps the activity’s existing planet weights to short descriptions.
+
+| Role | What changes |
+| --- | --- |
+| `now` | Only the strongest eligible crossing counts. Its contribution is capped at 1.5 points, stays at full weight within ten minutes and falls to zero by forty minutes either side. `chartBonus` records the amount actually awarded. |
+| `near` | The existing planner adds 1.5 points to a wave whose peak is within twenty minutes of the crossing. Its suggested start stays the same. |
+| `peak` | The birth position crossing supplies a start of its own. Smaller waves remain searchable. |
+| `also` | Two suggestions share a displayed minute. The other suggestion supplies context without a second score. |
+
+The activity city sets the local angles. A manual birth entry uses the selected birth time zone. At `/waves/#chart`, a signed-in Compass user can review and save a single copy of their birth details. The app uses the UTC offset returned for the birth and marks unknown times as noon estimates. Edits in the two apps are independent. Pausing removes the chart from Astrowaves calculations and Compass Today suggestions without deleting the record. Replacing the birth instant retires reminders tied to the old chart and keeps the notes.
+
+### The Almanac on the web
+
+The browser reads existing `astrowaves-web` records in place. The separate iPhone installation can share its current export through **Almanac → Export my record → Copy**. Paste the record at `/waves/#record` or choose a text or JSON file. Review the counts and any activity name conflicts before adding entries. Duplicate waves and manual entries at the same instant are skipped. A different activity stays under All entries until someone links it. An export omits birth details, private notes and switches.
+
+**Would you choose this time again?** applies to a caught wave or a start the user entered. A skip, a check-in timestamp, a booking, a note and the answer about doing it anyway cannot imply a preference. **Use my timing** starts off for each activity. The comparison at `/waves/#almanac` uses the last Yes or No per local day within an hour of a candidate start over 90 days. A preference needs two days and at least two thirds agreement. It can reorder two available starts on one day within one point of each other in the same tier. Cautions, calendar conflicts, bookings, saved waves and one-off searches are excluded. Scores and calendar entries stay intact.
+
+Notes default to **Only in Almanac**. A person can choose to see one around the same hour, under the same sky condition, or when the same birth position meets the same local angle. Now and individual waves show the date first. Tap to see the note and its source entry.
+
+For web changes, run `python3 bundle.py`, copy `starswell-core.js` to `../static/waves/core.js` and run `python3 web/build.py`. The web build adds the journal code and stamps the HTML and core URL together. From the repository root, run `tests/waves-personal-chart.test.ts` and `tests/waves-almanac.test.ts` with Vitest in all three CI time zones. A web-only merge must include `[web only]` in the final commit title to skip TestFlight.
 
 ### The planet and the angle together (a draft for Charlie to correct)
 

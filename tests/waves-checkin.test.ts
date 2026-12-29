@@ -18,7 +18,7 @@ function client() {
   const S = { done: [], goals: [{ want: "write", label: "Private letter" }], birth: { city: "Private city" } };
   let stored = JSON.stringify(S);
   const web = vm.createContext({
-    S, HOST: null, KEY: "astrowaves-web", location: { hostname: "localhost" },
+    S, HOST: null, Journal: null, KEY: "astrowaves-web", location: { hostname: "localhost" },
     localStorage: { getItem: () => stored }, save: () => { stored = JSON.stringify(S); },
     crypto: { getRandomValues: (values: Uint8Array) => values.fill(13) },
     fetch: async (_url: string, req: { body: string }) => { sent.push(JSON.parse(req.body)); },

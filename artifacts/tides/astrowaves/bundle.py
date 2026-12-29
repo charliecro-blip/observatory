@@ -10,6 +10,6 @@ parts=[
  "var MODES = "+json.dumps(json.load(open('modes.json')),separators=(',',':'))+";",
  "var DOC = "+json.dumps(json.load(open('doctrine.json')),ensure_ascii=False,separators=(',',':'))+";",
  strip(open('sky.js').read()), strip(open('rulebook.js').read()), strip(open('engine.js').read()), strip(open('core.js').read()), strip(open('plan.js').read()),
- strip(open('search.js').read())]
+ strip(open('search.js').read()), strip(open('chart-reading.js').read())]
 open('starswell-core.js','w').write('\n'.join(parts)+'\n')
 print(len('\n'.join(parts)))
