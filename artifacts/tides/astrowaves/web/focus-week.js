@@ -133,7 +133,7 @@ function createFocusWeek({model,art,currentWave,calendar}){
         const place=cfg.enabled.length<cfg.count?'on the days you chose':calendar.checked()?'around your calendar':'in the hours left this week';
         return n+' of '+cfg.count+' sessions fit '+place+'.';
       }
-      case 'no-wave':return calendar.checked()?'No full session fits around your plans in those hours. Try another day or a shorter session.':'A shorter session or a different day may leave room for a wave.';
+      case 'no-wave':return calendar.closed()?'':calendar.checked()?'No full session fits around your plans in those hours. Try another day or a shorter session.':'A shorter session or a different day may leave room for a wave.';
       default:return '';
     }
   }

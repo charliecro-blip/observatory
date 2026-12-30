@@ -227,7 +227,7 @@ function createFirstVisit() {
     }
     OB.firstSuggestion=w || null;
     plot=w ? dayPlot(w) : null;
-    const fallback=`<p>${calendar.checked()?'No full session stands out around your plans this week.':'No time stands out in the hours you chose this week.'}</p><button class="fv-link" data-fv="city">Change my hours</button>`;
+    const fallback=calendar.closed()?'':`<p>${calendar.checked()?'No full session stands out around your plans this week.':'No time stands out in the hours you chose this week.'}</p><button class="fv-link" data-fv="city">Change my hours</button>`;
     const comparison=compareChart();
     return journey.result({gl,w,chart:w?graph():fallback,comparison});
   }
@@ -375,8 +375,8 @@ function createFirstVisit() {
     render();
     journey.updateWeek();
   }
-  async function check() {
-    const pending=calendar.check();
+  async function check(skip) {
+    const pending=calendar.check(skip);
     refreshView();
     await pending;
     refreshView();
@@ -392,6 +392,8 @@ function createFirstVisit() {
     const control=e.target.closest('[data-fi]');
     if (!control) return;
     if (control.dataset.fi==='check') check();
+    if (control.dataset.fi==='skip') check(true);
+    if (control.dataset.fi==='include') check(false);
     if (control.dataset.fi==='off') {calendar.want(false);refreshView()}
     if (control.dataset.fi==='restart') location.reload();
   });
@@ -421,5 +423,5 @@ function createFirstVisit() {
     return chart;
   }
   return {page,...journey,cityChosen,refresh:calendar.refresh,commit,positions,
-    covers:calendar.covers,pending:calendar.pending};
+    covers:calendar.covers,pending:calendar.pending,closed:calendar.closed};
 }

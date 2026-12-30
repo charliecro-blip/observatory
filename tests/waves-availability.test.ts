@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { intakeRange, mergeBusyTimes } from "../artifacts/api-server/src/lib/wavesAvailability";
-import router from "../artifacts/api-server/src/routes/googleCal";
+import router, { fetchGcalBusy } from "../artifacts/api-server/src/routes/googleCal";
 
 // Run the actual Express handler, range logic and Google availability reader
 // without a database, network, or real account. No OAuth grants are created.
@@ -32,10 +32,10 @@ function projections(linked = true) {
   });
 }
 
-async function check(zone: unknown = tz, token = "signed-in") {
+async function check(zone: unknown = tz, token = "signed-in", allDay?: unknown) {
   const route = router.stack.find((s:any) => s.route?.path === "/integrations/google-cal/waves-availability");
   const request = { get: (name: string) => name === "x-tester-id" ? "owner" : token,
-    query: { tz:zone, from:0, until:1, testerId:"other" } };
+    query: { tz:zone, from:0, until:1, testerId:"other", allDay } };
   const result = { status: 200, body: null as any };
   const response = { status(n: number) { result.status=n; return this; },
     json(data: unknown) { result.body=data; } };
@@ -59,8 +59,36 @@ describe("A private week of busy times for the Astrowaves web intake", () => {
     expect((await check()).status).toBe(401);
     expect((await check("Bad/Zone")).status).toBe(400);
     expect((await check(["UTC"])).status).toBe(400);
+    expect((await check(tz,"signed-in",["skip"])).status).toBe(400);
     expect(doubles.select).not.toHaveBeenCalled();
     expect(doubles.fetch).not.toHaveBeenCalled();
+  });
+
+  it("keeps timed appointments and Compass plans under a week of date-only events, even across DST", async () => {
+    const payload={timeZone:tz,items:[
+      {id:"away",summary:"Private",start:{date:"2027-03-10"},end:{date:"2027-03-15"}},
+      {id:"second",start:{date:"2027-03-14"},end:{date:"2027-03-21"}},
+      googleRow(100,135),googleRow(160,170,{transparency:"transparent"}),
+    ]};
+    doubles.fetch.mockImplementation(async()=>Response.json(payload));
+    expect(await check()).toEqual({status:200,body:{...span,connected:true,
+      allDay:{days:7,ignored:false},busy:[{start:span.from,end:span.until}]}});
+    expect(await check(tz,"signed-in","skip")).toEqual({status:200,body:{...span,connected:true,
+      allDay:{days:7,ignored:true},busy:[{start:at(30),end:at(45)},{start:at(100),end:at(135)}]}});
+    // The preview can never change the account or the normal timing engine.
+    const compass=await fetchGcalBusy("owner",new Date(span.from).toISOString(),new Date(span.until).toISOString());
+    expect(compass.busy).toHaveLength(3);
+    expect((await check()).body.busy).toEqual([{start:span.from,end:span.until}]);
+  });
+
+  it("counts whole local dates only and keeps timed multi-day meetings intact", async () => {
+    doubles.fetch.mockImplementation(async()=>Response.json({timeZone:"Asia/Kolkata",items:[
+      {id:"elsewhere",start:{date:"2027-03-14"},end:{date:"2027-03-16"}},
+      {id:"free",start:{date:"2027-03-13"},end:{date:"2027-03-20"},transparency:"transparent"},
+      googleRow(100,2800),
+    ]}));
+    expect((await check(tz,"signed-in","skip")).body).toEqual({...span,connected:true,
+      allDay:{days:1,ignored:true},busy:[{start:at(30),end:at(45)},{start:at(100),end:at(2800)}]});
   });
 
   it("merges overlapping appointments and Compass plans, clips at local midnight and drops every event detail", async () => {

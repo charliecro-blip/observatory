@@ -16,7 +16,7 @@ let fetchBusy: typeof import("../artifacts/api-server/src/routes/googleCal").fet
 let base: string;
 let session = "";
 let exchanges = 0;
-let response: "ok" | "no-refresh" | "outage" | "other-calendar-down" | "revoked" | "floating-date" = "ok";
+let response: "ok" | "no-refresh" | "outage" | "other-calendar-down" | "revoked" | "floating-date" | "all-day" = "ok";
 
 function call(path: string, method = "GET", body?: object, token = session) {
   return realFetch(base + prefix + path, {
@@ -83,6 +83,16 @@ describe.skipIf(!dbUrl)("Google Calendar on a signed-in day", () => {
       if (response === "other-calendar-down" && u.pathname.endsWith("/club/events")) return new Response(null, { status: 503 });
       if (u.pathname.endsWith("/calendarList")) return Response.json({ items: [{ id: "club", selected: true, summary: "Club", timeZone: "UTC" }] });
       const primary = u.pathname.endsWith("/primary/events");
+      if (response === "all-day" && primary) {
+        const min = Date.parse(u.searchParams.get("timeMin")!);
+        const max = Date.parse(u.searchParams.get("timeMax")!);
+        return Response.json({timeZone:"America/Chicago",items:[
+          {id:"all",summary:"Private trip",start:{date:new Date(min).toISOString().slice(0,10)},
+            end:{date:new Date(max).toISOString().slice(0,10)}},
+          {id:"meeting",summary:"Private meeting",start:{dateTime:new Date(min+600000).toISOString()},
+            end:{dateTime:new Date(min+900000).toISOString()}},
+        ]});
+      }
       if (response === "floating-date" && !primary) {
         const point = { date: "2026-12-22" };
         const included = Date.parse(u.searchParams.get("timeMin")!) < Date.parse(point.date) &&
@@ -138,6 +148,25 @@ describe.skipIf(!dbUrl)("Google Calendar on a signed-in day", () => {
     } finally {
       await pool.query("DELETE FROM planning_windows WHERE tester_id IN ($1,$2)", [owner,other]);
     }
+  });
+
+  it("checks timed commitments under all-day events for just this request", async () => {
+    const path = "/waves-availability?tz=America%2FChicago";
+    const filtered = path + "&allDay=skip";
+    expect((await call(filtered, "GET", undefined, "")).status).toBe(401);
+    await finish(await start());
+    response="all-day";
+    const a=await (await call(path)).json();
+    expect(a.allDay).toEqual({days:7,ignored:false});
+    expect(a.busy).toEqual([{start:a.from,end:a.until}]);
+    const r=await call(filtered);
+    expect(r.headers.get("cache-control")).toContain("no-store");
+    const b=await r.json();
+    expect(b.allDay).toEqual({days:7,ignored:true});
+    expect(b.busy).toEqual([{start:b.from+600000,end:b.from+900000}]);
+    expect(JSON.stringify(b)).not.toMatch(/Private|meeting|obs_cal/);
+    const c=await (await call(path)).json();
+    expect(c.busy).toEqual([{start:c.from,end:c.until}]);
   });
 
   it("requires an active Compass session, the initiating browser and consent", async () => {

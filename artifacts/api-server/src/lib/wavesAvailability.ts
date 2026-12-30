@@ -10,6 +10,14 @@ export function intakeRange(now: Date, zone: string) {
   return { from: days[0]!, until: days[7]!, checkedAt: +now };
 }
 
+// Count fully occupied dates in the chosen city. A date-only event in a
+// different time zone may only cover part of a local day.
+export function fullDates(span: Span, zone: string, merged: Block[]): number {
+  const days = localDayStarts(dayKeyInZone(new Date(span.from), zone), 8, zone);
+  return days.slice(0, 7).filter((start, i) =>
+    merged.some(row => row.start <= start && row.end >= days[i + 1]!)).length;
+}
+
 // Pass only the union of occupied minutes across sources, without identifiers,
 // source calendars or details of individual events.
 export function mergeBusyTimes({ from, until }: Span, rows: Block[]): Block[] {

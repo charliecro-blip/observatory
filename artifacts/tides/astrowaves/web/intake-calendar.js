@@ -1,5 +1,6 @@
 // Only the hosted setup uses this endpoint. The profile, chart and selected
-// activity never go with the request. Only occupied intervals come back.
+// activity never go with the request. The server returns merged intervals
+// and a count of dates covered by all-day events, without event details.
 function createIntakeCalendar() {
   const lifetime = 10 * 60000;
   let requested = false, status = 'off', active = null, revision = 0;
@@ -25,7 +26,11 @@ function createIntakeCalendar() {
     OB.firstSuggestion = null;
     revision++;
   }
-  function valid(check, zone, now) {
+  function valid(check, zone, now, skip) {
+    const allDay = check?.allDay;
+    if (allDay !== undefined && (!allDay || !check.connected || !Number.isInteger(allDay.days) ||
+        allDay.days < 0 || allDay.days > 7 || allDay.ignored !== skip)) return false;
+    if (skip && check?.connected && !allDay) return false;
     return check && typeof check.connected === 'boolean' && Number.isFinite(check.checkedAt) &&
       check.checkedAt <= +now + 60000 && +now - check.checkedAt < lifetime &&
       check.from === +Sky.localAt(now, zone, 0) && check.until === +Sky.localAt(now, zone, 168) &&
@@ -39,7 +44,7 @@ function createIntakeCalendar() {
     else return false;
     return true;
   }
-  async function check() {
+  async function check(skip = active?.allDay?.ignored === true) {
     requested = true;
     reset('loading');
     const id = counter, session = credentials(), zone = tz(), started = Date.now();
@@ -47,7 +52,8 @@ function createIntakeCalendar() {
     controller = new AbortController();
     timeout = setTimeout(() => controller?.abort(), 10000);
     try {
-      const response = await fetch('/api/integrations/google-cal/waves-availability?tz=' + encodeURIComponent(zone), {
+      const query = encodeURIComponent(zone) + (skip ? '&allDay=skip' : '');
+      const response = await fetch('/api/integrations/google-cal/waves-availability?tz=' + query, {
         method:'GET', mode:'same-origin', redirect:'error', cache:'no-store', referrerPolicy:'no-referrer',
         signal:controller.signal, headers:{'x-tester-id':session.owner, 'x-session-token':session.token}
       });
@@ -57,9 +63,9 @@ function createIntakeCalendar() {
       if (current?.owner !== session.owner || current.token !== session.token ||
           response.status === 401 || response.status === 403) { status = 'session'; return; }
       if (tz() !== zone || !S.loc) { status = 'expired'; return; }
-      if (!valid(data,zone,new Date())) { status = 'offline'; return; }
+      if (!valid(data,zone,new Date(),skip)) { status = 'offline'; return; }
       BUSY = data.busy.map(b => ({title:'Busy',start:new Date(b.start),end:new Date(b.end),free:false}));
-      active = {owner:session.owner, zone, started, from:data.from, until:data.until, checkedAt:data.checkedAt,
+      active = {owner:session.owner, zone, started, from:data.from, until:data.until, checkedAt:data.checkedAt, allDay:data.allDay,
         expires:Math.min(+Sky.localAt(new Date(),zone,24), Math.min(started,data.checkedAt) + lifetime)};
       status = data.connected ? 'ready' : 'compass';
       revision++;
@@ -73,7 +79,20 @@ function createIntakeCalendar() {
     return `<label class="fi-check"><input type="checkbox" id="fi-use" ${requested?'checked':''}>
       <span>Check my calendar<small>Find openings over the next seven days using busy times from Compass and Google Calendar.</small></span></label>`;
   }
+  const closed = () => !!active && BUSY.some(b => +b.start <= Date.now() && +b.end >= active.until);
+  function summary() {
+    if (status==='compass') return 'Using Compass plans only';
+    return active?.allDay?.ignored ? 'Using Compass plans and timed Google events' : 'Using Compass and Google Calendar';
+  }
   function panel() {
+    const allDay = active?.allDay;
+    const full = allDay?.days===7 && !allDay.ignored;
+    const days = allDay?.days;
+    const message = !allDay ? '' : allDay.ignored
+      ? 'For this preview, only timed Google events and Compass plans count as busy.'
+      : full ? 'All-day events in Google Calendar cover all seven days.'
+      : days ? 'All-day events in Google Calendar cover '+days+' full '+(days===1?'day.':'days.')
+      : 'An all-day event overlaps part of this week.';
     const label = {
       off:'', loading:'Checking the next seven days…',
       session:'Sign in to Compass in this browser, then come back and check again.',
@@ -86,6 +105,9 @@ function createIntakeCalendar() {
     const link = (status==='session'||status==='compass'||status==='offline')
       ? '<a href="/#day-calendar" target="_blank" rel="noopener noreferrer">Open Compass</a>' : '';
     return `<div class="fi-calendar" role="status">
+      ${closed()&&!full?'<p>Your calendar has no openings left in the next seven days.</p>':''}
+      ${message?`<div class="fi-holds"><p>${esc(message)}</p>
+        ${button(allDay.ignored?'include':'skip',allDay.ignored?'Include all-day events':'Skip all-day events')}</div>`:''}
       ${label?`<p>${esc(label)}</p>`:''}
       ${link}${status==='loading'?'':button('check',status==='off'?'Check my calendar':'Check again')}
       ${status==='off'?'':button('off',active?'Ignore busy times':'Continue without my calendar')}
@@ -96,7 +118,7 @@ function createIntakeCalendar() {
     requested = on;
     if (!on) reset('off');
   }
-  return {check, refresh, panel, optIn, want, requested:()=>requested,
+  return {check, refresh, panel, optIn, want, closed, summary, requested:()=>requested,
     status:()=>status, revision:()=>revision, checked:()=>!!active,
     covers:(start,end)=>!active || (+start>=active.from && +end<=active.until),
     pending:()=>requested && !active && status!=='off',

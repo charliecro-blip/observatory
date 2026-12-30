@@ -176,6 +176,69 @@ describe("Calendar checks stay in memory for one session",()=>{
     expect(web.BUSY).toEqual([]);
     expect(setItem).not.toHaveBeenCalled();
   });
+  it("explains a fully booked week and can recheck timed events without changing Compass or the saved profile",async()=>{
+    const {web,fetch,setItem}=browser();
+    const cal=web.createIntakeCalendar();
+    const covered={...data,allDay:{days:7,ignored:false},busy:[{start:data.from,end:data.until}]};
+    const timed={...data,allDay:{days:7,ignored:true}};
+    fetch.mockResolvedValueOnce(Response.json(covered)).mockResolvedValueOnce(Response.json(timed))
+      .mockResolvedValueOnce(Response.json(timed)).mockResolvedValueOnce(Response.json(covered))
+      .mockResolvedValueOnce(Response.json(data));
+    await cal.check();
+    expect(cal.closed()).toBe(true);
+    expect(cal.panel()).toContain("cover all seven days");
+    expect(cal.panel()).toContain("Skip all-day events");
+    await cal.check(true);
+    expect(fetch.mock.calls[1]?.[0]).toMatch(/&allDay=skip$/);
+    expect(cal.closed()).toBe(false);
+    expect(cal.summary()).toContain("timed Google events");
+    expect(cal.panel()).toContain("Include all-day events");
+    expect(web.BUSY.map((b:any)=>[+b.start,+b.end])).toEqual([[+now,+now+3600000]]);
+    await cal.check();
+    expect(fetch.mock.calls[2]?.[0]).toMatch(/&allDay=skip$/);
+    await cal.check(false);
+    expect(cal.closed()).toBe(true);
+    expect(fetch.mock.calls[3]?.[0]).not.toContain("allDay");
+    cal.want(false);
+    await cal.check();
+    expect(cal.panel()).not.toContain("Skip all-day events");
+    expect(setItem).not.toHaveBeenCalled();
+  });
+  it("does not present an unconfirmed filter or a stale filter response as a checked week",async()=>{
+    const {web,fetch}=browser();
+    const cal=web.createIntakeCalendar();
+    for(const allDay of [undefined,{days:8,ignored:true},{days:3,ignored:false}]) {
+      fetch.mockResolvedValueOnce(Response.json({...data,allDay}));
+      await cal.check(true);
+      expect(cal.status()).toBe("offline");
+      expect(cal.checked()).toBe(false);
+    }
+    fetch.mockResolvedValueOnce(Response.json({...data,allDay:{days:7,ignored:true}}))
+      .mockResolvedValueOnce(Response.json(data));
+    await Promise.all([cal.check(true),cal.check(false)]);
+    expect(cal.checked()).toBe(true);
+    expect(cal.panel()).not.toContain("Include all-day events");
+  });
+  it("explains the calendar block once on the first wave and Today, and restores picks on a filtered check",async()=>{
+    const {web,fetch}=browser();
+    const cal=web.createIntakeCalendar();
+    web.createIntakeCalendar=()=>cal;
+    web.firstVisit=web.createFirstVisit();
+    web.S.goals=[{want:"write",flavor:"first-draft",label:"My draft",times:1,per:"any",show:"best"}];
+    web.OB.step=3;
+    fetch.mockResolvedValueOnce(Response.json({...data,allDay:{days:7,ignored:false},busy:[{start:data.from,end:data.until}]}))
+      .mockResolvedValueOnce(Response.json({...data,allDay:{days:7,ignored:true}}));
+    await cal.check();
+    expect(web.onboarding()).toContain("Skip all-day events");
+    expect(web.onboarding()).not.toContain("Change my hours");
+    expect(web.firstVisit.badge()).toContain("cover all seven days");
+    expect(web.pickCard(web.picks()[0])).toBe("");
+    await cal.check(true);
+    expect(web.onboarding()).toContain("Include all-day events");
+    expect(web.OB.firstSuggestion).toBeTruthy();
+    expect(web.OB.firstSuggestion.offered).toBeGreaterThanOrEqual(data.busy[0]!.end);
+    expect(web.pickCard(web.picks()[0])).toContain("My draft");
+  });
   it("rejects stale, short or invalid snapshots and distinguishes a signed-out browser",async()=>{
     const {web,fetch,store}=browser();
     const cal=web.createIntakeCalendar();
