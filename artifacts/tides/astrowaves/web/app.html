@@ -612,6 +612,7 @@ function resetSheet() {
   sheet('<h2>Start over ' + where + '?</h2>' +
     '<p>This clears your Astrowaves activities, log, chart and preferences ' + where + '.' +
     (HOST && HOST.native ? ' It also cancels Astrowaves notifications on this iPhone.' : '') + '</p>' +
+    (DeviceSync && DeviceSync.linked() ? '<p>This disconnects this device. Your other devices and the encrypted copy on the server keep their data.</p>' : '') +
     (!HOST ? '<p>It also removes activity links and turns off suggestions on Today for every Compass account in this browser.</p>' : '') +
     '<p class="small muted">Events you saved in Compass or Calendar stay in place, along with feedback and reports you already sent. ' + keep + '</p>' +
     (S.sid ? '<p class="small">If you plan to request deletion of past reports, keep this ID first · <span class="num">' + esc(S.sid) + '</span></p>' : '') +
@@ -633,6 +634,7 @@ function forgetBrowserLinks() {
 }
 function resetSession(replacement) {
   if (Journal) Journal.reset();
+  if (typeof YouReading !== 'undefined' && YouReading) YouReading.reset();
   clearTimeout(STAT_T); STATQ = []; hostQ = [];
   forgetBrowserLinks();
   S = Object.assign(blank(), replacement || {});
@@ -660,6 +662,7 @@ function startOver() {
       if (key && (key.indexOf('aw-rare-') === 0 ||
           (!HOST && /^(?:compass-wave-links|compass-show-waves):/.test(key)))) localStorage.removeItem(key);
     }
+    if (DeviceSync) DeviceSync.reset();
     localStorage.removeItem(KEY);
   } catch (e) {
     toast('Astrowaves couldn’t clear the data on this device.');
@@ -713,7 +716,10 @@ function save() {
   // Changing a search or dismissing a hint must not persist a one-off city.
   if (quickSearch()) return;
   if (Journal) Journal.invalidate();
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+    if (DeviceSync) DeviceSync.schedule();
+  } catch (e) { if (DeviceSync && DeviceSync.linked()) toast('Astrowaves couldn’t save this change on your device.'); }
   if (HOST) host('save', S);
   PLAN = null;
   MCACHE = {};
@@ -1038,8 +1044,8 @@ function onboarding() {
     '<p class="muted">Pick something you want to do more often and Astrowaves will use the sky over your city to suggest a time.</p>' +
     '<div style="flex:1"></div><button class="btn wide" data-act="ob-next">Begin</button>' +
     (COMPASS_WEB && !VISIT ? '<button class="btn soft wide" data-act="quick-once">Find a time just once</button>' : '') +
-    (Journal && !VISIT ? '<button class="jr-link" data-act="jr-import">Bring in my record</button>' : '') +
-    '<p class="small muted">' + (COMPASS_WEB ? 'You can use Astrowaves here without a Compass account.' : 'Your activities and birth details stay on this device.') + '</p></div>';
+    (Journal && !VISIT ? '<div class="jr-actions">' + (DeviceSync ? DeviceSync.control() : '') + '<button class="jr-link" data-act="jr-import">Bring in my record</button></div>' : '') +
+    '<p class="small muted">' + (COMPASS_WEB ? 'You can use Astrowaves here without a Compass account.' : DeviceSync ? 'Your record stays on this device unless you turn on sync.' : 'Your activities and birth details stay on this device.') + '</p></div>';
   if (OB.step === 1) {
     var guess = OB.text ? P.match(OB.text).slice(0, 3) : [], many = OB.keepOne ? '' : splitCard(OB.text, 'ob-split');
     if (OB.pick && guess.indexOf(OB.pick) < 0) guess.unshift(OB.pick);
@@ -1064,7 +1070,7 @@ function onboarding() {
   // Explain how iPhone calendar choices affect suggestions. Google and
   // Outlook calendars count once their account is added to the phone; the app never signs in to them itself.
   if (OB.step === 5) return '<div class="onb">' + obBack() + planetArc(true) + obSteps(3) + '<div class="eyebrow">Optional</div><h1>When were you born?</h1>' +
-    '<p class="muted">Astrowaves can use your birth chart to suggest times. Your details stay on this device, and you can add them later under You.</p>' +
+    (YouReading ? YouReading.invitation(S.goals[0]) : '<p class="muted">Astrowaves can use your birth chart to suggest times. Your details stay on this device, and you can add them later under You.</p>') +
     chartBlock() + '<div style="flex:1"></div><button class="btn soft wide" data-act="ob-nobirth">Skip for now</button></div>';
   if (OB.step === 4) return '<div class="onb">' + obBack() + '<div class="eyebrow">One last thing</div><h1>Should Astrowaves check your calendar?</h1>' +
     '<p class="muted">Astrowaves looks for busy times on this iPhone using the calendars you choose. You can change your selection under You.</p>' +
@@ -1077,6 +1083,7 @@ function onboarding() {
     S.goals.map(function (gl) { var t = sayBack(gl); return t ? '<p class="small" style="margin:0">' + t + ' <button class="chip" data-act="editgoal" data-i="' + S.goals.indexOf(gl) + '">Change</button></p>' : ''; }).join('') +
     (w ? heroCard(w, true) : '<div class="card">No time stands out around your plans and waking hours this week.</div>') +
     ((COMPASS_WEB || (HOST && HOST.native)) && !VISIT && !S.birth ? '<button class="chip" data-act="ob-chart">Add my birth chart (optional)</button>' : '') +
+    (YouReading && !VISIT && S.birth ? YouReading.first(S.goals[0]) : '') +
     '<div class="card"><strong>Your waking hours</strong>' + dayHours() + '</div>' +
     '<div style="flex:1"></div>' + (VISIT && VISIT.destination.view === 'setup'
       ? '<button class="btn wide" data-act="ob-done" data-v="compass">Show my times on Compass Today</button>' +
@@ -1457,7 +1464,7 @@ function nowView() {
     var r = m.ranked.filter(function (x) { return x.want === gl.want; })[0], good = r && tierOf(r) !== 'open';
     var pg = (plan() || { goals: [] }).goals.filter(function (x) { return x.want === gl.want; })[0], pk = pg ? pickFor(pg) : null;
     var nx = pk && pk.w && +new Date(pk.w.at || pk.w.start) > +t ? pk.w : null;
-    return '<div class="pick" style="--pc:' + goalColor(gl.want) + '"><strong>' + esc(goalName(gl)) + '</strong><div class="small">' +
+    return '<div class="pick" data-reading-goal="' + gl.want + '" style="--pc:' + goalColor(gl.want) + '"><strong>' + esc(goalName(gl)) + '</strong><div class="small">' +
       (good ? (tierOf(r) === 'strong' ? 'Strong match' : 'Supportive timing') : 'Quiet timing') +
       (good && localReasons(r).length ? ' · ' + esc(localReasons(r).slice(0, 2).map(localSkyLabel).join(' · ')) : '') +
       (r && r.warn.length ? '<br>' + esc(r.warn.join(' · ')) : '') +
@@ -1686,17 +1693,23 @@ function patterns(d) {
 
 // ---------- You ----------
 function you() {
-  var h = '<h1>You</h1>';
-  if (COMPASS_WEB && !FROM_COMPASS) h += '<div class="card"><strong>Compass</strong><p class="small muted" style="margin:4px 0">In Compass you can show these times alongside your tasks, habits and calendar.</p><button class="btn soft" data-act="compass-day">Open Compass</button></div>';
+  var h = '<div class="between"><h1>You</h1>' + (DeviceSync && !VISIT ? DeviceSync.control() : '') + '</div>';
+  function panel(id, title) {
+    var keep = id !== 'your-birth' && document.getElementById(id);
+    return '<details class="yr-panel" id="' + id + '"' + (keep && keep.open ? ' open' : '') + '><summary>' + title + '</summary><div class="yr-settings">';
+  }
+  if (YouReading) h += YouReading.overview() + '<h2 class="yr-manage">Settings</h2>' + panel('yr-goals','Your activities');
   h += '<div><div class="between"><div class="eyebrow">What you are making room for</div>' + (plusOn() ? '' : '<span class="small muted">' + S.goals.length + ' of 2 on Free</span>') + '</div><div class="list" style="margin-top:4px">' + S.goals.map(function (gl, i) {
     return '<button class="item" style="grid-template-columns:36px minmax(0,1fr) auto" data-act="editgoal" data-i="' + i + '"><span class="g gdot" style="--gc:' + goalColor(gl.want) + '">' + topGlyph(gl.want) + V + '</span><span style="min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">' + esc(oftenWord(gl).replace(/^./, function (c) { return c.toUpperCase(); })) + ' \u00B7 ' + (showOf(gl) === 'all' ? 'every good wave' : 'only the best') + ' \u00B7 read as ' + esc(P.GOALS[gl.want].name.toLowerCase()) + (feelOf(gl) ? ', ' + esc(feelOf(gl).toLowerCase()) : '') + '</span></span><span class="muted">Edit</span></button>';
   }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">In this preview, you can get suggestions for two activities at a time.</p>') + '</div>';
+  if (YouReading) h += '</div></details>' + panel('your-birth','Birth details and chart timing');
   h += '<div class="card"><strong>Your chart</strong><p class="small muted" style="margin:4px 0 0">' + (S.birth && S.birth.utc ?
     (S.chartPaused ? 'Your birth details are saved, and suggestions use only the sky where you are.' : 'In Now or on a wave, tap a planet in your chart to see why it matters for that activity.') :
     'You can use your birth chart to compare activities in Now and find times that fit your day.') + '</p>' +
     (S.birth && S.birth.utc ? '<button type="button" class="chip" data-act="chart-timing" style="margin-top:10px">' +
       (S.chartPaused ? 'Resume chart timing' : 'Pause chart timing') + '</button>' : '') +
     (Journal ? Journal.chartOptions() : '') + chartBlock() + '</div>';
+  if (YouReading) h += '</div></details>' + panel('yr-day','Your day and reminders');
   h += '<div class="card"><strong>Your day</strong>' + dayHours() + '</div>';
   if (HOST && HOST.native) h += calendarPanel();
   h += '<div class="card"><div class="field"><label for="you-city">Place</label><select id="you-city"><option value="">' + esc(S.loc ? S.loc.city || 'Current location' : 'Choose') + '</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div></div>';
@@ -1704,18 +1717,22 @@ function you() {
   if (HOST && HOST.native) h += '<div class="card"><label class="between"><span><strong>Ask how it went</strong><br>' +
     '<span class="small muted">After a reminder you request, Astrowaves can ask about one activity a day during your waking hours.</span></span>' +
     '<input type="checkbox" id="follow-up"' + (S.followUp === false ? '' : ' checked') + ' style="width:22px;height:22px;flex:none;accent-color:var(--accent)"></label></div>';
+  if (YouReading) h += '</div></details>' + panel('yr-look','Appearance and language');
   h += '<div class="card"><strong>Look</strong><div class="seg" style="margin-top:10px">' + [['sun', 'With the sun'], ['day', 'Always day'], ['night', 'Always night']].map(function (x) { return '<button class="' + (S.look === x[0] ? 'on' : '') + '" data-act="look" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><label class="between" style="margin-top:12px"><span>Show planet glyphs</span><input type="checkbox" id="glyphs"' + (S.glyphs ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:var(--accent)"></label></div>';
   h += '<details class="more"><summary>Your words for the planets</summary><p class="small muted" style="margin:4px 0 6px">The single words Astrowaves shows. Change any of them.</p>' + Object.keys(GL).map(function (pl) { return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="g" style="width:24px;color:var(--accent);font-size:18px;text-align:center">' + GL[pl] + V + '</span><span style="flex:1">' + pl + '</span><input type="text" data-word="' + pl + '" id="w-' + pl + '" value="' + esc(word(pl)) + '" style="width:130px;padding:7px 10px"></div>'; }).join('') + '</details>';
+  if (YouReading) h += '</div></details>' + panel('yr-privacy','Privacy, Compass and help');
   h += '<div class="card"><label class="between"><span><strong>Help Charlie improve Astrowaves</strong><br><span class="small muted">' + sharingCopy() + '</span></span><input type="checkbox" id="statson"' + (S.stats === true ? ' checked' : '') + ' style="width:22px;height:22px;flex:none"></label>' + (S.sid ? '<p class="small muted" style="margin:8px 0 0">To have Charlie delete past reports, send him this ID · <span class="num">' + esc(S.sid) + '</span></p>' : '') + '</div>';
   if (COMPASS_WEB) h += '<a class="compass-entry" href="./privacy.html" target="_blank" rel="noopener noreferrer">Astrowaves privacy</a>';
+  if (COMPASS_WEB && !FROM_COMPASS) h += '<div class="card"><strong>Compass</strong><p class="small muted" style="margin:4px 0">In Compass you can show these times alongside your tasks, habits and calendar.</p><button class="btn soft" data-act="compass-day">Open Compass</button></div>';
   if (!plusOn()) h += plusCard();
   h += '<div class="card"><strong>Tell Charlie</strong><p class="small muted" style="margin:4px 0 8px">What happened the last time you tried a suggestion?</p><button class="btn soft" data-act="fb" data-kind="">Write a note</button>' +
     (feedbackBuild() ? '<div class="small muted num" style="margin-top:10px">' + esc(feedbackBuild()) + '</div>' : '') + '</div>';
-  if (!HOST && !isArtifact()) h += '<div class="card small"><strong>Astrowaves on iPhone</strong><p class="muted" style="margin:4px 0 0">The TestFlight app can send notifications and check calendars on your iPhone. Your browser and phone keep separate logs. <a href="beta.html" style="color:var(--accent)">See the beta guide</a></p></div>';
+  if (!HOST && !isArtifact()) h += '<div class="card small"><strong>Astrowaves on iPhone</strong><p class="muted" style="margin:4px 0 0">You can sync with Safari on your iPhone. If your TestFlight app doesn’t have Sync devices in You, its log stays in the app. <a href="beta.html" style="color:var(--accent)">See the beta guide</a></p></div>';
   // People who tried the old limited preview can still leave it.
   h += '<div class="row small muted" style="justify-content:space-between">' +
     (S.freeView ? '<label class="row"><input type="checkbox" id="freeview" checked> Limit beta features</label>' : '') +
     '<button class="chip" data-act="reset">Start over</button></div>';
+  if (YouReading) h += '</div></details>';
   return h;
 }
 function topGlyph(want) { var mine = S.goals.filter(function (x) { return x.want === want; })[0], act = mine ? actOf(mine) : P.GOALS[want].act; var A = (window.RULES.acts.filter(function (a) { return a.key === act; })[0] || {}).planets || {}; var k = Object.keys(A).sort(function (a, b) { return A[b] - A[a]; })[0]; return GL[k] || '·'; }
@@ -1775,6 +1792,7 @@ function sheet(html) {
   }
 }
 function closeSheet() {
+  if (DeviceSync) DeviceSync.dismiss();
   if (Journal) Journal.dismiss();
   if (layer.open && layer.close) layer.close();
   layer.innerHTML = '';
@@ -2142,7 +2160,8 @@ function chartDetails(w, act, when) {
     return '<details class="personal-reading"><summary>' + g(hit.planet) + ' ' + esc(r.title) + '</summary>' +
       '<p class="placement">' + (estimated ? 'Noon estimate' : 'At birth') + ' · ' + esc(r.place) + '</p>' +
       '<p>' + esc(r.body) + '</p><p>' + esc(r.effect) + '</p>' + (change ? '<p>' + esc(change) + '</p>' : '') +
-      (r.method ? '<details><summary>How it’s calculated</summary><p>' + esc(r.method) + '</p></details>' : '') + '</details>';
+      (r.method ? '<details><summary>How it’s calculated</summary><p>' + esc(r.method) + '</p></details>' : '') +
+      (typeof YouReading !== 'undefined' && YouReading ? YouReading.placementLink(w,act,hit.planet) : '') + '</details>';
   }).join('');
 }
 function searchTitle(w, reason) {
@@ -2710,6 +2729,8 @@ document.addEventListener('click', function (ev) {
   var el = ev.target.closest('[data-act],[data-tab]'); if (!el) return;
   if (el.classList.contains('sheet-back') && ev.target !== el) return;
   var a = el.getAttribute('data-act'), id = el.getAttribute('data-id'), v = el.getAttribute('data-v');
+  if (DeviceSync && a && a.indexOf('sync-') === 0) { DeviceSync.handle(a.slice(5),v,el); return; }
+  if (YouReading && a && a.indexOf('you-') === 0) { YouReading.handle(a.slice(4),v,el); return; }
   if (Journal && a && a.indexOf('jr-') === 0) { Journal.handle(a.slice(3), v, el); return; }
   try { statClick(a, el, id, v); } catch (e) {}
   if (a === 'show') {
@@ -2913,7 +2934,9 @@ document.addEventListener('click', function (ev) {
       S.birth = newBirth;
       if (!S.onboarded) OB.step = 3;
       FOUND = {}; if (FIND) delete FIND.result;
-      save(); render(); toast(S.chartPaused ? 'Chart saved with timing paused.' : 'Your chart is in'); break; }
+      save(); render();
+      if (S.onboarded || !YouReading) toast(S.chartPaused ? 'Chart saved with timing paused.' : 'Your chart is in');
+      break; }
     case 'fb': fbSheet(el.getAttribute('data-kind'), id); break;
     case 'fb-kind': feedbackKind(el); break;
     case 'fb-send': sendFeedback(el); break;
@@ -3062,13 +3085,17 @@ function betaStart(hash) {
   }
   return null;
 }
-var Journal = null;
+var Journal = null, DeviceSync = null, YouReading = null;
 /* web journal code */
 var betaExample = betaStart(location.hash);
-var journalLink = Journal && !location.search && /^(#almanac|#record|#chart)$/.test(location.hash) ? location.hash : '';
-if (journalLink && S.onboarded) TAB = 'almanac';
+var journalLink = Journal && !location.search && /^(#almanac|#record|#chart|#you|#sync)$/.test(location.hash) ? location.hash : '';
+if (journalLink && S.onboarded) TAB = /^(#you|#sync|#chart)$/.test(journalLink) ? 'you' : 'almanac';
 render();
 openFromCompass();
+if (DeviceSync) {
+  DeviceSync.boot();
+  if (journalLink === '#sync') DeviceSync.open();
+}
 if (journalLink === '#record' || (journalLink === '#almanac' && !S.onboarded)) Journal.importSheet();
 if (journalLink === '#chart' && S.onboarded) Journal.showChart();
 if (journalLink === '#record') history.replaceState(history.state,'',location.pathname + '#almanac');
@@ -3076,6 +3103,11 @@ if (Journal) window.addEventListener('hashchange', function () {
   // Pasting a link into an open tab should work just like opening a
   // new tab. Leave a draft or a one-off Compass visit undisturbed.
   if (location.search || layer.innerHTML || DIRECT_FIND) return;
+  if (location.hash === '#you' || location.hash === '#sync') {
+    if (S.onboarded) { TAB = 'you'; render(); scrollTo(0,0); }
+    if (location.hash === '#sync' && DeviceSync) DeviceSync.open();
+    return;
+  }
   if (location.hash === '#chart' && S.onboarded) { Journal.showChart(); return; }
   if (location.hash !== '#record' && location.hash !== '#almanac') return;
   if (S.onboarded) { TAB = 'almanac'; render(); scrollTo(0,0); }

@@ -251,6 +251,587 @@ Use my chart
 The beta is free. In the free preview you can still use your chart, see the week ahead, set reminders and keep your full activity record.
 ```
 
+### Astrowaves · You and device sync · December 30, 2026
+
+The copy comes from `astrowaves/web/you-reading.js`, `you-prompts.js`, `device-sync.js`, `app.html` and `static/waves/privacy.html`. The name inside quotation marks is the person’s own activity.
+
+#### Choosing an activity and reading the chart
+
+```text
+See which parts of your chart relate to “{activity}” and what’s coming up over the next month.
+Your birth chart can help you find times for the activities you choose.
+Use the place where you were born. You can add these details later in You, and they stay here unless you turn on sync.
+From your birth chart
+A reading for
+Add an activity…
+Now
+Strong match
+Check timing
+Supportive
+Quiet timing
+{day}’s wave
+Next wave
+Find a time
+Active now
+Coming up
+Ongoing
+Through {date}
+From {date}
+{planet} is passing over your {planet} in {sign}.
+{planet} and your {planet} in {sign} are {description of angle}.
+{planet} is returning to its place in {sign} when you were born.
+{planet} is {description of angle} its place in {sign} when you were born.
+Why this reading?
+In this reading, {planet} represents {description}.
+This reading follows the same planet as it moves through the sky today.
+A transit compares the moving sky with your birth chart. When the two positions are {description}, the angle is called a {name}. Astrowaves reads it as {meaning}.
+Birth · {planet} at {position}
+Now · {planet} at {position}
+The inner dot marks your birth position. The dates cover the time the moving planet on the outer ring stays {range}.
+The angle reaches {angle}° around {date} at {time} in {city}.
+Find a time on {date}
+No close transit stands out for this activity in the next 30 days.
+With no birth time, Astrowaves estimates the signs and dates at noon. This reading leaves out the Moon’s birth position because it changes quickly.
+Add a birth time to see the Moon’s place in this reading.
+You’d use this time again
+You’d try another time
+You weren’t sure about this time
+Open Almanac
+Also active now
+Your birth chart
+{planet} in {sign}
+Main link
+Also fits
+In this reading, {sign} suggests {quality}. {question}
+See {planet} in a wave · {day} at {time}
+How your chart affects timing
+Astrowaves starts with the planets linked to “{activity}”. Your birth date, time and time zone give each one a position on the zodiac, the circle used to map the sky. The sign names a section of that circle.
+For this activity, the activity weights are {weights}. A higher weight gives that planet more influence when the other conditions are equal.
+As Earth turns, those positions cross the horizon or the top and base of the sky chart for {city}. A nearby crossing can add weight to a time in Now or mark a wave in your day.
+The longer transits here give you something to try. They don’t add points to your waves. Your Almanac can help choose between close times if you turn on Use my timing.
+Explore this placement in You
+Other transits
+Chart timing is paused
+Your birth details are saved. You can still see times based on the sky over your city.
+What would you like to make time for?
+Choose an activity to see how it connects with your chart.
+How your chart fits in
+With a birth chart, you can see where {planet} was when you were born and when other planets pass close to that position.
+Add a birth chart
+Settings
+Your activities
+Birth details and chart timing
+Your day and reminders
+Appearance and language
+Privacy, Compass and help
+```
+
+#### Birth signs, moving planets and angles
+
+```text
+Aries · starting on impulse · How does it feel to begin as soon as you have the urge?
+Taurus · comfort and a steady pace · Which familiar place or time helps you settle in?
+Gemini · curiosity and variety · Would you enjoy two short sessions with a change of scene between them?
+Cancer · familiar surroundings · What part of your daily routine could make this feel more at home?
+Leo · expression and play · When do you enjoy letting someone else see this part of your day?
+Virgo · small adjustments · Which detail made the biggest difference the last time you tried this?
+Libra · exchange and balance · How does your pace change when you share the time with someone?
+Scorpio · sustained attention · What would give you enough privacy to stay with this a little longer?
+Sagittarius · exploration · What would you try if you took this somewhere new?
+Capricorn · structure and practice · Where could you put a regular start and stop time on your calendar?
+Aquarius · independence and experiment · What would you change about the usual way of doing this?
+Pisces · imagination and sensitivity · How much unplanned time do you like on either side of this?
+Sun · What deserves attention · choosing what to put first
+Mercury · A change of perspective · how you think and communicate
+Venus · What feels good · pleasure and companionship
+Mars · Where the effort goes · how you spend your energy
+Jupiter · Room to grow · how much you want to take on
+Saturn · A sustainable pace · the limits of your time
+Uranus · A different approach · a break from routine
+Neptune · Room to wander · imagination and rest
+Pluto · What to let go of · deeply held habits
+0 · conjunction · a fresh starting point · in nearly the same place
+60 · sextile · a chance to try a variation · about a sixth of a circle apart
+90 · square · a reason to check how much you’re asking of yourself · about a quarter of a circle apart
+120 · trine · a cue to revisit something that’s worked before · about a third of a circle apart
+180 · opposition · an invitation to consider another perspective · on opposite sides of the circle
+```
+
+#### Activities and reflection prompts
+
+Each activity has five prompts in the order conjunction, sextile, square, trine and opposition. The app shows one at a time.
+
+```text
+publish
+0° · Decide who you’d like to read this first.
+60° · Try sharing one passage with a reader who knows the subject.
+90° · If the date feels tight, decide what really needs another pass before you publish.
+120° · Return to the way you shared a piece that found the right readers.
+180° · Look at the title and opening through the eyes of someone new to your work.
+
+haircut
+0° · Choose one thing you’d like to change about your hair.
+60° · Bring a picture of a cut you’ve been curious to try.
+90° · Consider how much time you want to spend on your hair each morning.
+120° · Think about a cut you enjoyed living with for a few weeks.
+180° · Compare how you want it to look today with how you’d like it to grow out.
+
+start-regimen
+0° · What could you do on the first day without any extra preparation?
+60° · Try pairing the new routine with something you already do.
+90° · Choose a version small enough to fit your busiest day.
+120° · Recall what made your last steady habit easy to repeat.
+180° · What would need to move to make room for this routine?
+
+learn-skill
+0° · Pick one technique to practice today.
+60° · Try the same exercise with someone who learned it differently.
+90° · Slow down the part that keeps tripping you up.
+120° · Repeat an exercise you know and listen for what has changed.
+180° · Compare your most recent attempt with one from a few weeks ago.
+
+investigate
+0° · Write down the one question you’re trying to settle.
+60° · Follow a reference that keeps turning up in your notes.
+90° · Check the detail that the rest of your idea depends on.
+120° · Go back to a source that helped you see the problem clearly.
+180° · What evidence would change your mind?
+
+teach-present
+0° · What would you like someone to remember on the way home?
+60° · Try opening with an example from the audience’s daily life.
+90° · Which part could you cut to leave time for questions?
+120° · Rehearse the explanation that made sense to someone last time.
+180° · What question would you have if you were hearing this for the first time?
+
+organize
+0° · Start with the things you reach for every day.
+60° · Try storing one item where you actually use it.
+90° · Choose one shelf or folder you can finish today.
+120° · Copy the arrangement from a part of your home that stays tidy.
+180° · Where would someone else look for this first?
+
+repair
+0° · Write down what you want to work differently after the repair.
+60° · Try explaining the problem to someone who’s seen it before.
+90° · Which part needs more time or help than you have today?
+120° · Look back at what helped the last time this happened.
+180° · Compare the time involved in doing it yourself with asking for help.
+
+negotiate
+0° · Choose the point you most want to make clear.
+60° · Try suggesting a second way to meet the same need.
+90° · Identify what you’d like more time to consider.
+120° · Recall a conversation where you both felt heard.
+180° · Which part might look different from the other side of the table?
+
+hard-conversation
+0° · Start with what you hope the other person will understand.
+60° · Practice saying what you need in a single sentence.
+90° · Would it help to pick a time when neither of you needs to rush?
+120° · Remember what helped you stay in conversation last time.
+180° · What would you like to understand about their experience?
+
+apply-job
+0° · Choose an example that shows why this work interests you.
+60° · Ask someone familiar with your work what they’d put first.
+90° · Pick one part of the application to finish in this sitting.
+120° · Adapt a passage from an application that felt true to you.
+180° · What might a reader still want to know about your experience?
+
+first-date
+0° · Suggest a place where you’ll feel comfortable talking.
+60° · Try an activity you’d both be curious to do.
+90° · Choose a plan you can both keep comfortably short.
+120° · Think of a place where conversation has come easily.
+180° · Ask what kind of outing they’d enjoy.
+
+deepen-bond
+0° · What would you like this person to know about your week?
+60° · Try asking about a memory you share.
+90° · Choose a moment when you can give the conversation your attention.
+120° · Return to a small ritual you both enjoy.
+180° · What has each of you been missing lately?
+
+repair-bond
+0° · Decide what you’d like to take responsibility for.
+60° · Consider asking when they’d welcome a conversation.
+90° · What could you acknowledge without trying to settle everything today?
+120° · Recall a time you were able to listen to each other.
+180° · What part of the disagreement might each of you remember differently?
+
+dating-profile
+0° · Describe one moment from a day you’d enjoy sharing.
+60° · Try a small detail that gives someone a way to start a conversation.
+90° · Which part of the profile feels like too much work to maintain?
+120° · Keep the line that sounds most like you when you say it aloud.
+180° · What would you ask someone who wrote this profile?
+
+ask-someone-out
+0° · Choose something specific you’d enjoy doing together.
+60° · Try bringing up an interest you already share.
+90° · Leave room for the other person to decline or suggest another day.
+120° · Think of an invitation you enjoyed receiving.
+180° · How might the plan fit into the week they’ve described?
+
+meet-someone-new
+0° · Make time for an interest you’d enjoy sharing with someone.
+60° · Try joining a group that meets near somewhere you already go.
+90° · Would a smaller gathering feel easier to enter?
+120° · Return to a place where you’ve enjoyed talking to new people.
+180° · What could help someone else feel welcome?
+
+define-relationship
+0° · Name one thing you’d like to understand about where you stand.
+60° · Try describing what a good ordinary week together looks like.
+90° · Which question deserves more time than you have today?
+120° · Remember when it felt easy to talk about what you wanted.
+180° · What do the words you’re using mean to each of you?
+
+beautify
+0° · Choose one corner you’d like to enjoy looking at.
+60° · Try moving a favorite object into a place you pass often.
+90° · What could you take away to make the room feel easier to use?
+120° · Borrow a color or texture from a space you already love.
+180° · Look at the room from the spot where you spend the most time.
+
+garden
+0° · Start with a slow walk through what’s growing.
+60° · Notice how the light changes in a patch you’d like to plant.
+90° · Choose one part of the garden to tend in the time you have.
+120° · Return to a small task you enjoy doing by hand.
+180° · What needs attention now, and what can wait for another season?
+
+deep-clean
+0° · Choose the surface you’d most like to see clear.
+60° · Try working around the room in a different order.
+90° · Which corner would feel worth finishing if that’s all you get to?
+120° · Use the sequence that made the last round easier.
+180° · How much time do you want to leave for putting everything back?
+
+budget
+0° · Pick a question you want your records to answer.
+60° · Try grouping the past week’s purchases by what they were for.
+90° · Choose one category to look through at a time.
+120° · Bring back a way of keeping track that you found easy to use.
+180° · Compare what you planned with what the week actually cost.
+
+big-purchase
+0° · Describe what you’d like this purchase to make easier.
+60° · Think of a way to try it out as part of an ordinary day.
+90° · Which question would you want answered before you decide?
+120° · Remember a purchase you still enjoy using years later.
+180° · How would the longer commitment fit alongside what you need today?
+
+settle-debts
+0° · Gather the dates and amounts you want to review.
+60° · Try putting the important dates on a single page.
+90° · Which detail still needs checking?
+120° · Use a record you’ve found easy to keep up to date.
+180° · Compare your notes with the latest statement.
+
+divination
+0° · Begin with a question grounded in an event from your day.
+60° · Try drawing the first image that comes to mind.
+90° · Stay with a single symbol for this sitting.
+120° · Return to an image you’ve kept thinking about.
+180° · What other reading would fit the same image?
+
+set-intention
+0° · Name something you’d like to make time for this week.
+60° · Try putting your intention in the words you’d use with a friend.
+90° · What could you take off the list to make room?
+120° · Return to an intention you’ve enjoyed putting into practice.
+180° · How would this intention change an ordinary afternoon?
+
+launch-venture
+0° · Choose the first group you’d like to show this to.
+60° · Try a small preview and invite one specific kind of feedback.
+90° · Which part of the launch could wait until after the first release?
+120° · Use a way of introducing your work that’s felt natural before.
+180° · What might a first visitor need to know before they start?
+
+sign-contract
+0° · List the points you want to understand before you decide.
+60° · Try describing the commitment in your own words.
+90° · Which part deserves a second look or a question?
+120° · Use a review process you’ve found helpful before.
+180° · What is each person expecting from the other?
+
+move-home
+0° · Picture the first morning you’d like to have in the new place.
+60° · Try walking through a familiar routine in the new space.
+90° · Which box can wait until after your first night?
+120° · Choose something familiar to unpack early.
+180° · How will the change affect the other people in your day?
+
+begin-partnership
+0° · Name the first thing you’d like to do together.
+60° · Try a small shared project to see how you like working together.
+90° · Which expectation needs a clearer agreement?
+120° · Recall what you’ve already enjoyed doing as a pair.
+180° · How does each of you picture the first month?
+
+first-draft
+0° · Start with the sentence you keep turning over in your head.
+60° · Try writing the opening as a letter to one person.
+90° · If the opening is taking all your time, skip ahead to the scene you can already see.
+120° · Pick up the last paragraph you enjoyed writing and follow it for ten minutes.
+180° · Read a paragraph aloud and listen for where a reader might want an example.
+
+edit-revise
+0° · Choose one paragraph to revise before you reread the whole piece.
+60° · Try moving your favorite line to the top of the page.
+90° · Set aside the passage you keep rewriting and make one easy cut elsewhere.
+120° · Read the clearest paragraph aloud and borrow its rhythm for the next one.
+180° · Compare the first and last sentences to see whether they belong to the same piece.
+
+train-hard
+0° · Choose the part of the workout you most want to make time for today.
+60° · Try a different warmup and notice how the first few minutes feel.
+90° · What would a shorter version of this session look like if you needed one?
+120° · Repeat a session you enjoyed and notice when you feel ready to stop.
+180° · How much time do you want to leave for recovery after this workout?
+
+endurance
+0° · Choose a route you can settle into for a while.
+60° · Try taking a familiar route in the other direction.
+90° · Pick a place where you can turn back early if you want to.
+120° · Recall a pace you could sustain comfortably and start there.
+180° · Leave as much room for the way home as for the way out.
+
+gentle-movement
+0° · Begin with a movement you look forward to doing.
+60° · Try moving to a favorite song and see which pace feels comfortable.
+90° · On a crowded day, would a few minutes between plans be enough?
+120° · Go back to a stretch or a path that felt good last time.
+180° · Notice when your pace starts to follow someone else’s.
+
+deep-work
+0° · Write down the question you want this stretch of work to answer.
+60° · Try working through the hardest part on paper first.
+90° · Pick a piece of the problem that fits the time you actually have.
+120° · Recreate the conditions of your last good stretch of concentration.
+180° · Which part needs your full attention, and which part could use another pair of eyes?
+
+deep-study
+0° · Start with a question you’d like to answer in your own words.
+60° · Try explaining a new idea with an example from your day.
+90° · Stay with one difficult passage and leave the rest for another sitting.
+120° · Go back to a useful example and see what else it explains.
+180° · Compare two explanations of the same idea and note where they disagree.
+
+strategize
+0° · Start with the decision that would change what you do tomorrow.
+60° · Sketch a second route to the same goal.
+90° · Which part of the plan could wait a week?
+120° · Look at a plan that worked before and reuse the part that made it manageable.
+180° · What would someone affected by this plan change about it?
+
+creative-practice
+0° · Start a small study with the material already in reach.
+60° · Make a second version with one surprising change.
+90° · Try working with a single tool for a few minutes.
+120° · Return to a shape, sound or gesture you’ve enjoyed using before.
+180° · Put two versions side by side and notice which one you want to keep working on.
+
+finish-polish
+0° · Choose one detail that would make this feel finished.
+60° · Try removing one element and see what becomes clearer.
+90° · Decide where you’ll stop before you begin another pass.
+120° · Repeat the finishing step that helped you put the last piece down.
+180° · Step back and look at the whole piece before you change another detail.
+
+admin-errands
+0° · Start with the message or errand that’s holding up another task.
+60° · Could you take care of two errands on the same trip?
+90° · Give the most tangled item its own time and set the rest aside.
+120° · Use a familiar checklist for the things you do each week.
+180° · Check which tasks are waiting on someone else before you start chasing them.
+
+call-family
+0° · Who would you like to tell about something that happened today?
+60° · Try sending a photo or a voice note as a way to start a conversation.
+90° · If there’s no room for a long call, would a short check-in feel right?
+120° · Make time for a conversation at an hour that’s worked for both of you.
+180° · Ask what the other person has been wanting to talk about.
+
+network
+0° · Begin with someone whose work you genuinely want to ask about.
+60° · Try following up on a detail from your last conversation.
+90° · Keep the invitation small enough for someone to answer easily.
+120° · Return to a group where conversation has come easily before.
+180° · What would you enjoy offering the person you’d like to meet?
+
+host
+0° · Think of the people you want around the table before you plan the evening.
+60° · Ask a guest to bring something they’d enjoy sharing.
+90° · What could you leave out so you have time to sit with your guests?
+120° · Bring back a small detail people enjoyed the last time you hosted.
+180° · Check how your plans fit the guest who has the longest trip home.
+
+romantic-time
+0° · Suggest a little time together doing something you both miss.
+60° · Try an invitation that leaves room for the other person’s idea.
+90° · Would a shorter plan leave you both more room to enjoy it?
+120° · Return to something you’ve both enjoyed on an ordinary day.
+180° · Ask what kind of time together would feel welcome today.
+
+intimacy
+0° · Ask what kind of closeness sounds good to each of you.
+60° · Try sharing something you’ve been curious about together.
+90° · Make room for either of you to slow down or change your mind.
+120° · Talk about a moment when you both felt at ease.
+180° · Where do your wishes overlap today?
+
+deep-rest
+0° · Choose a time when you can put the day’s work out of sight.
+60° · Try leaving the first few minutes of your break unplanned.
+90° · Which demand could wait until after you’ve had a break?
+120° · Return to the part of your evening routine you find most restful.
+180° · Notice the difference between having time off and feeling rested.
+
+retreat
+0° · Set aside a stretch of time when nobody expects a reply.
+60° · Try spending a familiar break somewhere quieter.
+90° · Could a few minutes alone fit between two commitments?
+120° · Return to a place where it’s been easy to be alone.
+180° · How much quiet would you like before you rejoin the people around you?
+
+meditate
+0° · Begin by noticing where your attention goes when you sit down.
+60° · Try listening to the sounds furthest away from you.
+90° · If sitting for a while feels like a lot, start with three breaths.
+120° · Return to a quiet practice that has felt natural before.
+180° · Notice when you want to change something about the way this moment feels.
+
+journal
+0° · Begin with one detail from the day that keeps coming back to you.
+60° · Try writing a question in the margin and following it for a page.
+90° · Let a few lines count if a whole page feels out of reach.
+120° · Revisit an entry you remember and write what has changed since then.
+180° · Describe the same moment from two points of view.
+
+release
+0° · Name one obligation you’d like to reconsider.
+60° · Try leaving a familiar slot in your day open.
+90° · What could you do less often without giving it up entirely?
+120° · Think back to the last thing you felt ready to put down.
+180° · What would you miss if you let this go?
+
+cook
+0° · Start with the ingredient you most want to eat today.
+60° · Try one small change to a meal you know by heart.
+90° · Choose the version of dinner that leaves you time to sit down.
+120° · Return to a meal you’ve enjoyed making on an ordinary night.
+180° · What would you make if you planned for tomorrow’s lunch too?
+
+see-friends
+0° · Who comes to mind when you picture an easy afternoon together?
+60° · Invite a friend along on something you were already planning to do.
+90° · Could a short walk together fit where a whole evening won’t?
+120° · Bring back a ritual you and a friend used to look forward to.
+180° · Ask which part of the week feels least crowded for both of you.
+```
+
+#### Pairing and device access
+
+```text
+Sync devices
+Sync includes your birth chart, activities and Almanac, including private notes and timing answers. Anyone who can open Astrowaves on either device can read them.
+Your devices encrypt the copy stored on the server. Each keeps its own city, calendar and reminders.
+Start syncing
+I have a code
+Already set up sync?
+On a connected browser, go to You and choose Add a device. You’ll need a code from that browser to read the encrypted copy.
+Check this account
+Enter a code
+Check account and resume
+You’ve signed in to Compass since connecting this device. Check that this account owns the same synced record before continuing.
+Open Compass
+Connect this device
+8-digit code
+Where are you now?
+Choose a city nearby
+Your existing entries will be combined. You’ll review any conflicting changes.
+Enter all eight digits.
+You can now add your other device.
+Add a device
+On the other device, open compass.day/waves/#sync and enter this code within ten minutes.
+Keep this screen open until both devices show the same six digits.
+Check both devices
+If these six digits also appear on the other device, approve the connection there.
+Do the numbers match?
+Approve the connection only if your other device shows these same six digits.
+{device} will be able to read and change your chart, activities and Almanac.
+Approve this device
+Cancel
+Keep Astrowaves open on your other device while it connects.
+This device is connected.
+Checking sync…
+Syncing…
+Synced at {time}
+Sync paused
+Sync disconnected
+Waiting for a connection…
+Astrowaves checks for changes when you open it, after you save and about once a minute while it’s open.
+Sync now
+What syncs?
+Connected devices
+Dates show when you connected each device.
+Two devices changed the same item. Choose which version to keep so sync can continue.
+Review changes
+Choose the version to keep on both devices for each item.
+This device
+Other device
+Choose a version for each item.
+Save my choices
+Disconnect this device
+Disconnect this device?
+Astrowaves will keep your local chart and Almanac. Changes here will stay on this device.
+If this is your only connected Compass browser, you’ll lose the ability to add devices to this copy.
+This device is disconnected.
+Remove this device?
+{device} will keep its local copy and stop receiving changes.
+Remove device
+Back to sync
+Turn off sync everywhere?
+Turning off sync deletes the encrypted copy from the server and disconnects every device. Each device keeps its own local data. You can’t undo this.
+Keep syncing
+Delete synced copy
+Sync is off on all devices.
+This disconnects this device. Your other devices and the encrypted copy on the server keep their data.
+
+To open the record already on this account, enter a code from a connected browser.
+Sign in to Compass in this browser, then come back to You.
+To resume syncing, switch back to the Compass account you used here.
+To connect this browser, switch to the Compass account where you started sync.
+Your entries stay on this device because the record is too large to sync.
+Astrowaves couldn’t read every item in your record, so it left both copies alone.
+Disconnect an old device before adding another one.
+Please wait ten minutes before requesting another code.
+Check the code and try again.
+This device is no longer connected. You still have your local copy.
+Free up some space on this device so Astrowaves can finish syncing.
+Get a new code from the connected device because this one has expired or was already used.
+Astrowaves left your local copy alone because it couldn’t open the synced record.
+Reopen Astrowaves to check for an update that can read this record.
+Your record changed during sync, so save your edits and try again.
+Choose the city where you are now.
+Your changes stay here until Astrowaves can reconnect.
+```
+
+#### Privacy
+
+```text
+Syncing between devices
+Sync is off unless you choose it. To start, open Sync devices in a browser where you’re signed in to Compass. A ten-minute code lets a second device request access. Check the six digits on both screens before approving. Each connected device can read, change and delete synced data.
+Sync includes birth details, the chart timing switch, activities and how often you want to do them, and your Almanac. Entries include times, time zones, skips, answers, private notes and note reminders. The app also syncs whether to use your past timing for each activity. Your current city, waking hours, calendar events, saved wave reminders, appearance and usage reporting settings stay on each device.
+Your device encrypts the record before sending it to compass.day. The server keeps the encrypted copy under your Compass account, a version number, the types of devices you connect, dates added and information needed to check access. While you connect a device, the server also handles a temporary invitation and an encrypted key exchange. It can’t use the invitation after it expires.
+Connected devices keep the key and a local copy. If you lose them all, signing in alone won’t recover the encrypted copy. Clearing browser storage can remove your key, so connect another browser first. Changes made offline sync when you reopen Astrowaves with a connection.
+To stop sharing with a device, open You, then Sync devices and Connected devices in a connected Compass browser. Removing a device leaves its existing local data in place. To remove the server copy, choose Turn off sync everywhere and confirm. Deleting the Compass account that started sync also removes the server copy.
+```
+
 ### Astrowaves web · Almanac and Compass chart · December 29, 2026
 
 These strings come from `astrowaves/web/journal.js`, `astrowaves/web/almanac.js` and `astrowaves/web/app.html`. The names, counts and dates in braces come from the current browser.
@@ -265,7 +846,9 @@ All entries
 {sessions} · {count} this week
 {sessions} · {count} caught on a wave
 Have you logged waves elsewhere?
-You can bring in your activities and entries from another browser or the iPhone app.
+Connect your devices to keep your chart and entries together.
+New entries will appear here as your devices sync.
+You can also bring in an older iPhone record once by file or by pasting a copy.
 No entries for {activity} yet.
 Entries
 Show older entries
@@ -298,7 +881,8 @@ Show me this note
 Only in Almanac
 Around this hour
 {planet} in my chart at this angle
-Notes stay in this browser. Tap the date in Now or on a matching wave to read yours.
+Notes stay here unless you turn on sync. Tap the date in Now or on a matching wave to read yours.
+Notes sync to your connected devices. Tap the date in Now or on a matching wave to read yours.
 Only starts from the last 90 days can affect future waves.
 Calculated for {city} at {time}.
 Next match · {date} at {time}
@@ -329,7 +913,7 @@ Your answers haven’t changed a pick in the next seven days.
 How timing works
 For {activity}, Astrowaves looks back 90 days for starts within an hour of a wave. Only your last Yes or No on each day counts.
 If at least two days and two thirds of your answers agree, the time you prefer can come first. Both waves must be close in strength, on the same day and clear of conflicts and cautions.
-You can switch this off at any time. Your notes stay in this browser and never affect the order.
+You can switch this off at any time. The words in your notes never affect the order.
 From your Almanac
 A note from {date}
 {starts} within an hour of {time} in the last 90 days.
@@ -342,7 +926,7 @@ See in Almanac
 
 ```text
 Export my record
-The export includes activities, entries and timing answers. Your birth details and notes stay in this browser.
+The export includes activities, entries and timing answers. It leaves out your birth details and private notes.
 Bring in my record
 In the other copy of Astrowaves, open Almanac and choose Export my record. Copy the text here or choose a file.
 Where will you be?
@@ -387,7 +971,7 @@ The Compass account changed. Review the chart again before copying it.
 Try again
 Noon estimate
 Astrowaves already uses this chart.
-Astrowaves will keep a copy in this browser. Anyone using this browser profile can see it. Changes in one app stay in that app.
+Astrowaves will keep a copy in this browser{ and sync it to your connected devices}. Anyone using this browser profile can see it. Changes in Astrowaves won’t replace your Compass chart.
 Replacing your chart keeps your entries and changes chart reminders to Only in Almanac.
 Use this chart in Astrowaves
 Replace my Astrowaves chart
@@ -848,7 +1432,7 @@ Check your notifications
 This iPhone couldn’t confirm that it cleared all Astrowaves notifications. Try again or turn off notifications for Astrowaves in Settings.
 Wait for the current request to finish before starting over.
 Astrowaves couldn’t clear the data on this device.
-Under You, choose Start over to clear your Astrowaves activities, log, chart and preferences on this iPhone or in this browser. In a browser, this also removes activity links and turns off suggestions on Today for every Compass account in that browser. If you plan to ask us to delete usage counts, keep your reporting ID before you start over. Your Compass account and saved calendar events stay in place. Remove an event in Compass or in the calendar where you added it. You can email us at the address below to request deletion of feedback or usage counts.
+In You, open Privacy, Compass and help, then choose Start over to clear your Astrowaves activities, log, chart and preferences on this iPhone or in this browser. If sync is on, this disconnects the device and leaves the server copy in place. In a browser, this also removes activity links and turns off suggestions on Today for every Compass account in that browser. If you plan to ask us to delete usage counts, keep your reporting ID before you start over. Your Compass account and saved calendar events stay in place. Remove an event in Compass or in the calendar where you added it. You can email us at the address below to request deletion of feedback or usage counts.
 ```
 
 ### Voluntary reporting · astrowaves/web/app.html and static/waves/stats.html

@@ -1,10 +1,13 @@
 # Builds native/www, the web content the iPhone app ships with, from the same sources as compass.day/waves.
-import os, shutil
+import os, shutil, sys
 here = os.path.dirname(os.path.abspath(__file__))
 src = os.path.join(here, '..')
 www = os.path.join(here, 'www')
 os.makedirs(www, exist_ok=True)
-body = open(os.path.join(src, 'web', 'app.html')).read()
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(src, 'web'))
+from assemble import assemble
+body = assemble()
 head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">\n')
 # The TestFlight workflow sets CURRENT_PROJECT_VERSION to this same run number.

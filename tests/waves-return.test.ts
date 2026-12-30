@@ -99,7 +99,7 @@ describe("Starting over on one device", () => {
     const store = new Map([["astrowaves-web", "private"], ["aw-rare-sample", "derived"], ["obs_tester_id", "compass"]]);
     let data = "", closed = false, renders = 0, clears = 0;
     const web = vm.createContext({
-      Journal: null,
+      Journal: null, DeviceSync: null,
       document: { activeElement: { tagName: "BODY" } }, KEY: "astrowaves-web",
       HOST: native ? { native: true, async clearReminders() { clears++; return true; } } : null,
       S: { birth: { date: "personal" }, stats: true, goals: [{ want: "write" }] },
@@ -126,6 +126,17 @@ describe("Starting over on one device", () => {
     expect(web.STATQ).toEqual([]);
     expect(web.hostQ).toEqual([]);
     expect(result()).toMatchObject({ closed: true, renders: 1, clears: native ? 1 : 0 });
+  });
+  it("clears the local device grant only after confirmation and leaves the synced copy intact", () => {
+    const {web,store,result}=example(false);
+    store.set("aw-sync-v1","test link");
+    web.DeviceSync={linked:()=>true,reset:()=>store.delete("aw-sync-v1")};
+    web.resetSheet();
+    expect(result().data).toContain("disconnects this device");
+    expect(store.has("aw-sync-v1")).toBe(true);
+    web.startOver();
+    expect(store.has("aw-sync-v1")).toBe(false);
+    expect(store.get("obs_tester_id")).toBe("compass");
   });
   it("reports a problem and keeps a retry available for a reminder the phone could not clear", async () => {
     const { web, result } = example(true);

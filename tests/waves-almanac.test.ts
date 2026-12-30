@@ -58,13 +58,60 @@ function client(profile:object = legacy()) {
   return {web,store,events,fetch,fields,get,getState,action,reload};
 }
 describe("Using an existing Almanac", () => {
-  it("keeps the web components in the versioned build and leaves the native template independent", () => {
-    for (const name of ["almanac.js","record.js","compass-chart.js","journal.js","almanac.css"]) {
+  it("keeps the shared components in the versioned build while the raw Scriptable template stays independent", () => {
+    for (const name of ["almanac.js","record.js","compass-chart.js","journal.js","almanac.css","transits.js",
+      "you-reading.js","you-prompts.js","device-crypto.js","sync-record.js","sync-protocol.js","device-sync.js","you.css"]) {
       expect(page.includes(read("astrowaves/web/"+name))).toBe(true);
     }
     expect(read("astrowaves/web/app.html")).not.toContain("function createAlmanac(");
     expect(page).not.toMatch(/feedback-almanac|journal-now|2027-02-19T12|Try sample entries/);
     expect(page.match(/content="Web ([0-9a-f]{8})"/)?.[1]).toBe(page.match(/core\.js\?v=([0-9a-f]{8})/)?.[1]);
+  });
+  it("shows a local personal reading, keeps the saved name intact and preserves all scores and entries",()=>{
+    const data={...legacy(),goals:[{...write,label:"Write <a> & finish the book"},walk],done:[yes(d1)]};
+    const c=client(data);
+    const before=c.web.plan().goals.map((p:any)=>p.windows.map((w:any)=>w.score));
+    const html=c.web.YouReading.overview();
+    expect(html).toContain('id="yr-activity"');
+    expect(html).toContain("Write &lt;a&gt; &amp; finish the book");
+    expect(html).not.toContain("Write <a>");
+    expect(html).toContain("How your chart affects timing");
+    expect(html).toContain("Why this reading?");
+    expect(html).toContain('data-act="you-now"');
+    expect(html).toContain('data-act="wave"');
+    expect(c.web.plan().goals.map((p:any)=>p.windows.map((w:any)=>w.score))).toEqual(before);
+    expect(c.getState()).toEqual(data);
+    expect(c.fetch).not.toHaveBeenCalled();
+  });
+  it("keeps the intake chart optional, uses an estimate and hides a paused chart in You",()=>{
+    const c=client({...legacy(),goals:[walk],birth:{...birth,time:""},onboarded:false});
+    c.web.OB.step=5;
+    expect(c.web.onboarding()).toMatch(/Morning walk[\s\S]+Skip for now/);
+    c.web.OB.step=3;
+    const ob=c.web.onboarding();
+    expect(ob).toContain("From your birth chart");
+    expect(ob).toContain("estimates the signs and dates at noon");
+    expect(ob).not.toContain("your Moon in");
+    c.web.S.onboarded=true;
+    c.web.S.chartPaused=true;
+    const paused=c.web.YouReading.overview();
+    expect(paused).toContain("Resume chart timing");
+    expect(paused).not.toMatch(/Your birth chart|yr-orbit|yr-placements/);
+    c.web.S.birth=null;
+    expect(c.web.YouReading.overview()).toContain("Add a birth chart");
+    expect(c.fetch).not.toHaveBeenCalled();
+  });
+  it("carries only the chosen saved goal and its local date to the finder, even across midnight",()=>{
+    const c=client({...legacy(),goals:[walk],done:[]});
+    c.web.S.loc.tz="Asia/Kolkata";
+    c.web.YouReading.overview();
+    const d=core.WaveSearch.iso(new Date("2027-03-02T20:00:00Z"),c.web.S.loc.tz);
+    expect(d).toBe("2027-03-03");
+    c.web.YouReading.handle("find",d);
+    expect(c.web.FIND).toMatchObject({want:"walk",when:"day",day:d,oneOff:false});
+    expect(c.web.findGoal()).toEqual(c.web.S.goals[0]);
+    expect(c.web.searchError()).toBe("");
+    expect(c.fetch).not.toHaveBeenCalled();
   });
   it("does not turn an old check-in, counterfactual, skip or manual entry into a preference", () => {
     const done = [{...d1,anyway:"yes"}, {...manual,forWaveAt:d2.at},manual,{...manual,via:"compass"},
