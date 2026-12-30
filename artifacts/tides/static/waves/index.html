@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Astrowaves">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="astrowaves-build" content="Web fec7bf54">
+<meta name="astrowaves-build" content="Web 3ec77ff5">
 <title>Astrowaves</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F3EEE4">
@@ -344,6 +344,85 @@ textarea { min-height: 84px; resize: vertical; }
   .jr-tabs .chip { padding:6px 10px; }
 }
 
+/* You uses the same day/night palettes and installed faces as the finder. */
+.yr-reading,.yr-first,.yr-settings { display:grid; gap:16px; min-width:0; grid-template-columns:minmax(0,1fr); }
+.yr-reading,.yr-first,.yr-empty,.yr-settings,.ds-page { overflow-wrap:anywhere; }
+.yr-switch { display:grid; gap:1px; min-width:0; }
+.yr-switch label { font-size:16px; color:var(--muted); }
+.yr-select { position:relative; display:flex; align-items:center; gap:9px; min-width:0; }
+.yr-select>span:first-child { font-size:26px; align-self:flex-start; }
+.yr-select>span:first-child:empty { display:none; }
+.yr-name { display:block; max-width:100%; flex:1; min-width:0; padding:3px 28px 5px 0; min-height:44px; text-wrap:pretty; font:400 clamp(24px,7.8vw,31px)/1.26 var(--display); }
+.yr-select select { position:absolute; inset:0; width:100%; height:100%; min-height:44px; padding:0; margin:0; opacity:0; cursor:pointer; }
+.yr-select:has(select:focus-visible) { outline:2px solid var(--accent); outline-offset:3px; border-radius:5px; }
+.yr-select select option { font:18px var(--text); background:var(--surface); }
+.yr-select::after { content:''; position:absolute; right:9px; width:11px; height:11px; top:13px; border:solid var(--accent); border-width:0 2px 2px 0; transform:rotate(45deg); pointer-events:none; }
+.yr-focus.card { padding:16px 19px 8px; border:1px solid color-mix(in srgb,var(--line),transparent 25%); }
+.yr-top { display:flex; justify-content:space-between; gap:8px; align-items:center; margin:-7px -6px 4px 0; }
+.yr-orbit { width:77px; height:auto; flex:none; color:color-mix(in srgb,var(--accent),var(--ink) 12%); }
+.yr-dates { font-size:20px; font-weight:600; margin-top:2px; }
+.yr-focus h2 { font:400 clamp(22px,6.25vw,26px)/1.32 var(--display); text-wrap:pretty; }
+.yr-focus p,.yr-empty p,.yr-reading details p { margin:10px 0 2px; line-height:1.38; text-wrap:pretty; }
+.yr-focus>p { font-size:18px; }
+.yr-focus>.yr-why,.yr-reading details { font-size:17px; }
+.yr-focus summary,.yr-placements summary,.yr-panel>summary { cursor:pointer; min-height:44px; padding:10px 0; }
+.yr-why summary,.yr-method summary,.yr-next,.yr-last .jr-link,.ds-button { color:color-mix(in srgb,var(--accent),var(--ink) 20%); font-weight:600; }
+.yr-reading summary+p,.yr-first summary+p { margin-top:0; }
+.yr-why[open],.yr-place[open] { padding-bottom:14px; }
+.yr-why p+p,.yr-key { margin-top:12px; }
+.yr-key,.yr-estimate,.yr-last { font-size:16px; line-height:1.35; color:var(--muted); margin-bottom:0; }
+.yr-key { display:grid; gap:5px; }
+.yr-key i { display:inline-block; height:9px; width:9px; border-radius:50%; background:var(--accent); margin-right:3px; }
+.yr-key>div+div i { background:var(--p-sun); }
+.yr-next,.yr-link,.yr-also { border:0; background:none; text-align:left; width:100%; display:flex; align-items:center; gap:10px; justify-content:space-between; line-height:1.22; min-height:48px; padding:12px 0; }
+.yr-next,.yr-link,.yr-place,.yr-method { border-top:1px solid var(--line); }
+.yr-reading>.yr-next { border-bottom:1px solid var(--line); }
+.yr-placements h2,.yr-other h2,.yr-manage { margin:7px 0 6px; font-size:22px; }
+.yr-place summary,.yr-panel>summary { display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-size:18px; font-weight:600; padding:14px 0; }
+.yr-place summary::-webkit-details-marker,.yr-panel>summary::-webkit-details-marker { display:none; }
+.yr-place summary>span:first-child { flex:1; }
+.yr-place .small { font-size:15px; font-weight:400; }
+.yr-place .g { display:inline-block; width:22px; text-align:center; }
+.yr-place summary::after,.yr-panel>summary::after { content:"+"; font-size:22px; font-weight:400; color:var(--accent); line-height:1; }
+.yr-place[open]>summary::after,.yr-panel[open]>summary::after { content:"−"; }
+.yr-link { display:grid; grid-template-columns:24px minmax(0,1fr) 18px; }
+.yr-link>span:first-child { text-align:center; font-size:20px; }
+.yr-link .small { display:block; margin-top:4px; font-size:16px; }
+.yr-link>span:last-child,.yr-also strong { color:color-mix(in srgb,var(--accent),var(--ink) 20%); }
+.yr-also,.yr-last { flex-wrap:wrap; padding:0; row-gap:2px; }
+.yr-last { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+.yr-estimate { margin-block:0; }
+.yr-panel { border-top:1px solid var(--line); margin-top:-14px; }
+.yr-settings { padding:0 0 15px; }
+.yr-settings .card { min-width:0; }
+.yr-empty .btn { margin-top:12px; }
+.yr-first { gap:6px; }
+.yr-first .yr-focus h2 { font-size:21px; }
+.yr-first .yr-orbit { width:60px; }
+.yr-first .yr-top { margin-top:0; }
+.ds-page { display:grid; gap:12px; line-height:1.38; }
+.ds-page p { margin:0; text-wrap:pretty; }
+.ds-page .jr-link { width:fit-content; }
+.ds-page #ds-error:empty { display:none; }
+.ds-page .ds-code { font:500 clamp(29px,9vw,37px)/1.25 var(--text); text-align:center; letter-spacing:.09em; background:var(--surface); padding:16px 6px; border-radius:14px; font-variant-numeric:tabular-nums; }
+.ds-page fieldset { border:1px solid var(--line); border-radius:14px; min-width:0; padding:8px 12px; }
+.ds-page fieldset label { display:flex; gap:12px; align-items:baseline; font-size:16px; min-height:48px; padding:6px 0; cursor:pointer; }
+.ds-page fieldset input { width:18px; flex:none; accent-color:var(--accent); }
+.ds-button { font-size:16px; }
+.ds-page .btn { min-height:46px; }
+.ds-page .field input,.ds-page .field select { max-width:100%; min-width:0; }
+@media(max-width:359px) {
+  .yr-focus.card { padding:13px 14px 6px; }
+  .yr-orbit { width:62px; }
+  .yr-place summary .small { display:none; }
+}
+
+.yr-daily { display:grid; grid-template-columns:1fr 1fr; border-block:1px solid var(--line); padding:9px 0; }
+.yr-daily button { text-align:left; min-height:48px; background:none; border:none; padding:0; line-height:1.3; color:color-mix(in srgb,var(--accent),var(--ink) 20%); }
+.yr-daily button+button { border-left:1px solid var(--line); padding-left:18px; }
+.yr-daily button span { display:block; font-size:15px; margin-bottom:3px; color:var(--muted); }
+.yr-daily strong { font-size:18px; }
+
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -364,7 +443,7 @@ textarea { min-height: 84px; resize: vertical; }
 </div></nav>
 <div id="layer"></div>
 
-<script src="./core.js?v=fec7bf54"></script>
+<script src="./core.js?v=3ec77ff5"></script>
 <script>
 (function () {
 'use strict';
@@ -697,6 +776,7 @@ function resetSheet() {
   sheet('<h2>Start over ' + where + '?</h2>' +
     '<p>This clears your Astrowaves activities, log, chart and preferences ' + where + '.' +
     (HOST && HOST.native ? ' It also cancels Astrowaves notifications on this iPhone.' : '') + '</p>' +
+    (DeviceSync && DeviceSync.linked() ? '<p>This disconnects this device. Your other devices and the encrypted copy on the server keep their data.</p>' : '') +
     (!HOST ? '<p>It also removes activity links and turns off suggestions on Today for every Compass account in this browser.</p>' : '') +
     '<p class="small muted">Events you saved in Compass or Calendar stay in place, along with feedback and reports you already sent. ' + keep + '</p>' +
     (S.sid ? '<p class="small">If you plan to request deletion of past reports, keep this ID first · <span class="num">' + esc(S.sid) + '</span></p>' : '') +
@@ -718,6 +798,7 @@ function forgetBrowserLinks() {
 }
 function resetSession(replacement) {
   if (Journal) Journal.reset();
+  if (typeof YouReading !== 'undefined' && YouReading) YouReading.reset();
   clearTimeout(STAT_T); STATQ = []; hostQ = [];
   forgetBrowserLinks();
   S = Object.assign(blank(), replacement || {});
@@ -745,6 +826,7 @@ function startOver() {
       if (key && (key.indexOf('aw-rare-') === 0 ||
           (!HOST && /^(?:compass-wave-links|compass-show-waves):/.test(key)))) localStorage.removeItem(key);
     }
+    if (DeviceSync) DeviceSync.reset();
     localStorage.removeItem(KEY);
   } catch (e) {
     toast('Astrowaves couldn’t clear the data on this device.');
@@ -798,7 +880,10 @@ function save() {
   // Changing a search or dismissing a hint must not persist a one-off city.
   if (quickSearch()) return;
   if (Journal) Journal.invalidate();
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+    if (DeviceSync) DeviceSync.schedule();
+  } catch (e) { if (DeviceSync && DeviceSync.linked()) toast('Astrowaves couldn’t save this change on your device.'); }
   if (HOST) host('save', S);
   PLAN = null;
   MCACHE = {};
@@ -1123,8 +1208,8 @@ function onboarding() {
     '<p class="muted">Pick something you want to do more often and Astrowaves will use the sky over your city to suggest a time.</p>' +
     '<div style="flex:1"></div><button class="btn wide" data-act="ob-next">Begin</button>' +
     (COMPASS_WEB && !VISIT ? '<button class="btn soft wide" data-act="quick-once">Find a time just once</button>' : '') +
-    (Journal && !VISIT ? '<button class="jr-link" data-act="jr-import">Bring in my record</button>' : '') +
-    '<p class="small muted">' + (COMPASS_WEB ? 'You can use Astrowaves here without a Compass account.' : 'Your activities and birth details stay on this device.') + '</p></div>';
+    (Journal && !VISIT ? '<div class="jr-actions">' + (DeviceSync ? DeviceSync.control() : '') + '<button class="jr-link" data-act="jr-import">Bring in my record</button></div>' : '') +
+    '<p class="small muted">' + (COMPASS_WEB ? 'You can use Astrowaves here without a Compass account.' : DeviceSync ? 'Your record stays on this device unless you turn on sync.' : 'Your activities and birth details stay on this device.') + '</p></div>';
   if (OB.step === 1) {
     var guess = OB.text ? P.match(OB.text).slice(0, 3) : [], many = OB.keepOne ? '' : splitCard(OB.text, 'ob-split');
     if (OB.pick && guess.indexOf(OB.pick) < 0) guess.unshift(OB.pick);
@@ -1149,7 +1234,7 @@ function onboarding() {
   // Explain how iPhone calendar choices affect suggestions. Google and
   // Outlook calendars count once their account is added to the phone; the app never signs in to them itself.
   if (OB.step === 5) return '<div class="onb">' + obBack() + planetArc(true) + obSteps(3) + '<div class="eyebrow">Optional</div><h1>When were you born?</h1>' +
-    '<p class="muted">Astrowaves can use your birth chart to suggest times. Your details stay on this device, and you can add them later under You.</p>' +
+    (YouReading ? YouReading.invitation(S.goals[0]) : '<p class="muted">Astrowaves can use your birth chart to suggest times. Your details stay on this device, and you can add them later under You.</p>') +
     chartBlock() + '<div style="flex:1"></div><button class="btn soft wide" data-act="ob-nobirth">Skip for now</button></div>';
   if (OB.step === 4) return '<div class="onb">' + obBack() + '<div class="eyebrow">One last thing</div><h1>Should Astrowaves check your calendar?</h1>' +
     '<p class="muted">Astrowaves looks for busy times on this iPhone using the calendars you choose. You can change your selection under You.</p>' +
@@ -1162,6 +1247,7 @@ function onboarding() {
     S.goals.map(function (gl) { var t = sayBack(gl); return t ? '<p class="small" style="margin:0">' + t + ' <button class="chip" data-act="editgoal" data-i="' + S.goals.indexOf(gl) + '">Change</button></p>' : ''; }).join('') +
     (w ? heroCard(w, true) : '<div class="card">No time stands out around your plans and waking hours this week.</div>') +
     ((COMPASS_WEB || (HOST && HOST.native)) && !VISIT && !S.birth ? '<button class="chip" data-act="ob-chart">Add my birth chart (optional)</button>' : '') +
+    (YouReading && !VISIT && S.birth ? YouReading.first(S.goals[0]) : '') +
     '<div class="card"><strong>Your waking hours</strong>' + dayHours() + '</div>' +
     '<div style="flex:1"></div>' + (VISIT && VISIT.destination.view === 'setup'
       ? '<button class="btn wide" data-act="ob-done" data-v="compass">Show my times on Compass Today</button>' +
@@ -1542,7 +1628,7 @@ function nowView() {
     var r = m.ranked.filter(function (x) { return x.want === gl.want; })[0], good = r && tierOf(r) !== 'open';
     var pg = (plan() || { goals: [] }).goals.filter(function (x) { return x.want === gl.want; })[0], pk = pg ? pickFor(pg) : null;
     var nx = pk && pk.w && +new Date(pk.w.at || pk.w.start) > +t ? pk.w : null;
-    return '<div class="pick" style="--pc:' + goalColor(gl.want) + '"><strong>' + esc(goalName(gl)) + '</strong><div class="small">' +
+    return '<div class="pick" data-reading-goal="' + gl.want + '" style="--pc:' + goalColor(gl.want) + '"><strong>' + esc(goalName(gl)) + '</strong><div class="small">' +
       (good ? (tierOf(r) === 'strong' ? 'Strong match' : 'Supportive timing') : 'Quiet timing') +
       (good && localReasons(r).length ? ' · ' + esc(localReasons(r).slice(0, 2).map(localSkyLabel).join(' · ')) : '') +
       (r && r.warn.length ? '<br>' + esc(r.warn.join(' · ')) : '') +
@@ -1771,17 +1857,23 @@ function patterns(d) {
 
 // ---------- You ----------
 function you() {
-  var h = '<h1>You</h1>';
-  if (COMPASS_WEB && !FROM_COMPASS) h += '<div class="card"><strong>Compass</strong><p class="small muted" style="margin:4px 0">In Compass you can show these times alongside your tasks, habits and calendar.</p><button class="btn soft" data-act="compass-day">Open Compass</button></div>';
+  var h = '<div class="between"><h1>You</h1>' + (DeviceSync && !VISIT ? DeviceSync.control() : '') + '</div>';
+  function panel(id, title) {
+    var keep = id !== 'your-birth' && document.getElementById(id);
+    return '<details class="yr-panel" id="' + id + '"' + (keep && keep.open ? ' open' : '') + '><summary>' + title + '</summary><div class="yr-settings">';
+  }
+  if (YouReading) h += YouReading.overview() + '<h2 class="yr-manage">Settings</h2>' + panel('yr-goals','Your activities');
   h += '<div><div class="between"><div class="eyebrow">What you are making room for</div>' + (plusOn() ? '' : '<span class="small muted">' + S.goals.length + ' of 2 on Free</span>') + '</div><div class="list" style="margin-top:4px">' + S.goals.map(function (gl, i) {
     return '<button class="item" style="grid-template-columns:36px minmax(0,1fr) auto" data-act="editgoal" data-i="' + i + '"><span class="g gdot" style="--gc:' + goalColor(gl.want) + '">' + topGlyph(gl.want) + V + '</span><span style="min-width:0"><strong>' + esc(goalName(gl)) + '</strong><br><span class="small muted">' + esc(oftenWord(gl).replace(/^./, function (c) { return c.toUpperCase(); })) + ' \u00B7 ' + (showOf(gl) === 'all' ? 'every good wave' : 'only the best') + ' \u00B7 read as ' + esc(P.GOALS[gl.want].name.toLowerCase()) + (feelOf(gl) ? ', ' + esc(feelOf(gl).toLowerCase()) : '') + '</span></span><span class="muted">Edit</span></button>';
   }).join('') + '</div>' + ((plusOn() || S.goals.length < 2) ? '<button class="btn soft wide" data-act="addgoal" style="margin-top:8px">Add something</button>' : '<p class="small muted">In this preview, you can get suggestions for two activities at a time.</p>') + '</div>';
+  if (YouReading) h += '</div></details>' + panel('your-birth','Birth details and chart timing');
   h += '<div class="card"><strong>Your chart</strong><p class="small muted" style="margin:4px 0 0">' + (S.birth && S.birth.utc ?
     (S.chartPaused ? 'Your birth details are saved, and suggestions use only the sky where you are.' : 'In Now or on a wave, tap a planet in your chart to see why it matters for that activity.') :
     'You can use your birth chart to compare activities in Now and find times that fit your day.') + '</p>' +
     (S.birth && S.birth.utc ? '<button type="button" class="chip" data-act="chart-timing" style="margin-top:10px">' +
       (S.chartPaused ? 'Resume chart timing' : 'Pause chart timing') + '</button>' : '') +
     (Journal ? Journal.chartOptions() : '') + chartBlock() + '</div>';
+  if (YouReading) h += '</div></details>' + panel('yr-day','Your day and reminders');
   h += '<div class="card"><strong>Your day</strong>' + dayHours() + '</div>';
   if (HOST && HOST.native) h += calendarPanel();
   h += '<div class="card"><div class="field"><label for="you-city">Place</label><select id="you-city"><option value="">' + esc(S.loc ? S.loc.city || 'Current location' : 'Choose') + '</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('') + '</select></div></div>';
@@ -1789,18 +1881,22 @@ function you() {
   if (HOST && HOST.native) h += '<div class="card"><label class="between"><span><strong>Ask how it went</strong><br>' +
     '<span class="small muted">After a reminder you request, Astrowaves can ask about one activity a day during your waking hours.</span></span>' +
     '<input type="checkbox" id="follow-up"' + (S.followUp === false ? '' : ' checked') + ' style="width:22px;height:22px;flex:none;accent-color:var(--accent)"></label></div>';
+  if (YouReading) h += '</div></details>' + panel('yr-look','Appearance and language');
   h += '<div class="card"><strong>Look</strong><div class="seg" style="margin-top:10px">' + [['sun', 'With the sun'], ['day', 'Always day'], ['night', 'Always night']].map(function (x) { return '<button class="' + (S.look === x[0] ? 'on' : '') + '" data-act="look" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><label class="between" style="margin-top:12px"><span>Show planet glyphs</span><input type="checkbox" id="glyphs"' + (S.glyphs ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:var(--accent)"></label></div>';
   h += '<details class="more"><summary>Your words for the planets</summary><p class="small muted" style="margin:4px 0 6px">The single words Astrowaves shows. Change any of them.</p>' + Object.keys(GL).map(function (pl) { return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="g" style="width:24px;color:var(--accent);font-size:18px;text-align:center">' + GL[pl] + V + '</span><span style="flex:1">' + pl + '</span><input type="text" data-word="' + pl + '" id="w-' + pl + '" value="' + esc(word(pl)) + '" style="width:130px;padding:7px 10px"></div>'; }).join('') + '</details>';
+  if (YouReading) h += '</div></details>' + panel('yr-privacy','Privacy, Compass and help');
   h += '<div class="card"><label class="between"><span><strong>Help Charlie improve Astrowaves</strong><br><span class="small muted">' + sharingCopy() + '</span></span><input type="checkbox" id="statson"' + (S.stats === true ? ' checked' : '') + ' style="width:22px;height:22px;flex:none"></label>' + (S.sid ? '<p class="small muted" style="margin:8px 0 0">To have Charlie delete past reports, send him this ID · <span class="num">' + esc(S.sid) + '</span></p>' : '') + '</div>';
   if (COMPASS_WEB) h += '<a class="compass-entry" href="./privacy.html" target="_blank" rel="noopener noreferrer">Astrowaves privacy</a>';
+  if (COMPASS_WEB && !FROM_COMPASS) h += '<div class="card"><strong>Compass</strong><p class="small muted" style="margin:4px 0">In Compass you can show these times alongside your tasks, habits and calendar.</p><button class="btn soft" data-act="compass-day">Open Compass</button></div>';
   if (!plusOn()) h += plusCard();
   h += '<div class="card"><strong>Tell Charlie</strong><p class="small muted" style="margin:4px 0 8px">What happened the last time you tried a suggestion?</p><button class="btn soft" data-act="fb" data-kind="">Write a note</button>' +
     (feedbackBuild() ? '<div class="small muted num" style="margin-top:10px">' + esc(feedbackBuild()) + '</div>' : '') + '</div>';
-  if (!HOST && !isArtifact()) h += '<div class="card small"><strong>Astrowaves on iPhone</strong><p class="muted" style="margin:4px 0 0">The TestFlight app can send notifications and check calendars on your iPhone. Your browser and phone keep separate logs. <a href="beta.html" style="color:var(--accent)">See the beta guide</a></p></div>';
+  if (!HOST && !isArtifact()) h += '<div class="card small"><strong>Astrowaves on iPhone</strong><p class="muted" style="margin:4px 0 0">You can sync with Safari on your iPhone. If your TestFlight app doesn’t have Sync devices in You, its log stays in the app. <a href="beta.html" style="color:var(--accent)">See the beta guide</a></p></div>';
   // People who tried the old limited preview can still leave it.
   h += '<div class="row small muted" style="justify-content:space-between">' +
     (S.freeView ? '<label class="row"><input type="checkbox" id="freeview" checked> Limit beta features</label>' : '') +
     '<button class="chip" data-act="reset">Start over</button></div>';
+  if (YouReading) h += '</div></details>';
   return h;
 }
 function topGlyph(want) { var mine = S.goals.filter(function (x) { return x.want === want; })[0], act = mine ? actOf(mine) : P.GOALS[want].act; var A = (window.RULES.acts.filter(function (a) { return a.key === act; })[0] || {}).planets || {}; var k = Object.keys(A).sort(function (a, b) { return A[b] - A[a]; })[0]; return GL[k] || '·'; }
@@ -1860,6 +1956,7 @@ function sheet(html) {
   }
 }
 function closeSheet() {
+  if (DeviceSync) DeviceSync.dismiss();
   if (Journal) Journal.dismiss();
   if (layer.open && layer.close) layer.close();
   layer.innerHTML = '';
@@ -2227,7 +2324,8 @@ function chartDetails(w, act, when) {
     return '<details class="personal-reading"><summary>' + g(hit.planet) + ' ' + esc(r.title) + '</summary>' +
       '<p class="placement">' + (estimated ? 'Noon estimate' : 'At birth') + ' · ' + esc(r.place) + '</p>' +
       '<p>' + esc(r.body) + '</p><p>' + esc(r.effect) + '</p>' + (change ? '<p>' + esc(change) + '</p>' : '') +
-      (r.method ? '<details><summary>How it’s calculated</summary><p>' + esc(r.method) + '</p></details>' : '') + '</details>';
+      (r.method ? '<details><summary>How it’s calculated</summary><p>' + esc(r.method) + '</p></details>' : '') +
+      (typeof YouReading !== 'undefined' && YouReading ? YouReading.placementLink(w,act,hit.planet) : '') + '</details>';
   }).join('');
 }
 function searchTitle(w, reason) {
@@ -2795,6 +2893,8 @@ document.addEventListener('click', function (ev) {
   var el = ev.target.closest('[data-act],[data-tab]'); if (!el) return;
   if (el.classList.contains('sheet-back') && ev.target !== el) return;
   var a = el.getAttribute('data-act'), id = el.getAttribute('data-id'), v = el.getAttribute('data-v');
+  if (DeviceSync && a && a.indexOf('sync-') === 0) { DeviceSync.handle(a.slice(5),v,el); return; }
+  if (YouReading && a && a.indexOf('you-') === 0) { YouReading.handle(a.slice(4),v,el); return; }
   if (Journal && a && a.indexOf('jr-') === 0) { Journal.handle(a.slice(3), v, el); return; }
   try { statClick(a, el, id, v); } catch (e) {}
   if (a === 'show') {
@@ -2998,7 +3098,9 @@ document.addEventListener('click', function (ev) {
       S.birth = newBirth;
       if (!S.onboarded) OB.step = 3;
       FOUND = {}; if (FIND) delete FIND.result;
-      save(); render(); toast(S.chartPaused ? 'Chart saved with timing paused.' : 'Your chart is in'); break; }
+      save(); render();
+      if (S.onboarded || !YouReading) toast(S.chartPaused ? 'Chart saved with timing paused.' : 'Your chart is in');
+      break; }
     case 'fb': fbSheet(el.getAttribute('data-kind'), id); break;
     case 'fb-kind': feedbackKind(el); break;
     case 'fb-send': sendFeedback(el); break;
@@ -3147,7 +3249,7 @@ function betaStart(hash) {
   }
   return null;
 }
-var Journal = null;
+var Journal = null, DeviceSync = null, YouReading = null;
 // Browser-only. These helpers never modify a log, a score, or a calendar.
 // A log describes an activity. Only a separate answer describes its timing.
 function createAlmanac(P, Sky) {
@@ -3422,8 +3524,8 @@ async function readCompassBirth(owner) {
   return birth ? {birth} : {error:'invalid'};
 }
 
-// Included in the web build inside app.html's closure. The current browser
-// profile is the only source of chart and log data. No new storage keys.
+// Always read from the current device, including after a sync. The local
+// write completes before we schedule any optional network work.
 function createJournal() {
   const A = createAlmanac(P,Sky), transfer = recordTransfer(P,A);
   const title = v => '<h2 class="journal-title">' + esc(v) + '</h2>';
@@ -3475,6 +3577,8 @@ function createJournal() {
     if (next.birth !== undefined) S.birth = next.birth;
     S.chartPaused = !!next.chartPaused;
     if (!S.onboarded && next.onboarded) S = Object.assign(blank(),next);
+    if (DeviceSync) DeviceSync.schedule();
+    if (HOST && HOST.native) host('save',S);
     PLAN = null; FOUND = {}; MCACHE = {}; RARE = null; if (FIND) delete FIND.result;
     if (typeof longView === 'function') longView.c = {};
     invalidate();
@@ -3617,7 +3721,7 @@ function createJournal() {
       <details class="jr-how"><summary>How timing works</summary>
         <p>For ${esc(goalName(g))}, Astrowaves looks back 90 days for starts within an hour of a wave. Only your last Yes or No on each day counts.</p>
         <p>If at least two days and two thirds of your answers agree, the time you prefer can come first. Both waves must be close in strength, on the same day and clear of conflicts and cautions.</p>
-        <p>You can switch this off at any time. Your notes stay in this browser and never affect the order.</p></details>
+        <p>You can switch this off at any time. The words in your notes never affect the order.</p></details>
       </div>`;
   }
   function buttons(choice,oneTap) {
@@ -3656,8 +3760,10 @@ function createJournal() {
       tabs.length > 1 ? `<div class="jr-tabs" role="group" aria-label="Show entries for">${tabs.map(t =>
       `<button class="chip${t.want===active?' on':''}" data-act="jr-filter" data-v="${t.want}" aria-pressed="${t.want===active}">${esc(t.name)}</button>`
     ).join('')}</div>` : '';
+    const sync = DeviceSync && !VISIT ? DeviceSync.control() : '';
     const blank = !logs.length ? `<div class="card jr-empty"><h2>Have you logged waves elsewhere?</h2>
-      <p>You can bring in your activities and entries from another browser or the iPhone app.</p>${transferButton}</div>` :
+      ${sync ? `<p>${DeviceSync.linked() ? 'New entries will appear here as your devices sync.' : 'Connect your devices to keep your chart and entries together.'}</p>${sync}` : ''}
+      <p>You can also bring in an older iPhone record once by file or by pasting a copy.</p>${transferButton}</div>` :
       !visible.length ? `<p>No entries for ${esc(goalName(g))} yet.</p>` : '';
     return `<div class="between"><h1>Your Almanac</h1><button class="chip" data-act="logsheet">Log a session</button></div>
       ${receipt ? `<p class="jr-receipt" role="status">${esc(receipt)}</p>` : ''}
@@ -3672,8 +3778,8 @@ function createJournal() {
         ${S.goals.map(gl => `<div class="jr-statline"><strong>${esc(goalName(gl))}</strong><span>${countFor(gl)} this week</span></div>`).join('')}
         <p>${caught} caught on a wave · ${logged.length-caught} at another time · ${logs.length-logged.length} skipped</p>
         ${plusOn() ? patterns(logs) : ''}</details>${flavorSuggestion()}${transferButton}` : ''}
-      <div class="jr-transfer"><button class="jr-link" data-act="export">Export my record</button>
-        <p class="small muted">The export includes activities, entries and timing answers. Your birth details and notes stay in this browser.</p></div>`;
+      <div class="jr-transfer"><div class="jr-actions">${logs.length ? sync : ''}<button class="jr-link" data-act="export">Export my record</button></div>
+        <p class="small muted">The export includes activities, entries and timing answers. It leaves out your birth details and private notes.</p></div>`;
   }
   function showActivity(want, top) {
     active = want; limit = 12; receipt = ''; TAB = 'almanac'; closeSheet(); render();
@@ -3683,6 +3789,8 @@ function createJournal() {
   function showChart() {
     closeSheet(); TAB = 'you'; render();
     const input = document.getElementById('b-date') || document.getElementById('jr-compass');
+    const panel = document.getElementById('your-birth');
+    if (panel) panel.open = true;
     input.closest('.card').scrollIntoView({block:'start'});
     if (!compassOwner()) input.focus({preventScroll:true});
   }
@@ -3811,7 +3919,7 @@ function createJournal() {
     }
     area.innerHTML = `<div id="jr-return"${document.getElementById('jr-note').value.trim() ? '' : ' hidden'}><div class="field"><label for="jr-recall">Show me this note</label>
       <select id="jr-recall">${edit.matches.map((m,i) => `<option value="${i}"${i===selected?' selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
-      <p class="small muted">Notes stay in this browser. Tap the date in Now or on a matching wave to read yours.</p></div>
+      <p class="small muted">${DeviceSync?.linked() ? 'Notes sync to your connected devices.' : 'Notes stay here unless you turn on sync.'} Tap the date in Now or on a matching wave to read yours.</p></div>
       ${sky || info.contact ? `<p class="small muted">Calculated for ${esc(S.loc.city || tz())} at ${tm(timestamp)}.</p>` : ''}
       ${sky ? `<details class="jr-how"><summary>${esc(localSkyLabel(sky))}</summary><p>${esc(whyLine(sky,goal))}</p></details>` : ''}
       ${info.contact ? chartDetails(info.r,actOf(goal),timestamp) : ''}
@@ -3866,9 +3974,9 @@ function createJournal() {
     }
     invalidate();
   }
-  function chartOptions() {
-    if (!compassOwner() || !S.onboarded) return '';
-    return `<div><button class="jr-link" id="jr-compass" type="button" data-act="jr-read">Review my Compass chart</button></div>`;
+  function chartOptions(shortcut=false) {
+    if (!COMPASS_WEB || !compassOwner() || !S.onboarded) return '';
+    return `<div><button class="jr-link"${shortcut ? '' : ' id="jr-compass"'} type="button" data-act="jr-read">Review my Compass chart</button></div>`;
   }
   async function reviewChart() {
     const owner = compassOwner(), ticket = request = {owner,version:version(S)};
@@ -3894,7 +4002,7 @@ function createJournal() {
     sheet(`${title('Your Compass chart')}
       <div class="card"><strong>${esc(date)}</strong><br>${esc(b.time || 'Noon estimate')} · ${offsetLabel(b.offset)}
       ${b.city ? '<br>' + esc(b.city) : ''}</div>
-      ${same ? '<p>Astrowaves already uses this chart.</p>' : `<p>Astrowaves will keep a copy in this browser. Anyone using this browser profile can see it. Changes in one app stay in that app.</p>
+      ${same ? '<p>Astrowaves already uses this chart.</p>' : `<p>Astrowaves will keep a copy in this browser${DeviceSync?.linked() ? ' and sync it to your connected devices' : ''}. Anyone using this browser profile can see it. Changes in Astrowaves won’t replace your Compass chart.</p>
       ${S.birth?.utc ? '<p>Replacing your chart keeps your entries and changes chart reminders to Only in Almanac.</p>' : ''}
       <p role="alert" id="jr-error"></p>
       ${journalButton('copy','',S.birth?.utc ? 'Replace my Astrowaves chart' : 'Use this chart in Astrowaves','btn wide')}`}
@@ -4059,13 +4167,1630 @@ function createJournal() {
   };
 }
 
-if (COMPASS_WEB) Journal = createJournal();
+// Web Crypto only. The record key stays on the linked devices. The number
+// entered on the phone finds an invitation, never derives a decryption key.
+function waveDeviceKeys(provider) {
+  const subtle = provider.subtle;
+  const encode = data => {
+    let str = '';
+    for (let i=0; i<data.length; i+=16384) str += String.fromCharCode(...data.subarray(i,i+16384));
+    return btoa(str).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  };
+  const decode = str => Uint8Array.from(atob(str.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
+  const utf = s => new TextEncoder().encode(s);
+  const bytes = n => provider.getRandomValues(new Uint8Array(n));
+  const rawKey = s => subtle.importKey('raw',decode(s),'AES-GCM',false,['encrypt','decrypt']);
+  const seal = async (key,tag,value) => {
+    const iv = bytes(12);
+    const encrypted = await subtle.encrypt({name:'AES-GCM',iv,additionalData:utf(tag)},key,utf(JSON.stringify(value)));
+    const out = new Uint8Array(iv.length + encrypted.byteLength);
+    out.set(iv); out.set(new Uint8Array(encrypted),iv.length);
+    return encode(out);
+  };
+  const open = async (key,tag,box) => {
+    const blob = decode(box);
+    const plain = await subtle.decrypt({name:'AES-GCM',iv:blob.slice(0,12),additionalData:utf(tag)},key,blob.slice(12));
+    return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));
+  };
+  const tag = (id,rev) => 'astrowaves/record/v1/' + id + '/' + rev;
+  const fresh = () => ({id:provider.randomUUID(),key:encode(bytes(32)),token:'awd_'+encode(bytes(32))});
+  async function offer() {
+    const keys = await subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
+    return {privateKey:keys.privateKey,publicKey:encode(new Uint8Array(await subtle.exportKey('raw',keys.publicKey)))};
+  }
+  async function handshake(local,peer,id,recordId) {
+    const remote = await subtle.importKey('raw',decode(peer),{name:'ECDH',namedCurve:'P-256'},false,[]);
+    const material = await subtle.deriveBits({name:'ECDH',public:remote},local.privateKey,256);
+    const base = await subtle.importKey('raw',material,'HKDF',false,['deriveKey','deriveBits']);
+    const context = 'astrowaves/pair/v1/' + id + '/' + recordId;
+    const params = info => ({name:'HKDF',hash:'SHA-256',salt:utf(context),info:utf(info)});
+    const transport = await subtle.deriveKey(params('record-key'),base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    const code = await subtle.deriveBits(params('match'),base,32);
+    return {
+      match:String(new DataView(code).getUint32(0)%1000000).padStart(6,'0'),
+      wrap:key => seal(transport,context,key),
+      unwrap:box => open(transport,context,box)
+    };
+  }
+  return {fresh,offer,handshake,
+    encrypt:async (link,revision,data) => seal(await rawKey(link.key),tag(link.id,revision),data),
+    decrypt:async (link,revision,box) => open(await rawKey(link.key),tag(link.id,revision),box)
+  };
+}
+
+// A small allowlist keeps device settings, credentials, calendar contents
+// and analytics out of every sync snapshot, including the first upload.
+function waveSyncRecord(P,A) {
+  const check = b => { if (!b) throw Error('format'); };
+  const obj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const string = (x,n=1000) => typeof x === 'string' && x.length <= n;
+  const validTime = t => string(t,40) && Number.isFinite(Date.parse(t));
+  const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  const has = (o,k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o,k);
+  const select = (o,names) => {
+    const copy = {};
+    for (const k of names.split(' ')) {
+      if (!has(o,k) || o[k] === undefined) continue;
+      const v = o[k];
+      check(v === null || typeof v === 'boolean' || Number.isFinite(v) || string(v,4096));
+      copy[k] = v;
+    }
+    return copy;
+  };
+  function birth(b) {
+    if (b == null) return null;
+    check(obj(b) && validTime(b.utc) && string(b.date,10) && /^\d{4}-\d\d-\d\d$/.test(b.date));
+    check(!b.time || (string(b.time,5) && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(b.time)));
+    check(!b.tz || A.clock(b.tz));
+    check(b.offset == null || Number.isFinite(b.offset) && Math.abs(b.offset) <= 14);
+    check(b.city == null || string(b.city));
+    return select(b,'date time tz offset city utc');
+  }
+  function goal(g) {
+    check(obj(g) && has(P.GOALS,g.want) && (g.label == null || string(g.label,4096)));
+    check(!g.flavor || (string(g.flavor,128) && /^[a-z][a-z0-9-]+$/.test(g.flavor) &&
+      (P.FLAVORS[g.want]?.some(row=>row[0]===g.flavor) || Object.keys(P.ACTS_PLANETS(g.flavor)).length>0)));
+    check(!g.per || ['week','month','day','any'].includes(g.per));
+    check(g.times == null || Number.isInteger(g.times) && g.times >= 0 && g.times <= 366);
+    check(!g.precision || ['moment','hours','day'].includes(g.precision));
+    const out = select(g,'want label flavor times per precision');
+    if (A.enabled(g)) out.useTiming = A.key(g);
+    return out;
+  }
+  function entry(d) {
+    check(obj(d) && has(P.GOALS,d.want) && validTime(d.at) && ['caught','other','skip'].includes(d.how));
+    const out = select(d,'want label at how wave planet word via anyway forWaveAt actualAt timingAct recordedZone journalOnly linkedTiming');
+    for (const key of ['label','word','wave','timingAct','linkedTiming']) check(out[key] == null || string(out[key],4096));
+    check(!out.planet || has(P.WORD,out.planet));
+    check(!out.timingAct || Object.keys(P.ACTS_PLANETS(out.timingAct)).length>0);
+    check(!out.recordedZone || A.clock(out.recordedZone));
+    check(!out.actualAt || validTime(out.actualAt));
+    check(!out.forWaveAt || validTime(out.forWaveAt));
+    if (d.reflection) {
+      const f = d.reflection;
+      check(obj(f) && (!f.answer || A.hasAnswer(f.answer)) && (!f.recall || ['hour','chart','sky'].includes(f.recall)));
+      check(f.note == null || string(f.note,300));
+      check(f.sky == null || string(f.sky,200));
+      check(f.updatedAt == null || Number.isFinite(f.updatedAt));
+      check(!f.answer || Number.isFinite(f.answeredAt));
+      out.reflection = select(f,'answer answeredAt note recall sky updatedAt');
+      if (f.contact) {
+        check(has(P.WORD,f.contact.planet) && ['rise','set','ic','mc'].includes(f.contact.angle));
+        out.reflection.contact = select(f.contact,'planet angle');
+      }
+      check(f.recall !== 'chart' || !!f.contact);
+      check(f.recall !== 'sky' || !!f.sky);
+    }
+    return out;
+  }
+  const key = d => JSON.stringify([d.want,d.wave || null,d.wave ? null : Date.parse(d.at)]);
+  function project(s) {
+    check(obj(s) && Array.isArray(s.goals) && Array.isArray(s.done));
+    const goals = s.goals.map(goal), done = s.done.map(entry);
+    check(new Set(goals.map(g=>g.want)).size === goals.length);
+    check(new Set(done.map(key)).size === done.length);
+    return {v:1,birth:birth(s.birth),chartPaused:!!s.chartPaused,goals,done};
+  }
+  const empty = () => project({goals:[],done:[]});
+  function receive(s) { check(s?.v === 1); return project(s); }
+
+  // A three-way merge compares the last acknowledged version with each
+  // device. Absence only means deletion if that item existed in the base.
+  // Concurrent edits to one item stay pending until a person chooses.
+  function merge(base,left,right,choices={}) {
+    const conflicts = [];
+    const resolve = (kind,ref,a,b,c,same) => {
+      if (equal(b,c)) return b;
+      if (equal(a,b)) return c;
+      if (equal(a,c)) return b;
+      if (same && same(b,c)) return c;
+      const token = kind + '/' + ref;
+      if (choices[token] === 'remote') return c;
+      if (choices[token] !== 'local') conflicts.push({token,kind,local:b,remote:c});
+      return b;
+    };
+    function combine(kind,identify) {
+      const asMap = record => new Map(record[kind].map(x=>[identify(x),x]));
+      const a = asMap(base), b = asMap(left), c = asMap(right);
+      const result = [];
+      for (const k of new Set([...c.keys(), ...b.keys()])) {
+        const l = b.get(k), r = c.get(k);
+        let item;
+        if (kind === 'done' && l && r) {
+          // Editing a note on one device and supplying a rating on another
+          // are independent. Never infer a rating or concatenate notes.
+          const sections = v => {
+            if (!v) return {};
+            const {reflection,...checkin} = v;
+            const f = reflection || {};
+            return {checkin, answer:f.answer || undefined,
+              memo:f.note ? select(f,'note recall sky') : undefined, contact:f.contact};
+          };
+          const prior = sections(a.get(k)), first = sections(l), second = sections(r);
+          // A legacy phone export can already be present in the browser.
+          // Keep metadata added on import or by a later Almanac edit. Do
+          // this only on first contact, so an intentional later removal
+          // is never silently undone. A binding to a different activity
+          // is a real difference and still needs an explicit choice.
+          if (!a.has(k) && !!l.journalOnly===!!r.journalOnly && l.linkedTiming===r.linkedTiming) {
+            const merged = {...first.checkin};
+            const compatible = Object.entries(second.checkin).every(([field,value])=>{
+              if (merged[field]!=null && value!=null && !equal(merged[field],value)) return false;
+              if (value!=null) merged[field]=value;
+              return true;
+            });
+            if (compatible) first.checkin = second.checkin = merged;
+          }
+          const clashes = ['checkin','answer','memo','contact'].some(field =>
+            !equal(first[field],second[field]) && !equal(first[field],prior[field]) && !equal(second[field],prior[field]));
+          if (!clashes) {
+            const take = field => equal(first[field],prior[field]) ? second[field] : first[field];
+            item = {...take('checkin')};
+            const answer = take('answer'), memo = take('memo'), contact = take('contact');
+            if (answer || memo) {
+              const date = x => x.reflection?.updatedAt || 0;
+              const f = {updatedAt:Math.max(date(l),date(r))};
+              if (answer) {
+                f.answer = answer;
+                f.answeredAt = Math.max(...[l,r].filter(x=>x.reflection?.answer===answer).map(x=>x.reflection.answeredAt));
+              }
+              if (memo) Object.assign(f,memo);
+              if (contact && memo?.recall==='chart') f.contact = contact;
+              item.reflection = f;
+            }
+            item = entry(item);
+          }
+        }
+        if (!item) item = resolve(kind,k,a.get(k),l,r);
+        if (item) result.push(item);
+      }
+      return result;
+    }
+    const differentChart = (b,c) => !!b && !!c && b.utc === c.utc && !!b.time === !!c.time;
+    const chosen = resolve('birth','chart',base.birth,left.birth,right.birth,differentChart);
+    const data = {v:1,birth:chosen,chartPaused:resolve('paused','chart',base.chartPaused,left.chartPaused,right.chartPaused),
+      goals:combine('goals',x=>x.want),done:combine('done',key)};
+    data.done.sort((a,b)=>Date.parse(a.at)-Date.parse(b.at) || key(a).localeCompare(key(b)));
+    // A chart reminder belongs to the original birth instant. Preserve
+    // the note, but never attach a reminder to a replacement chart.
+    if (!chosen || left.birth?.utc !== right.birth?.utc) {
+      const retained = new Map();
+      for (const side of [left,right]) if (chosen && side.birth?.utc === chosen.utc)
+        for (const d of side.done) if (d.reflection?.recall==='chart') retained.set(key(d),d.reflection);
+      data.done = data.done.map(d => {
+        if (d.reflection?.recall !== 'chart' || equal(retained.get(key(d)),d.reflection)) return d;
+        const {recall,contact,...f} = d.reflection;
+        return {...d,reflection:f};
+      });
+    }
+    return {data:receive(data),conflicts};
+  }
+  function apply(s,data) {
+    const safe = receive(data);
+    const goals = safe.goals.map(g=>{
+      const old = s.goals.find(x=>x.want===g.want);
+      const local = old ? select(old,'show lead') : {show:'best'};
+      if (old?.words) local.words = old.words;
+      return {...local,...g};
+    });
+    return {...s,birth:safe.birth,chartPaused:safe.chartPaused,goals,done:safe.done};
+  }
+  return {project,receive,apply,merge,empty,equal,key};
+}
+
+// No localStorage or DOM here. Drive the very same protocol with two
+// independent clients in the scratch tests. A failed request never discards
+// the last local edit. Every write is conditional on the server revision.
+function waveSyncProtocol(model,keys,api,local) {
+  function check(link) {
+    if (link.owner !== local.owner()) throw Error('account_changed');
+    if (local.link()?.token !== link.token) throw Error('changed');
+  }
+  async function send(link,path,body={},signed=false) {
+    check(link);
+    const reply = await api(path,body,link.token,signed);
+    check(link);
+    return reply;
+  }
+  async function encrypt(link,revision,data) {
+    const blob = await keys.encrypt(link,revision,data);
+    if (blob.length > 1500000) throw Error('too_large');
+    return blob;
+  }
+  async function create() {
+    if (!local.owner()) throw Error('sign_in');
+    if (local.link()) throw Error('changed');
+    const link = {...keys.fresh(),base:model.project(local.state()),revision:0,owner:local.owner(),
+      primary:true,starting:'create',kind:local.kind};
+    // Reserve storage before the first upload, including the only key
+    // able to decrypt it. A reload after a lost response can resume.
+    local.saveLink(link);
+    return sync();
+  }
+  async function register(link) {
+    if (!link.starting) return;
+    const creating = link.starting === 'create';
+    try {
+      if (creating) await send(link,'create',{id:link.id,kind:link.kind,payload:await encrypt(link,1,link.base)},true);
+      else await send(link,'pair/finish',{id:link.starting});
+    } catch (e) {
+      if (!['already_exists','expired'].includes(e.message)) throw e;
+      // The server may have committed before the connection dropped.
+      try { await send(link,'read',{revision:0}); }
+      catch (probe) {
+        if (probe.message !== 'unlinked') throw probe;
+        if (local.link()?.token === link.token) local.forget();
+        throw e;
+      }
+    }
+    check(link);
+    link.revision = creating ? 1 : 0;
+    delete link.starting;
+    local.saveLink(link);
+  }
+  async function sync(resolution) {
+    const link = local.link();
+    if (!link) throw Error('unlinked');
+    check(link);
+    if (link.starting) await register(link);
+    for (let attempt=0; attempt<4; attempt++) {
+      const left = model.project(local.state());
+      const reply = await send(link,'read',{revision:link.revision});
+      if (reply.id !== link.id || !Number.isSafeInteger(reply.revision) || reply.revision < Math.max(1,link.revision)) throw Error('version');
+      const rev = reply.revision;
+      let remote;
+      try {
+        remote = rev===link.revision ? link.base : model.receive(await keys.decrypt(link,rev,reply.payload));
+      } catch (_) { throw Error('unreadable'); }
+      check(link);
+      const stable = () => {
+        const meta = local.link();
+        return meta?.token === link.token && meta.revision === link.revision &&
+          model.equal(left,model.project(local.state())) && !local.busy();
+      };
+      if (!stable()) throw Error('changed');
+      if (rev===link.revision && model.equal(left,link.base) && !link.joining) return {revision:rev,changed:false};
+      const valid = resolution && resolution.id===link.id && resolution.rev===rev && model.equal(resolution.left,left);
+      const {data,conflicts} = model.merge(link.base,left,remote,valid ? resolution.choices : {});
+      if (conflicts.length) return {conflicts,id:link.id,rev,left};
+      let revision = rev;
+      if (!model.equal(remote,data)) {
+        const payload = await encrypt(link,rev+1,data);
+        if (!stable()) throw Error('changed');
+        try {
+          const result = await send(link,'write',{revision:rev,payload});
+          revision = result.revision;
+          if (revision !== rev+1) throw Error('version');
+        } catch (e) {
+          if (e.message==='reread') { resolution = null; continue; }
+          throw e;
+        }
+      }
+      check(link);
+      if (!stable()) throw Error('changed');
+      const changed = !model.equal(left,data) || !!link.joining;
+      // First apply the snapshot, then advance the base. Interrupted
+      // between the two? The next three-way merge sees identical edits.
+      if (changed) local.apply(data,link.joining);
+      delete link.joining;
+      local.saveLink({...link,base:data,revision});
+      return {revision,changed};
+    }
+    throw Error('busy');
+  }
+  async function invite() {
+    const link = local.link();
+    if (!link?.primary) throw Error('sign_in');
+    const pair = await keys.offer();
+    const info = await send(link,'pair/open',{sender:pair.publicKey},true);
+    return {...info,pair,link};
+  }
+  async function checkInvite(offer) {
+    const {recipient,kind} = await send(offer.link,'pair/check',{id:offer.id});
+    if (!recipient) return null;
+    const handshake = await keys.handshake(offer.pair,recipient,offer.id,offer.link.id);
+    return {recipient,kind,handshake};
+  }
+  async function approve(offer,peer) {
+    const {link,id} = offer;
+    return send(link,'pair/approve',{id,recipient:peer.recipient,wrapped:await peer.handshake.wrap(link.key)});
+  }
+  async function claim(code,where) {
+    if (local.link()) throw Error('changed');
+    const owner = local.owner(), pair = await keys.offer(), token = keys.fresh().token;
+    // A signed-in browser must not silently merge one person's local
+    // history with a different Compass profile. Guests pair by consent.
+    const expected = owner ? (await api('account',{},null,true)).id : null;
+    if (owner && !expected) throw Error('wrong_account');
+    if (owner!==local.owner() || local.link()) throw Error('changed');
+    const info = await api('pair/claim',{recipient:pair.publicKey,kind:local.kind,code,expected},token);
+    if (owner && expected!==info.recordId) throw Error('wrong_account');
+    const handshake = await keys.handshake(pair,info.sender,info.id,info.recordId);
+    return {...info,owner,token,where,handshake};
+  }
+  async function wait(request) {
+    const {wrapped} = await api('pair/wait',{id:request.id},request.token);
+    if (!wrapped) return null;
+    const key = await request.handshake.unwrap(wrapped);
+    if (local.link() || request.owner!==local.owner()) throw Error('changed');
+    return {id:request.recordId,key,token:request.token,starting:request.id,
+      owner:request.owner,primary:!!request.owner,joining:request.where || true,revision:0,base:model.empty()};
+  }
+  async function accept(link) {
+    if (local.link() || link.owner!==local.owner()) throw Error('changed');
+    local.saveLink(link);
+    return sync();
+  }
+  async function reconnect() {
+    const link = local.link(), who = local.owner();
+    if (!link || !who) throw Error('sign_in');
+    const info = await api('account',{},null,true);
+    if (info.id!==link.id) throw Error('wrong_account');
+    const latest = local.link();
+    if (latest?.token!==link.token || who!==local.owner()) throw Error('changed');
+    local.saveLink({...latest,owner:who,primary:true});
+    return sync();
+  }
+  return {create,sync,invite,checkInvite,approve,claim,wait,accept,reconnect,send,
+    cancel:offer => send(offer.link,'pair/cancel',{id:offer.id}),
+    account:() => api('account',{},null,true),
+    erase:id => api('erase',{id},null,true)};
+}
+
+// Device credentials live outside the app state. They never enter a
+// Compass handoff, feedback, an analytics event, or the transfer file.
+function createDeviceSync() {
+  const storage = 'aw-sync-v1', native = !!HOST?.native;
+  const kind = native ? 'iphone' : /iPad|Tablet/.test(navigator.userAgent) ? 'tablet' :
+    /iPhone|Android|Mobile/.test(navigator.userAgent) ? 'phone' : 'browser';
+  const names = {browser:'Web browser',phone:'Phone browser',tablet:'Tablet browser',iphone:'iPhone app'};
+  const owner = () => COMPASS_WEB ? compassOwner() || null : null;
+  const signed = () => { try { return !!owner() && !!localStorage.getItem('obs_session_token'); } catch (_) { return false; } };
+  const model = waveSyncRecord(P,createAlmanac(P,Sky));
+  let pending, poll, timer, current, conflict, working, issue, last, remoteId, knownDevices;
+  let dirty = false;
+  const link = () => {
+    try { return JSON.parse(localStorage.getItem(storage)); }
+    catch (_) { return null; }
+  };
+  const linked = () => !!link();
+  function saveLink(meta) {
+    try { localStorage.setItem(storage,JSON.stringify(meta)); }
+    catch (_) { throw Error('storage'); }
+  }
+  function forget() {
+    localStorage.removeItem(storage);
+    conflict = remoteId = knownDevices = last = issue = null;
+    dirty = false;
+    clearTimeout(timer);
+  }
+  async function api(path,data,token,withAccount) {
+    const who = owner(), headers = {'content-type':'application/json'};
+    if (token) headers.authorization = 'Bearer ' + token;
+    if (withAccount) {
+      if (!signed()) throw Error('sign_in');
+      headers['x-tester-id'] = who;
+      headers['x-session-token'] = localStorage.getItem('obs_session_token');
+    }
+    const abort = new AbortController(), limit = setTimeout(()=>abort.abort(),18000);
+    try {
+      const url = (native ? 'https://compass.day' : '') + '/api/waves/sync/' + path;
+      const res = await fetch(url,{method:'POST',headers,body:JSON.stringify(data),redirect:'error',
+        mode:native ? 'cors' : 'same-origin',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:abort.signal});
+      if (owner()!==who) throw Error('account_changed');
+      let reply;
+      try { reply = await res.json(); }
+      catch (_) { throw Error(res.status===413 ? 'too_large' : 'unavailable'); }
+      if (!res.ok) {
+        if (res.status===401 && withAccount && reply?.error!=='unlinked') throw Error('sign_in');
+        throw Error(reply?.error || 'unavailable');
+      }
+      return reply;
+    } finally { clearTimeout(limit); }
+  }
+  function busy() {
+    if (quickSearch() || document.hidden || (!S.onboarded && OB.step!==0)) return true;
+    if (!current && (layer.innerHTML || app.querySelector('#your-birth[open]') ||
+      /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName))) return true;
+    try {
+      const persisted = JSON.parse(localStorage.getItem(KEY));
+      return persisted ? persisted.v!==S.v || persisted.onboardedAt !== S.onboardedAt ||
+        !model.equal(model.project(persisted),model.project(S)) : !!S.onboarded;
+    } catch (e) { return e.message!=='format'; }
+  }
+  function apply(data,joining) {
+    const persisted = JSON.parse(localStorage.getItem(KEY));
+    const next = model.apply(Object.assign({},S,persisted || {}),data);
+    if (joining && !next.onboarded) {
+      if (!next.loc && joining.tz) next.loc = joining;
+      if (!next.loc) throw Error('place');
+      next.onboarded = true;
+      next.onboardedAt = Date.now();
+      next.newsSeen = NEWS[0].id;
+    }
+    try { localStorage.setItem(KEY,JSON.stringify(next)); }
+    catch (_) { throw Error('storage'); }
+    S = next;
+    if (native) host('save',S);
+    if (joining) TAB = 'you';
+    Journal.invalidate();
+    PLAN = RARE = null; FOUND = {}; MCACHE = {};
+    if (FIND) delete FIND.result;
+    if (typeof longView === 'function') longView.c = {};
+    render();
+  }
+  const protocol = waveSyncProtocol(model,waveDeviceKeys(window.crypto),api,
+    {state:()=>S,owner,kind,busy,link,saveLink,forget,apply});
+
+  const messages = {
+    already_exists:'To open the record already on this account, enter a code from a connected browser.',
+    sign_in:'Sign in to Compass in this browser, then come back to You.',
+    account_changed:'To resume syncing, switch back to the Compass account you used here.',
+    wrong_account:'To connect this browser, switch to the Compass account where you started sync.',
+    too_large:'Your entries stay on this device because the record is too large to sync.',
+    format:'Astrowaves couldn’t read every item in your record, so it left both copies alone.',
+    device_limit:'Disconnect an old device before adding another one.',
+    slow_down:'Please wait ten minutes before requesting another code.',
+    invalid:'Check the code and try again.',
+    unlinked:'This device is no longer connected. You still have your local copy.',
+    storage:'Free up some space on this device so Astrowaves can finish syncing.',
+    expired:'Get a new code from the connected device because this one has expired or was already used.',
+    unreadable:'Astrowaves left your local copy alone because it couldn’t open the synced record.',
+    version:'Reopen Astrowaves to check for an update that can read this record.',
+    changed:'Your record changed during sync, so save your edits and try again.',
+    place:'Choose the city where you are now.'
+  };
+  const explain = code => messages[code] || 'Your changes stay here until Astrowaves can reconnect.';
+  const button = (action,label,cls='btn wide',v='') =>
+    `<button type="button" class="${cls}" data-act="sync-${action}" data-v="${esc(v)}">${esc(label)}</button>`;
+  const at = () => last?.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).toLowerCase();
+  function status() {
+    if (!linked()) return issue==='unlinked' ? 'Sync disconnected' : 'Sync devices';
+    if (conflict) return 'Review changes';
+    if (issue) return 'Sync paused';
+    if (working || dirty) return 'Syncing…';
+    return last ? 'Synced at ' + at() : 'Checking sync…';
+  }
+  const label = () => linked() && !conflict && !issue ? 'Sync devices' : status();
+  const control = () => button('open',label(),'jr-link ds-button');
+  function update() {
+    const btn = app.querySelector('.ds-button');
+    if (btn) { btn.textContent = label(); btn.title = status(); }
+    const s = document.getElementById('ds-last');
+    if (s) s.textContent = status();
+  }
+  function run(start,force=false) {
+    if (working) return working;
+    if (!force && (current || conflict || !linked() || busy())) return;
+    dirty = false;
+    working = Promise.resolve().then(start).then(result => {
+      issue = null;
+      conflict = result?.conflicts ? result : null;
+      if (!conflict) last = new Date();
+      return result;
+    }).catch(e => {
+      if (e.message==='unlinked') forget();
+      if (e.message==='changed' || e.message==='busy') schedule();
+      else issue = e.message || 'offline';
+      if (force) throw e;
+    }).finally(()=>{
+      working = null;
+      update();
+      if (dirty && !current && !conflict) schedule();
+    });
+    update();
+    return working;
+  }
+  function schedule(delay=700) {
+    if (!linked()) return;
+    dirty = true;
+    clearTimeout(timer);
+    timer = setTimeout(()=>run(()=>protocol.sync()),delay);
+  }
+  function dismiss() {
+    if (!current) { if (dirty && linked()) schedule(); return; }
+    current = null; clearTimeout(poll);
+    if (pending?.offer && !pending.accepted) protocol.cancel(pending.offer).catch(()=>{});
+    pending = null;
+    if (dirty && linked()) schedule();
+  }
+  // During a multi-step exchange, late responses can't reopen a closed
+  // sheet, approve a new request, or replace a different profile.
+  function page(title,body) {
+    sheet(`<h2>${esc(title)}</h2><div class="ds-page">${body}</div>`);
+  }
+  function problem(id,code) {
+    if (id !== current) return;
+    const more = code==='sign_in' && COMPASS_WEB ? '<a class="compass-entry" href="/" target="_blank" rel="noopener">Open Compass</a>' : '';
+    page('Sync devices',`<p role="alert">${esc(explain(code))}</p>${more}${button('open','Back to sync','btn soft wide')}`);
+  }
+  const consent = '<p>Sync includes your birth chart, activities and Almanac, including private notes and timing answers. Anyone who can open Astrowaves on either device can read them.</p>' +
+    '<p class="small muted">Your devices encrypt the copy stored on the server. Each keeps its own city, calendar and reminders.</p>';
+  function home(message='') {
+    const meta = link();
+    let html = message ? `<p role="status">${esc(message)}</p>` : '';
+    if (!meta) {
+      if (!message && issue==='unlinked') html += `<p>${messages.unlinked}</p>`;
+      if (S.onboarded && signed()) {
+        html += consent + button('start','Start syncing') + button('enter','I have a code','btn soft wide') +
+          '<details class="jr-how"><summary>Already set up sync?</summary><p>On a connected browser, go to You and choose Add a device. You’ll need a code from that browser to read the encrypted copy.</p>' +
+          button('locate','Check this account','jr-link') + '</details>';
+      } else {
+        html += '<p>In the browser you already use, open Astrowaves and choose You → Sync devices → Add a device.</p>' +
+          button('enter','Enter a code');
+        if (COMPASS_WEB && S.onboarded) html += '<p>To start a new synced record here, sign in to Compass first.</p><a class="compass-entry" href="/" target="_blank" rel="noopener">Open Compass</a>';
+        else html += '<p class="small muted">To start syncing, open compass.day/waves in a browser where you’re signed in to Compass.</p>';
+      }
+    } else if (meta.owner !== owner()) {
+      if (!meta.owner && signed()) html += '<p>You’ve signed in to Compass since connecting this device. Check that this account owns the same synced record before continuing.</p>' +
+        button('reconnect','Check account and resume');
+      else html += '<p>' + messages.account_changed + '</p>';
+    } else {
+      const ready = !meta.starting && !meta.joining;
+      if (issue && !message) html += `<p role="alert">${esc(explain(issue))}</p>`;
+      if (conflict) html += '<p>Two devices changed the same item. Choose which version to keep so sync can continue.</p>' + button('review','Review changes');
+      else if (ready) html += `<p><strong id="ds-last">${esc(status())}</strong></p><p>Astrowaves checks for changes when you open it, after you save and about once a minute while it’s open.</p>`;
+      if (ready && meta.primary && !conflict) html += button('add','Add a device');
+      if (!conflict) html += button('now','Sync now','btn soft wide');
+      if (ready) html += button('devices','Connected devices','jr-link') +
+        '<details class="jr-how"><summary>What syncs?</summary>' + consent + '</details>';
+      html += button('leave','Disconnect this device','jr-link');
+      if (meta.primary && !meta.starting) html += button('erase','Turn off sync everywhere','jr-link');
+    }
+    page('Sync devices',html);
+    update();
+  }
+  function open() {
+    if (VISIT) { toast('Open Astrowaves directly to manage your devices.'); return; }
+    dismiss();
+    current = {};
+    home();
+  }
+  function enter() {
+    const place = S.loc ? '' : `<div class="field"><label for="ds-city">Where are you now?</label>
+      <select id="ds-city"><option value="">Choose a city nearby</option>${CITIES.map((c,i)=>`<option value="${i}">${esc(c[0])}</option>`).join('')}</select></div>`;
+    page('Connect this device',`<div class="field"><label for="ds-code">8-digit code</label>
+      <input id="ds-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="0000 0000"></div>${place}
+      ${consent}${S.done.length || S.goals.length || S.birth ? '<p>Your existing entries will be combined. You’ll review any conflicting changes.</p>' : ''}
+      <p role="alert" id="ds-error"></p>${button('claim','Connect this device')}`);
+  }
+  const digits = n => `<p class="ds-code num" dir="ltr">${esc(n.slice(0,n.length/2)+' '+n.slice(n.length/2))}</p>`;
+  function watch(id,ticket,check) {
+    const tick = async () => {
+      if (id!==current || ticket!==pending) return;
+      try {
+        if (Date.parse(ticket.expiresAt) < Date.now()-60000) throw Error('expired');
+        if (!document.hidden && await check()) return;
+      } catch (e) {
+        if (e.message==='expired' || e.message==='unlinked' || e.message==='changed' || e.message==='account_changed') {
+          problem(id,e.message); return;
+        }
+        const hint = document.getElementById('ds-wait');
+        if (hint && id===current) hint.textContent = 'Waiting for a connection…';
+      }
+      if (current===id && pending===ticket) poll = setTimeout(tick,1800);
+    };
+    poll = setTimeout(tick,1400);
+  }
+  async function add(id) {
+    const offer = await protocol.invite();
+    if (id!==current) { protocol.cancel(offer).catch(()=>{}); return; }
+    const ticket = pending = {offer,expiresAt:offer.expiresAt};
+    page('Add a device',`<p>On the other device, open <strong>compass.day/waves/#sync</strong> and enter this code within ten minutes.</p>
+      ${digits(offer.code)}<p id="ds-wait" role="status">Keep this screen open until both devices show the same six digits.</p>${button('open','Cancel','btn soft wide')}`);
+    watch(id,ticket,async ()=>{
+      const peer = await protocol.checkInvite(offer);
+      if (id!==current || ticket!==pending) return true;
+      if (!peer) return false;
+      ticket.peer = peer;
+      page('Do the numbers match?',`<p>Approve the connection only if your other device shows these same six digits.</p>
+        ${digits(peer.handshake.match)}<p class="small muted">${esc(names[peer.kind])} will be able to read and change your chart, activities and Almanac.</p>
+        ${button('approve','Approve this device')}${button('open','Cancel','btn soft wide')}`);
+      return true;
+    });
+  }
+  async function claim(id) {
+    const code = document.getElementById('ds-code').value.replace(/\s/g,'');
+    const select = document.getElementById('ds-city'), city = select && select.value!=='' && CITIES[Number(select.value)];
+    if (!/^\d{8}$/.test(code) || (!S.loc && !city)) {
+      document.getElementById('ds-error').textContent = !/^\d{8}$/.test(code) ? 'Enter all eight digits.' : messages.place;
+      return;
+    }
+    const where = city ? {city:city[0],lat:city[1],lon:city[2],tz:city[3]} : null;
+    const request = await protocol.claim(code,where);
+    if (id!==current) return;
+    const ticket = pending = {expiresAt:request.expiresAt};
+    page('Check both devices',`${digits(request.handshake.match)}<p id="ds-wait" role="status">If these six digits also appear on the other device, approve the connection there.</p>${button('open','Cancel','btn soft wide')}`);
+    watch(id,ticket,async ()=>{
+      const incoming = await protocol.wait(request);
+      if (!incoming) return false;
+      if (id!==current || ticket!==pending) return true;
+      try {
+        await run(()=>protocol.accept(incoming),true);
+        if (current===id) home(conflict ? '' : 'This device is connected.');
+      } catch (e) { problem(id,e.message); }
+      return true;
+    });
+  }
+
+  function describe(type,x) {
+    if (x==null) return 'Remove';
+    if (type==='birth') return [x.date,x.time || 'Time unknown',x.city || x.tz || offsetLabel(x.offset)].join(' · ');
+    if (type==='paused') return x ? 'Chart paused' : 'Chart in use';
+    const name = goalName(x);
+    if (type==='goals') return [name,feelOf(x),oftenWord(x),x.precision,
+      x.useTiming ? 'Use my timing' : 'Standard timing'].filter(Boolean).join(' · ');
+    const answer = {yes:'Yes', no:'No', maybe:'Not sure'}[x.reflection?.answer];
+    return [name,new Date(x.actualAt || x.at).toLocaleString('en-US',{timeZone:tz()}),
+      {caught:'Caught',other:'Logged',skip:'Skipped'}[x.how],answer,x.reflection?.note,x.reflection?.recall].filter(Boolean).join(' · ');
+  }
+  function review() {
+    if (!conflict) return home();
+    const rows = conflict.conflicts.map(({kind,local,remote},i)=>{
+      const title = {birth:'Birth chart',goals:'Activity',done:'Almanac entry',paused:'Chart timing'}[kind];
+      const option = (v,label,value)=>`<label><input type="radio" name="ds-${i}" value="${v}"><span><strong>${label}</strong><br>${esc(describe(kind,value))}</span></label>`;
+      return `<fieldset><legend>${title}</legend>${option('local','This device',local)}${option('remote','Other device',remote)}</fieldset>`;
+    }).join('');
+    page('Review changes',`<p>Choose the version to keep on both devices for each item.</p>${rows}<p id="ds-error" role="alert"></p>${button('resolve','Save my choices')}`);
+  }
+  function reset() {
+    const meta = link();
+    dismiss();
+    if (meta && meta.owner===owner()) api('leave',{},meta.token).catch(()=>{});
+    forget();
+  }
+  const deviceLabel = d => names[d.kind] + ' · ' + new Date(d.createdAt).toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'});
+  async function list(id) {
+    const meta = link(), {self,devices} = await protocol.send(meta,'devices');
+    if (id!==current) return;
+    knownDevices = devices;
+    const rows = devices.map((d,i)=>`<div class="between"><span>${esc(deviceLabel(d))}${self===d.id ? ' (here)' : ''}</span>
+      ${meta.primary && self!==d.id ? button('remove','Remove','jr-link',i) : ''}</div>`).join('');
+    page('Connected devices',`<p class="small muted">Dates show when you connected each device.</p>${rows}${button('open','Back to sync','btn soft wide')}`);
+  }
+  async function handle(action,v,el) {
+    if (action==='open') { open(); return; }
+    const id = current;
+    if (!id || id.waiting) return;
+    id.waiting = true;
+    el.disabled = true;
+    try {
+      if (working) await working.catch(()=>{});
+      if (id!==current) return;
+      const meta = link();
+      switch (action) {
+        case 'reconnect':
+          await run(()=>protocol.reconnect(),true);
+          if (id===current) home();
+          break;
+        case 'start':
+        case 'now':
+        case 'resolve': {
+          let resolution;
+          if (action==='start' && (!S.onboarded || !signed())) throw Error('sign_in');
+          if (action==='resolve') {
+            if (!conflict) return home();
+            const choices = {};
+            for (const [i,item] of conflict.conflicts.entries()) {
+              const picked = layer.querySelector('input[name="ds-'+i+'"]:checked');
+              if (!picked) {
+                document.getElementById('ds-error').textContent = 'Choose a version for each item.';
+                return;
+              }
+              choices[item.token] = picked.value;
+            }
+            resolution = {...conflict,choices};
+          }
+          await run(()=>action==='start' ? protocol.create() : protocol.sync(resolution),true);
+          if (id===current) home(action==='start' ? 'You can now add your other device.' : '');
+          break;
+        }
+        case 'add': await add(id); break;
+        case 'enter': enter(); break;
+        case 'claim': await claim(id); break;
+        case 'approve': {
+          const ticket = pending;
+          if (!ticket?.peer) throw Error('expired');
+          await protocol.approve(ticket.offer,ticket.peer);
+          ticket.accepted = true;
+          if (id===current) { pending = null; home('Keep Astrowaves open on your other device while it connects.'); }
+          break;
+        }
+        case 'review': review(); break;
+        case 'devices': await list(id); break;
+        case 'remove': {
+          const device = knownDevices?.[Number(v)];
+          if (!device || !meta?.primary) throw Error('changed');
+          page('Remove this device?',`<p>${esc(deviceLabel(device))} will keep its local copy and stop receiving changes.</p>
+            ${button('revoke','Remove device','btn wide',v)}${button('devices','Cancel','btn soft wide')}`);
+          break;
+        }
+        case 'revoke': {
+          const device = knownDevices?.[Number(v)];
+          if (!device || !meta?.primary) throw Error('changed');
+          await protocol.send(meta,'revoke',{id:device.id},true);
+          if (id===current) await list(id);
+          break;
+        }
+        case 'leave':
+          page('Disconnect this device?',`<p>Astrowaves will keep your local chart and Almanac. Changes here will stay on this device.</p>
+            ${meta?.primary ? '<p>If this is your only connected Compass browser, you’ll lose the ability to add devices to this copy.</p>' : ''}
+            ${button('disconnect','Disconnect')}${button('open','Cancel','btn soft wide')}`);
+          break;
+        case 'disconnect':
+          if (meta) {
+            try { await protocol.send(meta,'leave'); }
+            catch (e) { if (e.message!=='unlinked') throw e; }
+            if (link()?.token===meta.token) forget();
+          }
+          if (current===id) home('This device is disconnected.');
+          break;
+        case 'locate':
+        case 'erase': {
+          const {id:record} = await protocol.account();
+          if (id!==current) return;
+          if (!record) return home('This Compass account has no synced record yet.');
+          if (meta && record!==meta.id) throw Error('wrong_account');
+          remoteId = record;
+          page('Turn off sync everywhere?',`${meta ? '' : '<p>This account already has a record. If a connected browser is still available, use a code from that browser to join it.</p>'}
+            <p>Turning off sync deletes the encrypted copy from the server and disconnects every device. Each device keeps its own local data. You can’t undo this.</p>
+            ${button('open','Keep syncing')}${button('delete','Delete synced copy','btn soft wide')}`);
+          break;
+        }
+        case 'delete': {
+          const record = remoteId;
+          if (!record || (meta && meta.id!==record)) throw Error('changed');
+          await protocol.erase(record);
+          if (link()?.id===record) forget();
+          if (id===current) home('Sync is off on all devices.');
+          break;
+        }
+      }
+    } catch (e) {
+      if (e.message==='already_exists' && current===id) home(messages.already_exists);
+      else problem(id,e.message);
+    } finally {
+      id.waiting = false;
+      el.disabled = false;
+      update();
+    }
+  }
+  function boot() {
+    const resume = () => { if (!document.hidden && linked() && !working) schedule(200); };
+    const afterEdit = () => { if (dirty && !current && !working && linked()) schedule(); };
+    document.addEventListener('toggle',afterEdit,true);
+    document.addEventListener('focusout',afterEdit);
+    window.addEventListener('online',resume);
+    window.addEventListener('focus',resume);
+    window.addEventListener('pageshow',resume);
+    document.addEventListener('visibilitychange',resume);
+    window.addEventListener('storage',event=>{
+      if (event.key===storage || event.key==='obs_tester_id' || !event.key) {
+        let changedGrant = true;
+        if (event.key===storage && event.newValue && event.oldValue) {
+          try { changedGrant = JSON.parse(event.newValue).token!==JSON.parse(event.oldValue).token; } catch (_) {}
+        }
+        if (changedGrant) {
+          dismiss();
+          if (layer.querySelector('.ds-page')) closeSheet();
+          conflict = last = issue = null;
+        }
+        update();
+      }
+      if (event.key===KEY || event.key==='obs_tester_id' || event.key===storage) resume();
+    });
+    setInterval(()=>{ if (!document.hidden && linked() && !working) run(()=>protocol.sync()); },45000);
+    resume();
+  }
+  return {control,linked,schedule,open,dismiss,handle,reset,boot};
+}
+
+// Personal transits compare the moving sky with a fixed birth instant.
+// This is an explanation layer. It never mutates the daily wave scores.
+function personalTransits(Sky, P) {
+  const day = 86400000, step = 15*60000, angles = [0,60,90,120,180];
+  // Sampling intervals keep movement over a sample comfortably below the
+  // full width of a pass. Only the displayed edges are solved to a minute.
+  const motion = {
+    Sun:[2, .75], Mercury:[2,.5], Venus:[2,.75], Mars:[2,1],
+    Jupiter:[1,2], Saturn:[1,3], Uranus:[1,4], Neptune:[1,4], Pluto:[1,4]
+  };
+  const wrap = a => ((a%360)+540)%360-180;
+  const error = (a,b,angle) => {
+    const d = wrap(a-b);
+    if (angle===0 || angle===180) return wrap(d-angle);
+    return d - (d<0 ? -angle : angle);
+  };
+  const cache = new Map();
+  let cachedDate, reports = new Map();
+  function position(body,t) {
+    const k = body+':'+t;
+    if (!cache.has(k)) cache.set(k,Sky.eclon(body,new Date(t)));
+    return cache.get(k);
+  }
+  function select(natal,act,timed) {
+    return Object.entries(P.ACTS_PLANETS(act)).filter(([name,w])=>
+      w>0 && Number.isFinite(natal[name]) && (name!=='Moon' || timed))
+      .sort((a,b)=>b[1]-a[1]).map(([planet,weight])=>({planet,weight,degree:natal[planet]}));
+  }
+  function root(fn,a,b) {
+    const side = fn(a)<=0;
+    while (b-a>60000) {
+      const m = Math.floor((a+b)/2);
+      if ((fn(m)<=0)===side) a=m;
+      else b=m;
+    }
+    return Math.round((a+b)/2);
+  }
+  function read(natal,act,timed,instant) {
+    const now = +instant, key = Math.floor(now/step), today = Math.floor(now/day);
+    if (today!==cachedDate) { cachedDate=today; cache.clear(); reports.clear(); }
+    const anchors = select(natal,act,timed);
+    const tag = JSON.stringify([key,anchors]);
+    const memo = reports.get(tag);
+    if (memo && now>=memo.from && now<memo.until) return memo.result;
+    const horizon = now+30*day;
+    const active = [], next = [];
+    for (const [body,[orb,stride]] of Object.entries(motion)) {
+      const sample = stride*day;
+      const times = [now];
+      for (let t=(Math.floor(now/sample)+1)*sample; t<horizon; t+=sample) times.push(t);
+      times.push(horizon);
+      const path = times.map(t=>position(body,t));
+      for (const anchor of anchors) {
+        for (const angle of angles) {
+          const errors = path.map(v=>error(v,anchor.degree,angle));
+          let best, inside = false;
+          for (let i=0; i<times.length; i++) {
+            const gap = Math.abs(errors[i]);
+            if (gap>orb) { inside=false; continue; }
+            if (!inside) {
+              best = {...anchor,body,orb,angle,sample,at:times[i],gap,first:i,
+                startPair:i ? [times[i-1],times[i]] : null, now:i===0};
+              (i===0 ? active : next).push(best);
+              inside = true;
+            }
+            if (i>best.first && errors[i-1]*errors[i]<=0 && !best.cross)
+              best.cross = [times[i-1],times[i]];
+            if (gap<best.gap) { best.gap=gap; best.at=times[i]; }
+          }
+        }
+      }
+    }
+    function rank(x) {
+      // The primary activity planet and the closest contacts come first.
+      // Prefer a slower, sustained pass when two are otherwise comparable.
+      const distance = Math.abs(error(position(x.body,now),x.degree,x.angle));
+      return x.weight*3 + (1-distance/x.orb) + (x.orb===1 ? .36 : 0) + (x.angle===0 ? .15 : 0);
+    }
+    function detail(x) {
+      const f = t => error(position(x.body,t),x.degree,x.angle);
+      const edge = t => Math.abs(f(t))-x.orb;
+      function boundary(direction) {
+        let prev = x.now ? now : x.at;
+        // Treat ongoing outer-planet passes honestly when they extend
+        // beyond this view. Never label an arbitrary horizon as their end.
+        const stop = now+direction*90*day;
+        for (;;) {
+          const t = direction===1 ? Math.min(stop,prev+x.sample) : Math.max(stop,prev-x.sample);
+          if (edge(t)>0) return root(edge,Math.min(t,prev),Math.max(t,prev));
+          if (t===stop) return null;
+          prev=t;
+        }
+      }
+      const from = x.startPair ? root(edge,...x.startPair) : boundary(-1);
+      const until = boundary(1);
+      const exact = x.cross ? root(f,...x.cross) : null;
+      const at = x.now ? now : exact || x.at;
+      return {body:x.body,planet:x.planet,degree:x.degree,weight:x.weight,angle:x.angle,orb:x.orb,now:x.now,
+        from,until,exact,at,longitude:position(x.body,at),gap:Math.abs(f(at))};
+    }
+    active.sort((a,b)=>rank(b)-rank(a));
+    next.sort((a,b)=>a.startPair[1]-b.startPair[1] || b.weight-a.weight);
+    // Refine the leading candidates before sorting. Fast and slow bodies
+    // use different sample steps and can enter in the opposite order.
+    const current = active.slice(0,3).map(detail);
+    const upcoming = [];
+    for (const candidate of next) {
+      if (upcoming.length>=3 && candidate.startPair[0]>upcoming[2].from) continue;
+      upcoming.push(detail(candidate));
+      upcoming.sort((a,b)=>a.from-b.from || b.weight-a.weight);
+      if (upcoming.length>3) upcoming.pop();
+    }
+    const result = {anchors,current,upcoming};
+    reports.set(tag,{result,from:now,until:Math.min((key+1)*step,...current.map(x=>x.until || Infinity),...upcoming.map(x=>x.from))});
+    if (reports.size>36) reports.delete(reports.keys().next().value);
+    return result;
+  }
+  return {read,select,error};
+}
+
+// Each prompt is a small experiment for an existing activity. In order:
+// start (0°), try another route (60°), ease a constraint (90°), repeat
+// something familiar (120°), and consider the other side (180°).
+function activityPrompt(act,angle) {
+  const prompts = {
+    publish: [
+      'Decide who you’d like to read this first.',
+      'Try sharing one passage with a reader who knows the subject.',
+      'If the date feels tight, decide what really needs another pass before you publish.',
+      'Return to the way you shared a piece that found the right readers.',
+      'Look at the title and opening through the eyes of someone new to your work.'
+    ],
+    haircut: [
+      'Choose one thing you’d like to change about your hair.',
+      'Bring a picture of a cut you’ve been curious to try.',
+      'Consider how much time you want to spend on your hair each morning.',
+      'Think about a cut you enjoyed living with for a few weeks.',
+      'Compare how you want it to look today with how you’d like it to grow out.'
+    ],
+    'start-regimen': [
+      'What could you do on the first day without any extra preparation?',
+      'Try pairing the new routine with something you already do.',
+      'Choose a version small enough to fit your busiest day.',
+      'Recall what made your last steady habit easy to repeat.',
+      'What would need to move to make room for this routine?'
+    ],
+    'learn-skill': [
+      'Pick one technique to practice today.',
+      'Try the same exercise with someone who learned it differently.',
+      'Slow down the part that keeps tripping you up.',
+      'Repeat an exercise you know and listen for what has changed.',
+      'Compare your most recent attempt with one from a few weeks ago.'
+    ],
+    investigate: [
+      'Write down the one question you’re trying to settle.',
+      'Follow a reference that keeps turning up in your notes.',
+      'Check the detail that the rest of your idea depends on.',
+      'Go back to a source that helped you see the problem clearly.',
+      'What evidence would change your mind?'
+    ],
+    'teach-present': [
+      'What would you like someone to remember on the way home?',
+      'Try opening with an example from the audience’s daily life.',
+      'Which part could you cut to leave time for questions?',
+      'Rehearse the explanation that made sense to someone last time.',
+      'What question would you have if you were hearing this for the first time?'
+    ],
+    organize: [
+      'Start with the things you reach for every day.',
+      'Try storing one item where you actually use it.',
+      'Choose one shelf or folder you can finish today.',
+      'Copy the arrangement from a part of your home that stays tidy.',
+      'Where would someone else look for this first?'
+    ],
+    repair: [
+      'Write down what you want to work differently after the repair.',
+      'Try explaining the problem to someone who’s seen it before.',
+      'Which part needs more time or help than you have today?',
+      'Look back at what helped the last time this happened.',
+      'Compare the time involved in doing it yourself with asking for help.'
+    ],
+    negotiate: [
+      'Choose the point you most want to make clear.',
+      'Try suggesting a second way to meet the same need.',
+      'Identify what you’d like more time to consider.',
+      'Recall a conversation where you both felt heard.',
+      'Which part might look different from the other side of the table?'
+    ],
+    'hard-conversation': [
+      'Start with what you hope the other person will understand.',
+      'Practice saying what you need in a single sentence.',
+      'Would it help to pick a time when neither of you needs to rush?',
+      'Remember what helped you stay in conversation last time.',
+      'What would you like to understand about their experience?'
+    ],
+    'apply-job': [
+      'Choose an example that shows why this work interests you.',
+      'Ask someone familiar with your work what they’d put first.',
+      'Pick one part of the application to finish in this sitting.',
+      'Adapt a passage from an application that felt true to you.',
+      'What might a reader still want to know about your experience?'
+    ],
+    'first-date': [
+      'Suggest a place where you’ll feel comfortable talking.',
+      'Try an activity you’d both be curious to do.',
+      'Choose a plan you can both keep comfortably short.',
+      'Think of a place where conversation has come easily.',
+      'Ask what kind of outing they’d enjoy.'
+    ],
+    'deepen-bond': [
+      'What would you like this person to know about your week?',
+      'Try asking about a memory you share.',
+      'Choose a moment when you can give the conversation your attention.',
+      'Return to a small ritual you both enjoy.',
+      'What has each of you been missing lately?'
+    ],
+    'repair-bond': [
+      'Decide what you’d like to take responsibility for.',
+      'Consider asking when they’d welcome a conversation.',
+      'What could you acknowledge without trying to settle everything today?',
+      'Recall a time you were able to listen to each other.',
+      'What part of the disagreement might each of you remember differently?'
+    ],
+    'dating-profile': [
+      'Describe one moment from a day you’d enjoy sharing.',
+      'Try a small detail that gives someone a way to start a conversation.',
+      'Which part of the profile feels like too much work to maintain?',
+      'Keep the line that sounds most like you when you say it aloud.',
+      'What would you ask someone who wrote this profile?'
+    ],
+    'ask-someone-out': [
+      'Choose something specific you’d enjoy doing together.',
+      'Try bringing up an interest you already share.',
+      'Leave room for the other person to decline or suggest another day.',
+      'Think of an invitation you enjoyed receiving.',
+      'How might the plan fit into the week they’ve described?'
+    ],
+    'meet-someone-new': [
+      'Make time for an interest you’d enjoy sharing with someone.',
+      'Try joining a group that meets near somewhere you already go.',
+      'Would a smaller gathering feel easier to enter?',
+      'Return to a place where you’ve enjoyed talking to new people.',
+      'What could help someone else feel welcome?'
+    ],
+    'define-relationship': [
+      'Name one thing you’d like to understand about where you stand.',
+      'Try describing what a good ordinary week together looks like.',
+      'Which question deserves more time than you have today?',
+      'Remember when it felt easy to talk about what you wanted.',
+      'What do the words you’re using mean to each of you?'
+    ],
+    beautify: [
+      'Choose one corner you’d like to enjoy looking at.',
+      'Try moving a favorite object into a place you pass often.',
+      'What could you take away to make the room feel easier to use?',
+      'Borrow a color or texture from a space you already love.',
+      'Look at the room from the spot where you spend the most time.'
+    ],
+    garden: [
+      'Start with a slow walk through what’s growing.',
+      'Notice how the light changes in a patch you’d like to plant.',
+      'Choose one part of the garden to tend in the time you have.',
+      'Return to a small task you enjoy doing by hand.',
+      'What needs attention now, and what can wait for another season?'
+    ],
+    'deep-clean': [
+      'Choose the surface you’d most like to see clear.',
+      'Try working around the room in a different order.',
+      'Which corner would feel worth finishing if that’s all you get to?',
+      'Use the sequence that made the last round easier.',
+      'How much time do you want to leave for putting everything back?'
+    ],
+    budget: [
+      'Pick a question you want your records to answer.',
+      'Try grouping the past week’s purchases by what they were for.',
+      'Choose one category to look through at a time.',
+      'Bring back a way of keeping track that you found easy to use.',
+      'Compare what you planned with what the week actually cost.'
+    ],
+    'big-purchase': [
+      'Describe what you’d like this purchase to make easier.',
+      'Think of a way to try it out as part of an ordinary day.',
+      'Which question would you want answered before you decide?',
+      'Remember a purchase you still enjoy using years later.',
+      'How would the longer commitment fit alongside what you need today?'
+    ],
+    'settle-debts': [
+      'Gather the dates and amounts you want to review.',
+      'Try putting the important dates on a single page.',
+      'Which detail still needs checking?',
+      'Use a record you’ve found easy to keep up to date.',
+      'Compare your notes with the latest statement.'
+    ],
+    divination: [
+      'Begin with a question grounded in an event from your day.',
+      'Try drawing the first image that comes to mind.',
+      'Stay with a single symbol for this sitting.',
+      'Return to an image you’ve kept thinking about.',
+      'What other reading would fit the same image?'
+    ],
+    'set-intention': [
+      'Name something you’d like to make time for this week.',
+      'Try putting your intention in the words you’d use with a friend.',
+      'What could you take off the list to make room?',
+      'Return to an intention you’ve enjoyed putting into practice.',
+      'How would this intention change an ordinary afternoon?'
+    ],
+    'launch-venture': [
+      'Choose the first group you’d like to show this to.',
+      'Try a small preview and invite one specific kind of feedback.',
+      'Which part of the launch could wait until after the first release?',
+      'Use a way of introducing your work that’s felt natural before.',
+      'What might a first visitor need to know before they start?'
+    ],
+    'sign-contract': [
+      'List the points you want to understand before you decide.',
+      'Try describing the commitment in your own words.',
+      'Which part deserves a second look or a question?',
+      'Use a review process you’ve found helpful before.',
+      'What is each person expecting from the other?'
+    ],
+    'move-home': [
+      'Picture the first morning you’d like to have in the new place.',
+      'Try walking through a familiar routine in the new space.',
+      'Which box can wait until after your first night?',
+      'Choose something familiar to unpack early.',
+      'How will the change affect the other people in your day?'
+    ],
+    'begin-partnership': [
+      'Name the first thing you’d like to do together.',
+      'Try a small shared project to see how you like working together.',
+      'Which expectation needs a clearer agreement?',
+      'Recall what you’ve already enjoyed doing as a pair.',
+      'How does each of you picture the first month?'
+    ],
+    'first-draft': [
+      'Start with the sentence you keep turning over in your head.',
+      'Try writing the opening as a letter to one person.',
+      'If the opening is taking all your time, skip ahead to the scene you can already see.',
+      'Pick up the last paragraph you enjoyed writing and follow it for ten minutes.',
+      'Read a paragraph aloud and listen for where a reader might want an example.'
+    ],
+    'edit-revise': [
+      'Choose one paragraph to revise before you reread the whole piece.',
+      'Try moving your favorite line to the top of the page.',
+      'Set aside the passage you keep rewriting and make one easy cut elsewhere.',
+      'Read the clearest paragraph aloud and borrow its rhythm for the next one.',
+      'Compare the first and last sentences to see whether they belong to the same piece.'
+    ],
+    'train-hard': [
+      'Choose the part of the workout you most want to make time for today.',
+      'Try a different warmup and notice how the first few minutes feel.',
+      'What would a shorter version of this session look like if you needed one?',
+      'Repeat a session you enjoyed and notice when you feel ready to stop.',
+      'How much time do you want to leave for recovery after this workout?'
+    ],
+    endurance: [
+      'Choose a route you can settle into for a while.',
+      'Try taking a familiar route in the other direction.',
+      'Pick a place where you can turn back early if you want to.',
+      'Recall a pace you could sustain comfortably and start there.',
+      'Leave as much room for the way home as for the way out.'
+    ],
+    'gentle-movement': [
+      'Begin with a movement you look forward to doing.',
+      'Try moving to a favorite song and see which pace feels comfortable.',
+      'On a crowded day, would a few minutes between plans be enough?',
+      'Go back to a stretch or a path that felt good last time.',
+      'Notice when your pace starts to follow someone else’s.'
+    ],
+    'deep-work': [
+      'Write down the question you want this stretch of work to answer.',
+      'Try working through the hardest part on paper first.',
+      'Pick a piece of the problem that fits the time you actually have.',
+      'Recreate the conditions of your last good stretch of concentration.',
+      'Which part needs your full attention, and which part could use another pair of eyes?'
+    ],
+    'deep-study': [
+      'Start with a question you’d like to answer in your own words.',
+      'Try explaining a new idea with an example from your day.',
+      'Stay with one difficult passage and leave the rest for another sitting.',
+      'Go back to a useful example and see what else it explains.',
+      'Compare two explanations of the same idea and note where they disagree.'
+    ],
+    strategize: [
+      'Start with the decision that would change what you do tomorrow.',
+      'Sketch a second route to the same goal.',
+      'Which part of the plan could wait a week?',
+      'Look at a plan that worked before and reuse the part that made it manageable.',
+      'What would someone affected by this plan change about it?'
+    ],
+    'creative-practice': [
+      'Start a small study with the material already in reach.',
+      'Make a second version with one surprising change.',
+      'Try working with a single tool for a few minutes.',
+      'Return to a shape, sound or gesture you’ve enjoyed using before.',
+      'Put two versions side by side and notice which one you want to keep working on.'
+    ],
+    'finish-polish': [
+      'Choose one detail that would make this feel finished.',
+      'Try removing one element and see what becomes clearer.',
+      'Decide where you’ll stop before you begin another pass.',
+      'Repeat the finishing step that helped you put the last piece down.',
+      'Step back and look at the whole piece before you change another detail.'
+    ],
+    'admin-errands': [
+      'Start with the message or errand that’s holding up another task.',
+      'Could you take care of two errands on the same trip?',
+      'Give the most tangled item its own time and set the rest aside.',
+      'Use a familiar checklist for the things you do each week.',
+      'Check which tasks are waiting on someone else before you start chasing them.'
+    ],
+    'call-family': [
+      'Who would you like to tell about something that happened today?',
+      'Try sending a photo or a voice note as a way to start a conversation.',
+      'If there’s no room for a long call, would a short check-in feel right?',
+      'Make time for a conversation at an hour that’s worked for both of you.',
+      'Ask what the other person has been wanting to talk about.'
+    ],
+    network: [
+      'Begin with someone whose work you genuinely want to ask about.',
+      'Try following up on a detail from your last conversation.',
+      'Keep the invitation small enough for someone to answer easily.',
+      'Return to a group where conversation has come easily before.',
+      'What would you enjoy offering the person you’d like to meet?'
+    ],
+    host: [
+      'Think of the people you want around the table before you plan the evening.',
+      'Ask a guest to bring something they’d enjoy sharing.',
+      'What could you leave out so you have time to sit with your guests?',
+      'Bring back a small detail people enjoyed the last time you hosted.',
+      'Check how your plans fit the guest who has the longest trip home.'
+    ],
+    'romantic-time': [
+      'Suggest a little time together doing something you both miss.',
+      'Try an invitation that leaves room for the other person’s idea.',
+      'Would a shorter plan leave you both more room to enjoy it?',
+      'Return to something you’ve both enjoyed on an ordinary day.',
+      'Ask what kind of time together would feel welcome today.'
+    ],
+    intimacy: [
+      'Ask what kind of closeness sounds good to each of you.',
+      'Try sharing something you’ve been curious about together.',
+      'Make room for either of you to slow down or change your mind.',
+      'Talk about a moment when you both felt at ease.',
+      'Where do your wishes overlap today?'
+    ],
+    'deep-rest': [
+      'Choose a time when you can put the day’s work out of sight.',
+      'Try leaving the first few minutes of your break unplanned.',
+      'Which demand could wait until after you’ve had a break?',
+      'Return to the part of your evening routine you find most restful.',
+      'Notice the difference between having time off and feeling rested.'
+    ],
+    retreat: [
+      'Set aside a stretch of time when nobody expects a reply.',
+      'Try spending a familiar break somewhere quieter.',
+      'Could a few minutes alone fit between two commitments?',
+      'Return to a place where it’s been easy to be alone.',
+      'How much quiet would you like before you rejoin the people around you?'
+    ],
+    meditate: [
+      'Begin by noticing where your attention goes when you sit down.',
+      'Try listening to the sounds furthest away from you.',
+      'If sitting for a while feels like a lot, start with three breaths.',
+      'Return to a quiet practice that has felt natural before.',
+      'Notice when you want to change something about the way this moment feels.'
+    ],
+    journal: [
+      'Begin with one detail from the day that keeps coming back to you.',
+      'Try writing a question in the margin and following it for a page.',
+      'Let a few lines count if a whole page feels out of reach.',
+      'Revisit an entry you remember and write what has changed since then.',
+      'Describe the same moment from two points of view.'
+    ],
+    release: [
+      'Name one obligation you’d like to reconsider.',
+      'Try leaving a familiar slot in your day open.',
+      'What could you do less often without giving it up entirely?',
+      'Think back to the last thing you felt ready to put down.',
+      'What would you miss if you let this go?'
+    ],
+    cook: [
+      'Start with the ingredient you most want to eat today.',
+      'Try one small change to a meal you know by heart.',
+      'Choose the version of dinner that leaves you time to sit down.',
+      'Return to a meal you’ve enjoyed making on an ordinary night.',
+      'What would you make if you planned for tomorrow’s lunch too?'
+    ],
+    'see-friends': [
+      'Who comes to mind when you picture an easy afternoon together?',
+      'Invite a friend along on something you were already planning to do.',
+      'Could a short walk together fit where a whole evening won’t?',
+      'Bring back a ritual you and a friend used to look forward to.',
+      'Ask which part of the week feels least crowded for both of you.'
+    ]
+  };
+  return prompts[act]?.[[0,60,90,120,180].indexOf(angle)] || '';
+}
+
+// Read the same stored goals, chart and timing evidence as the planner.
+// Browsing a different activity here never edits a goal or reserves time.
+function createYouReading() {
+  const transits = personalTransits(Sky,P), A = createAlmanac(P,Sky);
+  const sign = {
+    Aries:['starting on impulse','How does it feel to begin as soon as you have the urge?'],
+    Taurus:['comfort and a steady pace','Which familiar place or time helps you settle in?'],
+    Gemini:['curiosity and variety','Would you enjoy two short sessions with a change of scene between them?'],
+    Cancer:['familiar surroundings','What part of your daily routine could make this feel more at home?'],
+    Leo:['expression and play','When do you enjoy letting someone else see this part of your day?'],
+    Virgo:['small adjustments','Which detail made the biggest difference the last time you tried this?'],
+    Libra:['exchange and balance','How does your pace change when you share the time with someone?'],
+    Scorpio:['sustained attention','What would give you enough privacy to stay with this a little longer?'],
+    Sagittarius:['exploration','What would you try if you took this somewhere new?'],
+    Capricorn:['structure and practice','Where could you put a regular start and stop time on your calendar?'],
+    Aquarius:['independence and experiment','What would you change about the usual way of doing this?'],
+    Pisces:['imagination and sensitivity','How much unplanned time do you like on either side of this?']
+  };
+  const moving = {
+    Sun:['What deserves attention','choosing what to put first'], Mercury:['A change of perspective','how you think and communicate'],
+    Venus:['What feels good','pleasure and companionship'], Mars:['Where the effort goes','how you spend your energy'],
+    Jupiter:['Room to grow','how much you want to take on'], Saturn:['A sustainable pace','the limits of your time'],
+    Uranus:['A different approach','a break from routine'], Neptune:['Room to wander','imagination and rest'],
+    Pluto:['What to let go of','deeply held habits']
+  };
+  const aspect = {
+    0:['conjunction','a fresh starting point','in nearly the same place'],
+    60:['sextile','a chance to try a variation','about a sixth of a circle apart'],
+    90:['square','a reason to check how much you’re asking of yourself','about a quarter of a circle apart'],
+    120:['trine','a cue to revisit something that’s worked before','about a third of a circle apart'],
+    180:['opposition','an invitation to consider another perspective','on opposite sides of the circle']
+  };
+  let selected, picked, identity, view;
+  const birthText = b => b.time ? 'At birth' : 'Noon estimate';
+  const when = t => parts(new Date(t),{month:'short',day:'numeric'});
+  const timed = () => !!S.birth?.time;
+  const label = body => ['Sun','Moon'].includes(body) ? 'the '+body : body;
+  const join = (a,b) => a===b ? a : a+' – '+b;
+  function range(x) {
+    if (!x.from && !x.until) return 'Ongoing';
+    if (!x.from) return 'Through '+when(x.until);
+    if (!x.until) return 'From '+when(x.from);
+    return join(when(x.from),when(x.until));
+  }
+  function aspectText(x) {
+    const names = ['Sun','Moon'].includes(x.body) ? 'The '+x.body : x.body;
+    if (x.body===x.planet) {
+      const where = 'its place in '+Sky.signOf(x.degree)+' when you were born.';
+      if (!x.angle) return names+(x.now ? ' is returning to ' : ' will return to ')+where;
+      const distance = {60:'about a sixth of a turn from ',90:'about a quarter turn from ',120:'about a third of a turn from ',180:'opposite '};
+      return names+(x.now ? ' is ' : ' will be ')+distance[x.angle]+where;
+    }
+    const place = 'your '+x.planet+' in '+Sky.signOf(x.degree);
+    if (!x.angle) return names+(x.now ? ' is passing over ' : ' will pass over ')+place+'.';
+    return names+' and '+place+(x.now ? ' are ' : ' will be ')+aspect[x.angle][2]+'.';
+  }
+  function orbit(x) {
+    // The inner mark is fixed at the birth degree. The outer mark moves
+    // to the actual longitude for the time described, including at 0°.
+    const point = (a,r) => [50+Math.cos(a*Math.PI/180)*r,50-Math.sin(a*Math.PI/180)*r].map(n=>+n.toFixed(2));
+    const [a,b] = point(x.degree,24), [c,d] = point(x.longitude,39);
+    const ticks = Array.from({length:12},(_,i)=>{
+      const [p,q] = point(i*30,43), [r,s] = point(i*30,46);
+      return `<path d="M${p} ${q} L${r} ${s}"/>`;
+    }).join('');
+    return `<svg aria-hidden="true" class="yr-orbit" viewBox="0 0 100 100">
+      <g stroke="currentColor" stroke-width="1.3" fill="none"><g opacity=".45">${ticks}
+      <circle cx="50" cy="50" r="39"/><circle cx="50" cy="50" r="24" stroke-dasharray="2 3"/></g>
+      <path d="M${a} ${b} L50 50 L${c} ${d}" stroke-linecap="round"/></g>
+      <circle cx="${a}" cy="${b}" r="4.8" fill="currentColor"/>
+      <circle cx="${c}" cy="${d}" r="6" fill="var(--p-sun)" stroke="var(--surface)" stroke-width="1.6"/>
+      <circle cx="50" cy="50" r="2" fill="currentColor"/></svg>`;
+  }
+  function degreeText(anchor) {
+    const z = Sky.signOf(anchor.degree), [affinity,question] = sign[z];
+    return `<p>In this reading, ${z} suggests ${affinity}. ${question}</p>`;
+  }
+  function personalWave(gl,a) {
+    if (!S.loc || calendarPaused()) return '';
+    const pg = plan()?.goals.find(item=>item.want===gl.want);
+    const w = pg && ahead(pg).filter(w=>w.chartHits?.some(h=>h.planet===a.planet && h.role!=='also')
+      && !dayStatus(gl,ymd(w.start))).sort((a,b)=>A.start(a)-A.start(b))[0];
+    if (!w) return '';
+    const dt = new Date(A.start(w));
+    return `<button class="jr-link" data-act="wave" data-id="${esc(w.id)}">See ${a.planet} in a wave · ${esc(dayName(dt))} at ${esc(tm(dt))}</button>`;
+  }
+  function placements(gl,anchors) {
+    const act = actOf(gl);
+    return `<section class="yr-placements"><h2>Your birth chart</h2>${anchors.map((a,i)=>{
+      const z = Sky.signOf(a.degree), link = WaveChart.connection(act,a.planet);
+      return `<details class="yr-place" id="yr-${a.planet}"><summary><span>${g(a.planet)} ${a.planet} in ${z}</span><span class="small muted">${a.weight===anchors[0].weight ? 'Main link' : 'Also fits'}</span></summary>
+        <p>${esc(link)}</p>${degreeText(a)}
+        <p class="small muted">${birthText(S.birth)} · ${esc(Sky.dms(a.degree))}</p>${personalWave(gl,a)}</details>`;
+    }).join('')}
+      <details class="yr-method"><summary>How your chart affects timing</summary>
+        <p>Astrowaves starts with the planets linked to “${esc(goalName(gl))}”. Your birth date, time and time zone give each one a position on the zodiac, the circle used to map the sky. The sign names a section of that circle.</p>
+        <p>For this activity, ${anchors.length===1 ? label(anchors[0].planet)+' is the only link' : 'the activity weights are '+anchors.map(a=>a.planet+' × '+a.weight.toFixed(2)).join(', ')}. A higher weight gives that planet more influence when the other conditions are equal.</p>
+        <p>As Earth turns, those positions cross the horizon or the top and base of the sky chart for ${esc(S.loc?.city || 'your current location')}. A nearby crossing can add weight to a time in Now or mark a wave in your day.</p>
+        <p>The longer transits here give you something to try. They don’t add points to your waves. Your Almanac can help choose between close times if you turn on Use my timing.</p>
+      </details></section>`;
+  }
+  function why(gl,x) {
+    const [name,meaning,geometry] = aspect[x.angle];
+    const exact = x.exact && timed() ? `<p>The angle reaches ${x.angle}° around ${esc(when(x.exact))} at ${esc(tm(new Date(x.exact)))} in ${esc(S.loc?.city || tz())}.</p>` : '';
+    const article = x.angle===180 ? 'an' : 'a';
+    return `<details class="yr-why"><summary>Why this reading?</summary>
+      <p>${esc(WaveChart.connection(actOf(gl),x.planet))} ${x.body===x.planet ? 'This reading follows the same planet as it moves through the sky today.' : 'In this reading, '+label(x.body)+' represents '+moving[x.body][1]+'.'}</p>
+      <p>A transit compares the moving sky with your birth chart. When the two positions are ${geometry}, the angle is called ${article} ${name}. Astrowaves reads it as ${meaning}.</p>
+      <div class="yr-key"><div><i></i> Birth · ${x.planet} at ${esc(Sky.dms(x.degree))}</div>
+      <div><i></i> ${x.now ? 'Now' : esc(when(x.at))} · ${x.body} at ${esc(Sky.dms(x.longitude))}</div></div>
+      <p>The inner dot marks your birth position. The dates cover the time the moving planet on the outer ring stays ${x.angle===0 ? 'within '+x.orb+'° of that position' : x.angle===180 ? 'within '+x.orb+'° of the opposite point' : 'between '+(x.angle-x.orb)+'° and '+(x.angle+x.orb)+'° from it'}.</p>
+      ${exact}</details>`;
+  }
+  function estimate() {
+    if (timed()) return '';
+    return '<p class="yr-estimate small muted">With no birth time, Astrowaves estimates the signs and dates at noon. This reading leaves out the Moon’s birth position because it changes quickly.</p>';
+  }
+  function reflection(gl) {
+    const rows = A.recent(S.done,gl,tz(),Date.now()).filter(x=>x.answer);
+    rows.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+    const x = rows[0];
+    if (!x) return '';
+    const stamp = new Date(x.at).toLocaleString('en-US',{timeZone:x.zone,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).replace(' AM',' am').replace(' PM',' pm');
+    return `<div class="yr-last"><span>${esc(stamp)} · ${esc({yes:'You’d use this time again',no:'You’d try another time',maybe:'You weren’t sure about this time'}[x.answer])}</span>
+      <button type="button" class="jr-link" data-act="jr-goal" data-v="${gl.want}">Open Almanac</button></div>`;
+  }
+  function daily(gl) {
+    if (!S.onboarded || !S.loc || calendarPaused()) return '';
+    const now = momentAt(new Date()).ranked.find(r=>r.want===gl.want);
+    const match = now?.warn?.length ? 'Check timing' : now?.score>=4 ? 'Strong match' : now?.score>=2 ? 'Supportive' : 'Quiet timing';
+    const pg = plan()?.goals.find(p=>p.want===gl.want);
+    const pick = pg && pickFor(pg), w = pick?.w, dt = w && new Date(w.offered || w.at || w.start);
+    const control = dt ? `<button type="button" data-act="wave" data-id="${esc(w.id)}"><span>${esc(dayName(dt))}’s wave</span><strong>${esc(tm(dt))} ↗</strong></button>` :
+      `<button type="button" data-act="find-for" data-v="${gl.want}"><span>${esc(pick?.status?.label || 'Next wave')}</span><strong>Find a time ↗</strong></button>`;
+    return `<div class="yr-daily"><button type="button" data-act="you-now" data-v="${gl.want}"><span>Now</span><strong>${match} ↗</strong></button>${control}</div>`;
+  }
+  function focus(gl,x,compact=false) {
+    const act = actOf(gl);
+    const prompt = activityPrompt(act,x.angle);
+    return `<article class="yr-focus card">
+      <div class="yr-top"><div><div class="eyebrow">${x.now ? 'Active now' : 'Coming up'}</div>
+        <div class="yr-dates">${esc(range(x))}</div></div>${orbit(x)}</div>
+      <h2>${esc(prompt || moving[x.body][0])}</h2>
+      <p>${esc(aspectText(x))}</p>
+      ${why(gl,x)}${compact || x.now || calendarPaused() ? '' :
+        `<button class="yr-next" data-act="you-find" data-v="${esc(WaveSearch.iso(new Date(x.at),tz()))}">Find a time on ${esc(when(x.at))}<span aria-hidden="true">→</span></button>`}
+    </article>`;
+  }
+  function quiet(gl,anchor) {
+    return `<article class="yr-focus card"><div class="eyebrow">From your chart</div>
+      <h2>${anchor.planet} in ${Sky.signOf(anchor.degree)}</h2>
+      <p>${esc(WaveChart.connection(actOf(gl),anchor.planet))}</p>${degreeText(anchor)}
+      <p class="small muted">No close transit stands out for this activity in the next 30 days.</p></article>`;
+  }
+  function switcher(goals,gl) {
+    return `<div class="yr-switch"><label for="yr-activity">A reading for</label>
+      <div class="yr-select"><span aria-hidden="true">${g(Object.keys(P.ACTS_PLANETS(actOf(gl)))[0])}</span>
+        <span class="yr-name" aria-hidden="true">${esc(goalName(gl))}</span><select id="yr-activity">
+        ${goals.map(item=>`<option value="${item.want}"${gl.want===item.want ? ' selected' : ''}>${esc(goalName(item))}</option>`).join('')}
+        ${(plusOn() || goals.length<2) && goals.length<Object.keys(P.GOALS).length ? '<option value="add">Add an activity…</option>' : ''}
+      </select></div></div>`;
+  }
+  function invitation(gl) {
+    const why = gl ? `See which parts of your chart relate to “${esc(goalName(gl))}” and what’s coming up over the next month.` :
+      'Your birth chart can help you find times for the activities you choose.';
+    return `<p class="muted">${why}</p><p class="small muted">Use the place where you were born. You can add these details later in You, and they stay here unless you turn on sync.</p>`;
+  }
+  function first(gl) {
+    if (!gl || !natal()) return '';
+    const r = transits.read(natal(),actOf(gl),timed(),Date.now()), x = r.current[0] || r.upcoming[0];
+    if (!r.anchors.length) return '';
+    return `<section class="yr-first"><h2>From your birth chart</h2>
+      ${x ? focus(gl,x,true) : quiet(gl,r.anchors[0])}${estimate()}</section>`;
+  }
+  function empty() {
+    const hasChart = S.birth?.utc;
+    if (!S.goals.length) return '<div class="card yr-empty"><h2>What would you like to make time for?</h2><p>Choose an activity to see how it connects with your chart.</p><button class="btn soft" data-act="addgoal">Add an activity</button></div>';
+    const gl = S.goals.find(goal=>goal.want===selected) || S.goals[0];
+    const start = switcher(S.goals,gl)+daily(gl);
+    if (hasChart && S.chartPaused) return start+'<div class="card yr-empty"><h2>Chart timing is paused</h2><p>Your birth details are saved. You can still see times based on the sky over your city.</p><button class="btn soft" data-act="chart-timing">Resume chart timing</button></div>'+reflection(gl);
+    const main = Object.keys(P.ACTS_PLANETS(actOf(gl)))[0];
+    return start+`<section class="yr-empty card"><h2>How your chart fits in</h2>
+      <p>${esc(WaveChart.connection(actOf(gl),main))} With a birth chart, you can see where ${label(main)} was when you were born and when other planets pass close to that position.</p>
+      <button type="button" class="btn soft" data-act="jr-chart">Add a birth chart</button>${Journal.chartOptions(true)}</section>`+reflection(gl);
+  }
+
+  function alternatives(events,chosen) {
+    const others = events.filter(x=>x!==chosen);
+    if (!others.length) return '';
+    return `<section class="yr-other"><h2>Other transits</h2>
+      ${others.map(x=>`<button type="button" class="yr-link" data-act="you-pick" data-v="${events.indexOf(x)}">
+        <span>${g(x.body)}</span><span><strong>${esc(moving[x.body][0])}</strong>
+          <span class="small muted">${x.now ? 'Active now · ' : ''}${esc(range(x))} · ${x.body} and your ${x.planet}</span></span><span aria-hidden="true">↗</span></button>`).join('')}</section>`;
+  }
+  const identityOf = x => [x.body,x.planet,x.angle,Math.round((x.from || 0)/3600000)].join('/');
+  function overview() {
+    const n = natal(), goals = S.goals.filter(gl=>P.GOALS[gl.want]);
+    if (!n || !goals.length) return empty();
+    const stamp = JSON.stringify([S.onboardedAt,S.birth.utc,timed()]);
+    if (identity!==stamp) { identity=stamp; picked=null; }
+    const now = Date.now(), reports = new Map();
+    const report = gl => {
+      if (!reports.has(gl.want)) reports.set(gl.want,transits.read(n,actOf(gl),timed(),now));
+      return reports.get(gl.want);
+    };
+    const gl = goals.find(g=>g.want===selected) || goals.find(g=>report(g).current.length) || goals[0];
+    selected = gl.want;
+    const data = report(gl), events = [...data.current,...data.upcoming];
+    const chosen = events.find(x=>identityOf(x)===picked) || events[0];
+    view = {gl,events};
+    const another = goals.find(other=>other!==gl && report(other).current.some(x=>!chosen || identityOf(x)!==identityOf(chosen)));
+    const also = another ? `<button class="yr-also" data-act="you-goal" data-v="${another.want}">
+      <span class="small muted">Also active now</span><strong>${esc(goalName(another))} <span aria-hidden="true">↗</span></strong></button>` : '';
+    return `<section class="yr-reading" aria-label="Your personal reading">${switcher(goals,gl)}${daily(gl)}
+      ${!data.anchors.length ? '<p>Add a birth time to see the Moon’s place in this reading.</p>' :
+        chosen ? focus(gl,chosen) : quiet(gl,data.anchors[0])}${estimate()}
+      ${reflection(gl)}
+      ${also}${placements(gl,data.anchors)}${alternatives(events,chosen)}</section>`;
+  }
+  function handle(action,v) {
+    if (action==='placement') {
+      const [want,planet] = v.split('/');
+      if (!S.goals.some(gl=>gl.want===want) || !S.birth || S.chartPaused) return;
+      closeSheet(); TAB='you';
+      identity = JSON.stringify([S.onboardedAt,S.birth.utc,timed()]);
+      selected=want; picked=null; render();
+      const item = document.getElementById('yr-'+planet);
+      if (item) {
+        item.open=true;
+        item.querySelector('summary')?.focus({preventScroll:true});
+        item.scrollIntoView({block:'center'});
+      } else scrollTo(0,0);
+      return;
+    }
+    if (action==='find' && view?.gl && S.goals.includes(view.gl)) {
+      FIND = {want:view.gl.want,when:'day',day:v,text:'',oneOff:false};
+      findSheet();
+      return;
+    }
+    if (action==='now') {
+      TAB = 'now'; NOW_OFF = 0; render();
+      const row = app.querySelector('[data-reading-goal="'+v+'"]');
+      if (row) { row.tabIndex=-1; row.focus({preventScroll:true}); row.scrollIntoView({block:'center'}); }
+      return;
+    }
+    if (action==='goal' && S.goals.some(gl=>gl.want===v)) { selected=v; picked=null; }
+    else if (action==='pick' && view?.events[+v]) picked=identityOf(view.events[+v]);
+    else return;
+    render();
+    scrollTo(0,0);
+    const el = action==='goal' ? document.getElementById('yr-activity') : app.querySelector('.yr-focus h2');
+    if (el) { if (action==='pick') el.tabIndex=-1; el.focus({preventScroll:true}); }
+  }
+  document.addEventListener('change',event=>{
+    if (event.target.id!=='yr-activity') return;
+    if (event.target.value==='add') {
+      event.target.value=selected && S.goals.some(gl=>gl.want===selected) ? selected : S.goals[0].want;
+      hintDone('second'); goalSheet(null);
+      return;
+    }
+    handle('goal',event.target.value);
+  });
+  function placementLink(w,act,planet) {
+    if (!S.onboarded || w.oneOff || w.goal?.mine?.oneOff || (!timed() && planet==='Moon')) return '';
+    const match = S.goals.find(g=>g.want===(w.goal?.want || w.want) && actOf(g)===act);
+    return match ? `<button class="jr-link" data-act="you-placement" data-v="${match.want}/${planet}">Explore this placement in You</button>` : '';
+  }
+  return {overview,invitation,first,handle,placementLink,
+    reset(){selected=picked=identity=view=null;}};
+}
+
+if (COMPASS_WEB || (HOST && HOST.native)) {
+  Journal = createJournal();
+  YouReading = createYouReading();
+  if (window.crypto?.subtle && typeof window.crypto.randomUUID==='function') DeviceSync = createDeviceSync();
+}
 
 var betaExample = betaStart(location.hash);
-var journalLink = Journal && !location.search && /^(#almanac|#record|#chart)$/.test(location.hash) ? location.hash : '';
-if (journalLink && S.onboarded) TAB = 'almanac';
+var journalLink = Journal && !location.search && /^(#almanac|#record|#chart|#you|#sync)$/.test(location.hash) ? location.hash : '';
+if (journalLink && S.onboarded) TAB = /^(#you|#sync|#chart)$/.test(journalLink) ? 'you' : 'almanac';
 render();
 openFromCompass();
+if (DeviceSync) {
+  DeviceSync.boot();
+  if (journalLink === '#sync') DeviceSync.open();
+}
 if (journalLink === '#record' || (journalLink === '#almanac' && !S.onboarded)) Journal.importSheet();
 if (journalLink === '#chart' && S.onboarded) Journal.showChart();
 if (journalLink === '#record') history.replaceState(history.state,'',location.pathname + '#almanac');
@@ -4073,6 +5798,11 @@ if (Journal) window.addEventListener('hashchange', function () {
   // Pasting a link into an open tab should work just like opening a
   // new tab. Leave a draft or a one-off Compass visit undisturbed.
   if (location.search || layer.innerHTML || DIRECT_FIND) return;
+  if (location.hash === '#you' || location.hash === '#sync') {
+    if (S.onboarded) { TAB = 'you'; render(); scrollTo(0,0); }
+    if (location.hash === '#sync' && DeviceSync) DeviceSync.open();
+    return;
+  }
   if (location.hash === '#chart' && S.onboarded) { Journal.showChart(); return; }
   if (location.hash !== '#record' && location.hash !== '#almanac') return;
   if (S.onboarded) { TAB = 'almanac'; render(); scrollTo(0,0); }

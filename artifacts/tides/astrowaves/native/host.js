@@ -31,7 +31,7 @@
     return r.display;
   }
   function complete(S, key) {
-    return (S.done || []).some(function (entry) { return entry.wave === key; });
+    return (S.done || []).some(function (entry) { return !entry.journalOnly && entry.wave === key; });
   }
   function checkInHours(at, S) {
     if (S.followUp === false) return false;
@@ -51,7 +51,7 @@
   // wave), saved sends only what was asked for, all sends one before every wave. Asked-for waves always come.
   function plan(S, pending, extra) {
     var P = window.StarswellPlan; if (!P || !S || !S.loc) return [];
-    var tz = S.loc.tz, natal = S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null;
+    var tz = S.loc.tz, natal = !S.chartPaused && S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null;
     var p = S.goals.length ? P.plan({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz, wake: S.wake, sleep: S.sleep, max: S.plus && !S.freeView ? 12 : 2, natal: natal, busy: usesCalendar(S) ? busy : [],
       goals: S.goals.map(function (g) { return { want: g.want, act: P.actFor(g.want, g.flavor), times: 1, per: 'day', precision: g.precision }; }) }) : { goals: [] };
     var saved = S.saved || [], mode = calendarKey(S) !== 'off' && !usesCalendar(S) ? 'saved' : S.ping || 'gentle', out = [], words = S.words || {};

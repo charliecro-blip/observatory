@@ -1,5 +1,5 @@
-// Included in the web build inside app.html's closure. The current browser
-// profile is the only source of chart and log data. No new storage keys.
+// Always read from the current device, including after a sync. The local
+// write completes before we schedule any optional network work.
 function createJournal() {
   const A = createAlmanac(P,Sky), transfer = recordTransfer(P,A);
   const title = v => '<h2 class="journal-title">' + esc(v) + '</h2>';
@@ -51,6 +51,8 @@ function createJournal() {
     if (next.birth !== undefined) S.birth = next.birth;
     S.chartPaused = !!next.chartPaused;
     if (!S.onboarded && next.onboarded) S = Object.assign(blank(),next);
+    if (DeviceSync) DeviceSync.schedule();
+    if (HOST && HOST.native) host('save',S);
     PLAN = null; FOUND = {}; MCACHE = {}; RARE = null; if (FIND) delete FIND.result;
     if (typeof longView === 'function') longView.c = {};
     invalidate();
@@ -193,7 +195,7 @@ function createJournal() {
       <details class="jr-how"><summary>How timing works</summary>
         <p>For ${esc(goalName(g))}, Astrowaves looks back 90 days for starts within an hour of a wave. Only your last Yes or No on each day counts.</p>
         <p>If at least two days and two thirds of your answers agree, the time you prefer can come first. Both waves must be close in strength, on the same day and clear of conflicts and cautions.</p>
-        <p>You can switch this off at any time. Your notes stay in this browser and never affect the order.</p></details>
+        <p>You can switch this off at any time. The words in your notes never affect the order.</p></details>
       </div>`;
   }
   function buttons(choice,oneTap) {
@@ -232,8 +234,10 @@ function createJournal() {
       tabs.length > 1 ? `<div class="jr-tabs" role="group" aria-label="Show entries for">${tabs.map(t =>
       `<button class="chip${t.want===active?' on':''}" data-act="jr-filter" data-v="${t.want}" aria-pressed="${t.want===active}">${esc(t.name)}</button>`
     ).join('')}</div>` : '';
+    const sync = DeviceSync && !VISIT ? DeviceSync.control() : '';
     const blank = !logs.length ? `<div class="card jr-empty"><h2>Have you logged waves elsewhere?</h2>
-      <p>You can bring in your activities and entries from another browser or the iPhone app.</p>${transferButton}</div>` :
+      ${sync ? `<p>${DeviceSync.linked() ? 'New entries will appear here as your devices sync.' : 'Connect your devices to keep your chart and entries together.'}</p>${sync}` : ''}
+      <p>You can also bring in an older iPhone record once by file or by pasting a copy.</p>${transferButton}</div>` :
       !visible.length ? `<p>No entries for ${esc(goalName(g))} yet.</p>` : '';
     return `<div class="between"><h1>Your Almanac</h1><button class="chip" data-act="logsheet">Log a session</button></div>
       ${receipt ? `<p class="jr-receipt" role="status">${esc(receipt)}</p>` : ''}
@@ -248,8 +252,8 @@ function createJournal() {
         ${S.goals.map(gl => `<div class="jr-statline"><strong>${esc(goalName(gl))}</strong><span>${countFor(gl)} this week</span></div>`).join('')}
         <p>${caught} caught on a wave · ${logged.length-caught} at another time · ${logs.length-logged.length} skipped</p>
         ${plusOn() ? patterns(logs) : ''}</details>${flavorSuggestion()}${transferButton}` : ''}
-      <div class="jr-transfer"><button class="jr-link" data-act="export">Export my record</button>
-        <p class="small muted">The export includes activities, entries and timing answers. Your birth details and notes stay in this browser.</p></div>`;
+      <div class="jr-transfer"><div class="jr-actions">${logs.length ? sync : ''}<button class="jr-link" data-act="export">Export my record</button></div>
+        <p class="small muted">The export includes activities, entries and timing answers. It leaves out your birth details and private notes.</p></div>`;
   }
   function showActivity(want, top) {
     active = want; limit = 12; receipt = ''; TAB = 'almanac'; closeSheet(); render();
@@ -259,6 +263,8 @@ function createJournal() {
   function showChart() {
     closeSheet(); TAB = 'you'; render();
     const input = document.getElementById('b-date') || document.getElementById('jr-compass');
+    const panel = document.getElementById('your-birth');
+    if (panel) panel.open = true;
     input.closest('.card').scrollIntoView({block:'start'});
     if (!compassOwner()) input.focus({preventScroll:true});
   }
@@ -387,7 +393,7 @@ function createJournal() {
     }
     area.innerHTML = `<div id="jr-return"${document.getElementById('jr-note').value.trim() ? '' : ' hidden'}><div class="field"><label for="jr-recall">Show me this note</label>
       <select id="jr-recall">${edit.matches.map((m,i) => `<option value="${i}"${i===selected?' selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
-      <p class="small muted">Notes stay in this browser. Tap the date in Now or on a matching wave to read yours.</p></div>
+      <p class="small muted">${DeviceSync?.linked() ? 'Notes sync to your connected devices.' : 'Notes stay here unless you turn on sync.'} Tap the date in Now or on a matching wave to read yours.</p></div>
       ${sky || info.contact ? `<p class="small muted">Calculated for ${esc(S.loc.city || tz())} at ${tm(timestamp)}.</p>` : ''}
       ${sky ? `<details class="jr-how"><summary>${esc(localSkyLabel(sky))}</summary><p>${esc(whyLine(sky,goal))}</p></details>` : ''}
       ${info.contact ? chartDetails(info.r,actOf(goal),timestamp) : ''}
@@ -442,9 +448,9 @@ function createJournal() {
     }
     invalidate();
   }
-  function chartOptions() {
-    if (!compassOwner() || !S.onboarded) return '';
-    return `<div><button class="jr-link" id="jr-compass" type="button" data-act="jr-read">Review my Compass chart</button></div>`;
+  function chartOptions(shortcut=false) {
+    if (!COMPASS_WEB || !compassOwner() || !S.onboarded) return '';
+    return `<div><button class="jr-link"${shortcut ? '' : ' id="jr-compass"'} type="button" data-act="jr-read">Review my Compass chart</button></div>`;
   }
   async function reviewChart() {
     const owner = compassOwner(), ticket = request = {owner,version:version(S)};
@@ -470,7 +476,7 @@ function createJournal() {
     sheet(`${title('Your Compass chart')}
       <div class="card"><strong>${esc(date)}</strong><br>${esc(b.time || 'Noon estimate')} · ${offsetLabel(b.offset)}
       ${b.city ? '<br>' + esc(b.city) : ''}</div>
-      ${same ? '<p>Astrowaves already uses this chart.</p>' : `<p>Astrowaves will keep a copy in this browser. Anyone using this browser profile can see it. Changes in one app stay in that app.</p>
+      ${same ? '<p>Astrowaves already uses this chart.</p>' : `<p>Astrowaves will keep a copy in this browser${DeviceSync?.linked() ? ' and sync it to your connected devices' : ''}. Anyone using this browser profile can see it. Changes in Astrowaves won’t replace your Compass chart.</p>
       ${S.birth?.utc ? '<p>Replacing your chart keeps your entries and changes chart reminders to Only in Almanac.</p>' : ''}
       <p role="alert" id="jr-error"></p>
       ${journalButton('copy','',S.birth?.utc ? 'Replace my Astrowaves chart' : 'Use this chart in Astrowaves','btn wide')}`}
