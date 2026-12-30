@@ -61,14 +61,16 @@ describe("Astrowaves web setup",()=>{
     expect(screen).toContain('All activities…');
     expect(fetch).not.toHaveBeenCalled();
   });
-  it.each([{birth:null},{chartPaused:true}])("lets someone choose an idea and see a wave before offering chart timing, with %j",overrides=>{
+  it.each([{birth:null},{chartPaused:true}])("offers chart ideas on request and lets a newcomer go straight to a wave, with %j",overrides=>{
     const {web,fetch,setItem}=browser("#intake",overrides);
     web.render=()=>{};
     const select=(fv:string,key="")=>web.firstVisit.handle({dataset:{fv,key}});
     select("ideas");
     const ideas=web.onboarding();
     expect(ideas).toContain("Ideas for this week");
-    expect(ideas).not.toMatch(/birth|chart|transit/i);
+    expect(ideas).toContain("See ideas from my birth chart");
+    expect(ideas).toContain("General ideas");
+    expect(ideas).not.toMatch(/Birth date|Why this idea|transit/i);
     expect(model.starters).toHaveLength(3);
     for(const item of model.starters) {
       expect(ideas).toContain(item.title);
@@ -100,8 +102,13 @@ describe("Astrowaves web setup",()=>{
     web.OB.step=6;
     expect(web.onboarding()).toContain("Ideas for this week");
     expect(web.onboarding()).toContain('<details class="yr-why"><summary>Why this idea?</summary><div class="ff-contact">');
-    expect(web.onboarding()).not.toContain("Your birth chart</span>");
-    expect(web.onboarding()).not.toContain("Edit birth details");
+    const intro=web.onboarding();
+    expect(intro).toContain("From your birth chart");
+    expect(intro).not.toContain("General ideas");
+    const first=model.ideas(natal,true,now,tz)[0];
+    expect(intro.split("Why this idea?")[0]).toContain(web.YouReading.intake.aspectText(first.x));
+    expect(intro.split("Why this idea?")[0]).toContain(engine.WaveChart.connection(first.act,first.x.planet));
+    expect(intro).not.toContain('id="b-date"');
     web.S.goals=[{want:"write",flavor:"first-draft",label:"An experiment",times:1,per:"any",show:"best"}];
     web.S.birth.time="";
     expect(web.natal().Moon).toBeUndefined();
@@ -155,6 +162,169 @@ describe("Astrowaves web setup",()=>{
     expect(model.ideas(another,false,now,tz).some((r:any)=>r.x.planet==="Moon")).toBe(false);
     expect(model.ideas(null,false,now,tz)).toEqual([]);
   });
+});
+
+// Dispatch only the listeners registered by the isolated setup. The real
+// page, chart engine, planner and calendar are used in all of these flows.
+function interactiveSetup(overrides={}) {
+  const fixture=browser("#intake",overrides);
+  const {web}=fixture;
+  const events:Record<string,Array<(e:any)=>void>>={};
+  web.document.addEventListener=(kind:string,f:(e:any)=>void)=>(events[kind]??=[]).push(f);
+  const field=(id:string)=>web.document.getElementById(id);
+  const emit=(name:string,target:any)=>events[name].forEach(fn=>fn({target}));
+  const button=(attr:string,value:string,key="")=>{
+    const el={dataset:{[attr]:value,key},closest:(selector:string)=>selector==="[data-"+attr+"]"?el:null};
+    emit("click",el);
+  };
+  const input=(id:string,value:string,action="input")=>{
+    const el=field(id);
+    Object.assign(el,{id,value,closest:()=>null,hasAttribute:()=>false});
+    emit(action,el);
+  };
+  const fv=(action:string,key?:string)=>button("fv",action,key);
+  const fw=(action:string,key?:string)=>button("fw",action,key);
+  web.firstVisit=web.createFirstVisit();
+  web.render=()=>{};
+  web.toast=vi.fn();
+  web.sheet=(html:string)=>{web.layer.innerHTML=html};
+  web.closeSheet=()=>{web.layer.innerHTML=""};
+  web.layer.querySelector=(selector:string)=>selector==='[data-fw="see"]'?field("see"):null;
+  const fi=(action:string)=>button("fi",action);
+  return {...fixture,field,input,fv,fw,fi};
+}
+
+describe("Choosing more than one activity in setup",()=>{
+  it("mixes a shortcut, custom wording and an idea without resetting the list on Back",()=>{
+    const {web,fv,input,fetch,setItem}=interactiveSetup({birth:null});
+    fv("example","first-draft");
+    input("fv-words","Take a walk around the lake");
+    fv("add");
+    fv("ideas");
+    expect(web.onboarding()).toContain("2 of 3");
+    fv("toggle-idea","starter/journal");
+    expect(web.S.goals.map((g:any)=>g.label)).toEqual(["Writing","Take a walk around the lake","Keep a journal"]);
+    expect(web.onboarding()).toContain("3 of 3");
+    fv("example","deep-rest");
+    fv("toggle-idea","starter/call-family");
+    expect(web.S.goals).toHaveLength(3);
+    fv("continue-ideas");
+    expect(web.onboarding()).toContain("Show my waves");
+    fv("ideas");fv("opening");
+    expect(web.onboarding()).toContain("Remove Take a walk around the lake");
+    fv("remove","write");
+    input("fv-choice","deep-rest","change");
+    expect(web.S.goals.map((g:any)=>g.flavor)).toEqual(["gentle-movement","journal","deep-rest"]);
+    fv("continue");
+    web.useCity(loc);
+    expect(web.onboarding()).toContain("Show waves for");
+    for(const gl of web.S.goals){
+      input("fv-current",gl.want,"change");
+      expect(web.onboarding()).toContain(">"+gl.label+"</span>");
+      expect(web.OB.firstSuggestion.goal.want).toBe(gl.want);
+    }
+    web.finishSetup();
+    expect(web.plan().goals).toHaveLength(3);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
+  },25000);
+  it("requires a deliberate replacement for two names sharing the same timing profile",()=>{
+    const {web,fv,input,field}=interactiveSetup();
+    fv("example","first-draft");
+    input("fv-words","Write a short story");
+    expect(field("fv-add").textContent).toBe("Replace");
+    fv("continue");
+    expect(web.OB.step).toBe(0);
+    expect(web.S.goals[0].label).toBe("Writing");
+    fv("add");
+    expect(web.S.goals.map((g:any)=>g.label)).toEqual(["Write a short story"]);
+    fv("example","train-hard");fv("example","train-hard");
+    expect(web.S.goals).toHaveLength(1);
+  });
+  it("brings a paused chart back only on request, returns to ideas and keeps the original selection",()=>{
+    const {web,fv,fetch,setItem}=interactiveSetup({chartPaused:true});
+    fv("example","deep-rest");fv("ideas");
+    expect(web.onboarding()).toContain("General ideas");
+    fv("ideas-chart");
+    expect(web.onboarding()).toContain("Use my saved Astrowaves chart");
+    expect(web.natal()).toBeNull();
+    fv("saved-chart");
+    expect(web.OB.step).toBe(6);
+    expect(web.onboarding()).toContain("From your birth chart");
+    expect(web.onboarding()).toContain("Remove Rest");
+    fv("general");
+    expect(web.natal()).toBeNull();
+    expect(web.onboarding()).toContain("General ideas");
+    expect(fetch).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
+  });
+  it("keeps three chart suggestions distinct and shows each reason on its own wave",()=>{
+    const {web,fv,input}=interactiveSetup({birth:null});
+    fv("ideas");fv("ideas-chart");fv("sample");
+    expect(web.onboarding()).toContain("From the sample chart");
+    const options=model.ideas(natal,true,now,tz);
+    for(const q of options)fv("toggle-idea",q.id);
+    expect(web.S.goals).toHaveLength(3);
+    fv("continue-ideas");
+    web.useCity(loc);
+    for(const q of options){
+      input("fv-current",q.profile.want,"change");
+      const result=web.onboarding();
+      expect(result).toContain("Why this activity this week?");
+      expect(result).toContain(engine.WaveChart.connection(q.act,q.x.planet));
+    }
+  },25000);
+  it("keeps schedules per activity, avoids overlap, and survives switching all-day events on and off",async()=>{
+    const {web,fv,fw,fi,fetch,field,setItem}=interactiveSetup({birth:null});
+    for(const act of ["first-draft","train-hard","deep-rest"])fv("example",act);
+    fv("continue");
+    web.useCity(loc);
+    const starts:number[]=[];
+    for(const gl of web.S.goals){
+      web.onboarding();
+      expect(web.OB.firstSuggestion.goal.want).toBe(gl.want);
+      fw("open");
+      expect(web.layer.innerHTML).toContain(gl.label);
+      field("fw-count").value="2";
+      field("fw-mins").value="30";
+      fw("see");
+      expect(web.layer.innerHTML).toContain("Keep these times");
+      fw("keep");
+      const schedule=web.plan().goals.find((pg:any)=>pg.want===gl.want);
+      expect(schedule.inWeek).toBe(true);
+      for(const w of schedule.windows){
+        expect(starts.every(t=>Math.abs(t- +w.start)>=30*60000)).toBe(true);
+        starts.push(+w.start);
+      }
+    }
+    expect(web.S.onboarded).toBe(true);
+    expect(starts).toHaveLength(6);
+    expect(web.firstVisit.summary().match(/Edit schedule/g)).toHaveLength(3);
+    const span=intakeRange(now,tz);
+    const covered={...span,connected:true,busy:[{start:span.from,end:span.until}],allDay:{days:7,ignored:false}};
+    const first=starts[0]!;
+    const overlap={...span,connected:true,busy:[{start:first+60000,end:first+120000}],allDay:{days:7,ignored:true}};
+    const allClear={...overlap,busy:[]};
+    const before=web.firstVisit.summary();
+    for(const [action,response,missing] of [["include",covered,6],["skip",overlap,1],["check",allClear,0]] as const){
+      fetch.mockResolvedValueOnce(Response.json(response));
+      fi(action);
+      await vi.waitFor(()=>expect(web.firstVisit.pending()).toBe(false));
+      const badge=web.firstVisit.badge();
+      if(missing)expect(badge).toContain(missing+" "+(missing===1?"time you kept overlaps":"times you kept overlap"));
+      else expect(badge).not.toContain("fw-conflicts");
+      const available=web.plan().goals.filter((g:any)=>g.inWeek).flatMap((g:any)=>g.windows);
+      expect(available).toHaveLength(6-missing);
+      expect(available.every((w:any)=>starts.includes(+w.start))).toBe(true);
+      if(missing)expect(available.some((w:any)=>+w.start===first)).toBe(false);
+    }
+    expect(web.firstVisit.summary()).toBe(before);
+    expect(web.toast).not.toHaveBeenCalled();
+    fw("open",web.S.goals[1].want); fw("clear");
+    expect(web.firstVisit.summary().match(/Edit schedule/g)).toHaveLength(2);
+    expect(web.plan().goals.map((x:any)=>!!x.inWeek)).toEqual([true,false,true]);
+    expect(setItem).not.toHaveBeenCalled();
+  },45000);
 });
 
 describe("Upcoming week",()=>{

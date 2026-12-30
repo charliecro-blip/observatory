@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 
 def assemble(*, hosted=False):
     body = (HERE / 'app.html').read_text()
-    setup = ['intake-art.js', 'intake-calendar.js', 'focus-model.js', 'focus-week.js',
+    setup = ['intake-art.js', 'intake-calendar.js', 'intake-activities.js', 'focus-model.js', 'focus-week.js',
              'focus-view.js', 'first-visit.js'] if hosted else []
     for marker, files in [
         ('/* web journal styles */', ['almanac.css', 'you.css'] +
