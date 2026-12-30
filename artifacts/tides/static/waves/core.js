@@ -1415,7 +1415,9 @@ var StarswellPlan = (function () {
     }
     var seen = {}, out = [], end = +now + HORIZON * DAY, scansKept = [];
     for (var k = 0; k < HORIZON; k += 2) {
-      var at = new Date(+now + k * DAY), sky = Sky.scan(o.lat, o.lon, tz, at); scansKept.push(sky);
+      // Each scan ends on the following civil date. Resume at local
+      // midnight so starting late today cannot skip later mornings.
+      var at = k ? Sky.localAt(now, tz, 24 * k) : now, sky = Sky.scan(o.lat, o.lon, tz, at); scansKept.push(sky);
       var ctx = { clock: String, dayClock: String, zangles: sky.angles.map(function (a) { return { planet: a.planet, kind: a.kind, at: a.start, sky: a.start, approx: true }; }), standing: Sky.skyAspects(at), timeline: tl, mercRx: Sky.mercuryRx(at) };
       sky.hours.forEach(function (h) {
         if (seen[+h.start] || +h.end <= +now || +h.start > end) return;

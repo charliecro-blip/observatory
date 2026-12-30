@@ -215,7 +215,7 @@ function createYouReading() {
       ${!data.anchors.length ? '<p>Add a birth time to see the Moon’s place in this reading.</p>' :
         chosen ? focus(gl,chosen) : quiet(gl,data.anchors[0])}${estimate()}
       ${reflection(gl)}
-      ${also}${placements(gl,data.anchors)}${alternatives(events,chosen)}</section>`;
+      ${typeof firstVisit !== 'undefined' && firstVisit ? firstVisit.returnIdeas() : ''}${also}${placements(gl,data.anchors)}${alternatives(events,chosen)}</section>`;
   }
   function handle(action,v) {
     if (action==='placement') {
@@ -266,5 +266,10 @@ function createYouReading() {
     return match ? `<button class="jr-link" data-act="you-placement" data-v="${match.want}/${planet}">Explore this placement in You</button>` : '';
   }
   return {overview,invitation,first,handle,placementLink,
+    intake:{read:transits.read,range,orbit,why,aspectText,estimate,focus,
+      follow(gl,x) {
+        identity=JSON.stringify([S.onboardedAt,S.birth.utc,timed()]);
+        selected=gl.want; picked=identityOf(x);
+      }},
     reset(){selected=picked=identity=view=null;}};
 }

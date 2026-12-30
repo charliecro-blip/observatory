@@ -1,0 +1,223 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import vm from "node:vm";
+import { describe, expect, it, vi } from "vitest";
+import { intakeRange } from "../artifacts/api-server/src/lib/wavesAvailability";
+
+// Exercise the checked-in product, including the real ephemeris and the
+// hosted bootstrap. Synthetic profiles keep the tests offline.
+const read = (p:string) => readFileSync(join(__dirname,"../artifacts/tides",p),"utf8");
+const page = read("static/waves/index.html");
+const script = page.slice(page.indexOf("var P = window.StarswellPlan"), page.indexOf("var betaExample ="));
+const engine = vm.runInThisContext("(function(){"+read("static/waves/core.js")+
+  "\nreturn {StarswellPlan,Sky,WaveSearch,WaveChart,Astronomy,RULES};})()");
+const {StarswellPlan:P, Sky, WaveSearch:Search} = engine;
+const model = vm.runInThisContext("(function(P,Sky,Search){"+
+  ["transits","focus-model"].map(p=>read("astrowaves/web/"+p+".js")).join("\n")+
+  "\nreturn weeklyFocusModel({P,Sky,Search,read:personalTransits(Sky,P).read})})")(P,Sky,Search);
+const now = new Date("2026-12-30T03:30:00Z");
+const tz = "America/Chicago", loc = {lat:30.27,lon:-97.74,tz,city:"Austin"};
+const dates:string[] = model.dates(now,tz).map((d:any)=>d.key);
+const birth = {date:"1990-02-14",time:"09:30",utc:"1990-02-14T15:30:00.000Z",city:"Austin",tz};
+const natal = P.natalPositions(birth.utc);
+const options = (cfg = {}, extra = {}) => ({
+  now, loc, goal:Search.profile("first-draft"), act:"first-draft", wake:6, sleep:23, natal:null,
+  settings:{count:3,period:"any",enabled:dates,minutes:30,...cfg}, ...extra,
+});
+
+function browser(hash="#intake", overrides={}) {
+  const record = {v:1, onboarded:true, onboardedAt:11, goals:[{want:"write",label:"Original essay"}],
+    done:[{at:"2026-12-20T14:30:00Z",how:"other",want:"write"}], loc, birth, stats:true, ...overrides};
+  const store = new Map([["astrowaves-web",JSON.stringify(record)],["obs_tester_id","fixture"],["obs_session_token","session"]]);
+  let instant = +now;
+  const el = () => ({innerHTML:"",hidden:false,value:"",textContent:"",isConnected:true,focus(){},scrollIntoView(){},
+    querySelectorAll:()=>[],querySelector:()=>null,setAttribute(){}});
+  const fields:Record<string,any> = {app:el(),layer:el(),tabs:el()};
+  const fetch = vi.fn();
+  const setItem = vi.fn(), removeItem = vi.fn();
+  const web = vm.createContext({...engine,window:{...engine,addEventListener(){},
+      crypto:{subtle:{},randomUUID:()=>"test"}},
+    URLSearchParams,AbortController,location:{hostname:"compass.day",search:"",hash},navigator:{},console,
+    document:{hidden:false,activeElement:{tagName:"BODY"},addEventListener(){},documentElement:el(),
+      getElementById:(s:string)=>fields[s] ??= el(),querySelector:()=>null},
+    localStorage:{getItem:(s:string)=>store.get(s)??null,setItem,removeItem},
+    Date:class extends Date {
+      constructor(value:any=instant){super(value)}
+      static now(){return instant}
+    },
+    setTimeout(){},clearTimeout(){},setInterval(){},scrollTo(){},requestAnimationFrame(){},fetch
+  });
+  vm.runInContext(script,web);
+  return {web, fetch, store, setItem, removeItem, tick:(ms:number)=>{instant+=ms}};
+}
+
+describe("Astrowaves web setup",()=>{
+  it("uses the saved chart and Almanac in a fresh draft without enabling sync, writing or making requests",()=>{
+    const {web,fetch,setItem,removeItem,store}=browser();
+    const original=store.get("astrowaves-web");
+    expect(web.INTAKE).toBe(true);
+    expect(web.DeviceSync).toBeNull();
+    expect(web.S).toMatchObject({onboarded:false,birth,loc,goals:[],stats:false});
+    expect(web.S.done).toHaveLength(1);
+    expect(web.onboarding()).toContain("Help me choose");
+    web.OB.step=6;
+    expect(web.onboarding()).toContain("Ideas for this week");
+    web.S.goals=[{want:"write",flavor:"first-draft",label:"An experiment",times:1,per:"any",show:"best"}];
+    web.S.birth.time="";
+    expect(web.natal().Moon).toBeUndefined();
+    web.finishSetup();
+    expect(web.Journal.saveChart({...birth,time:"09:30"})).toBeFalsy();
+    web.save();
+    expect(store.get("astrowaves-web")).toBe(original);
+    expect(setItem).not.toHaveBeenCalled();
+    expect(removeItem).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("does not resume a paused chart or silently replace the normal web app",()=>{
+    const {web}=browser("#intake",{chartPaused:true});
+    expect(web.natal()).toBeNull();
+    expect(web.onboarding()).not.toContain("See what my saved chart");
+    const normal=browser("#you").web;
+    expect(normal.firstVisit).toBeNull();
+    expect(normal.S.goals[0].label).toBe("Original essay");
+    expect(normal.DeviceSync).toBeTruthy();
+    expect(normal.you()).toContain("Try the new setup");
+  });
+  it("keeps an imported historical offset selected even when the birthplace also matches a city",()=>{
+    const imported={date:"1990-02-14",time:"09:30",city:"Austin",offset:-5.5,utc:"1990-02-14T15:00:00.000Z"};
+    const {web}=browser("#intake",{birth:imported});
+    web.OB.step=5;
+    const form=web.onboarding();
+    expect(form).toContain('value="fixed" selected');
+    const hiddenCity=form.split('id="b-city"')[1].split("</select>")[0];
+    expect(hiddenCity).toContain(">Austin<");
+    expect(hiddenCity).not.toContain(" selected");
+    expect(web.natal()).toEqual(P.natalPositions(imported.utc));
+  });
+  it("recommends distinct, current or approaching transits linked to the actual chart",()=>{
+    const handoff=read("ASTROLYRICA-COPY-HANDOFF.md");
+    for(const c of model.catalogue) {
+      expect(handoff).toContain("| "+c.act+" | "+c.title+" |");
+      expect(P.actFor(c.profile.want,c.act)).toBe(c.act);
+    }
+    const ideas=model.ideas(natal,true,now,tz);
+    expect(ideas.map((r:any)=>r.act)).toEqual(["see-friends","edit-revise","train-hard"]);
+    expect(new Set(ideas.map((r:any)=>r.x.planet)).size).toBe(3);
+    expect(new Set(ideas.map((r:any)=>r.profile.want)).size).toBe(3);
+    for(const idea of ideas) {
+      expect(P.ACTS_PLANETS(idea.act)[idea.x.planet]).toBeGreaterThanOrEqual(.8);
+      expect(idea.x.now || idea.x.from<intakeRange(now,tz).until).toBeTruthy();
+    }
+    const another=P.natalPositions("1991-04-28T14:30:00Z");
+    expect(model.ideas(another,true,now,tz).map((r:any)=>r.act)).not.toEqual(ideas.map((r:any)=>r.act));
+    expect(model.ideas(another,false,now,tz).some((r:any)=>r.x.planet==="Moon")).toBe(false);
+    expect(model.ideas(null,false,now,tz)).toEqual([]);
+  });
+});
+
+describe("Upcoming week",()=>{
+  it("covers six more mornings when opened late at night across New Year",()=>{
+    const result=model.schedule(options({count:7,period:"am"}));
+    expect(dates).toEqual(["2026-12-29","2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03","2027-01-04"]);
+    expect(result.picks.map((r:any)=>r.key)).toEqual(dates.slice(1));
+    expect(result.reason).toBe("partial");
+  });
+  it.each([
+    ["2027-03-14T04:00:00Z",tz,167],
+    ["2027-11-07T03:00:00Z",tz,169],
+    ["2027-01-02T17:00:00Z","Asia/Kolkata",168],
+    ["2027-01-02T22:00:00Z","UTC",168],
+  ] as const)("keeps the server and planner on the same civil dates at %s in %s",(stamp,zone,hours)=>{
+    const instant=new Date(stamp), span=intakeRange(instant,zone), days=model.dates(instant,zone);
+    expect(+days[0].start).toBe(span.from);
+    expect(+days[6].end).toBe(span.until);
+    expect((span.until-span.from)/3600000).toBe(hours);
+    for(let i=1;i<7;i++) expect(+days[i].start).toBe(+days[i-1].end);
+  });
+  it("rejects every conflict for the whole duration, including a hand-picked time, and respects free events",()=>{
+    const cfg=options({enabled:dates.slice(1,5),period:"am",minutes:45},{natal});
+    const base=model.schedule(cfg);
+    const chosen=base.days[4].rows.at(-1);
+    const preferred=[+chosen.start];
+    expect(model.schedule({...cfg,preferred}).picks.some((r:any)=>+r.start===+chosen.start)).toBe(true);
+    const block={start:+chosen.end-60000,end:+chosen.end+60000};
+    const busy=model.schedule({...cfg,preferred,busy:[block]});
+    for(const day of busy.days) for(const r of day.rows) {
+      expect(+r.start>=block.end || +r.end<=block.start).toBe(true);
+      expect(+r.end- +r.start).toBe(45*60000);
+      expect(r.key).toBe(day.key);
+      expect(+r.start>=day.lo && +r.end<=day.hi).toBe(true);
+    }
+    const free=model.schedule({...cfg,preferred,busy:[{...block,free:true}]});
+    expect(free.picks.some((r:any)=>+r.start===+chosen.start)).toBe(true);
+  });
+  it("preserves gaps when days, hours or the calendar leave no openings",()=>{
+    expect(model.schedule(options({enabled:[]}))).toMatchObject({picks:[],reason:"days"});
+    expect(model.schedule(options({period:"am",minutes:90},{wake:11}))).toMatchObject({picks:[],reason:"hours"});
+    expect(model.schedule(options({},{busy:[{start:now,end:intakeRange(now,tz).until}]}))).toMatchObject({picks:[],reason:"no-wave"});
+  });
+});
+
+describe("Calendar checks stay in memory for one session",()=>{
+  const data={...intakeRange(now,tz),connected:true,busy:[{start:+now,end:+now+3600000}]};
+  it("requests only a zone at the same origin and clears the check after ten minutes",async()=>{
+    const {web,fetch,tick,setItem}=browser();
+    const cal=web.createIntakeCalendar();
+    fetch.mockResolvedValueOnce(Response.json(data));
+    await cal.check();
+    expect(fetch).toHaveBeenCalledWith("/api/integrations/google-cal/waves-availability?tz=America%2FChicago",
+      expect.objectContaining({method:"GET",mode:"same-origin",cache:"no-store",redirect:"error",
+        headers:{"x-tester-id":"fixture","x-session-token":"session"}}));
+    expect(cal.status()).toBe("ready");
+    expect(web.BUSY.map((b:any)=>[+b.start,+b.end])).toEqual([[+now,+now+3600000]]);
+    tick(600000);
+    expect(cal.refresh()).toBe(true);
+    expect(cal.status()).toBe("expired");
+    expect(web.BUSY).toEqual([]);
+    expect(setItem).not.toHaveBeenCalled();
+  });
+  it("rejects stale, short or invalid snapshots and distinguishes a signed-out browser",async()=>{
+    const {web,fetch,store}=browser();
+    const cal=web.createIntakeCalendar();
+    for (const broken of [{until:data.until-60000},{checkedAt:+now-600001},{busy:[{start:10,end:11}]}]) {
+      fetch.mockResolvedValueOnce(Response.json({...data,...broken}));
+      await cal.check();
+      expect(cal.status()).toBe("offline");
+      expect(cal.pending()).toBe(true);
+      expect(web.BUSY).toEqual([]);
+    }
+    store.delete("obs_session_token");
+    await cal.check();
+    expect(cal.status()).toBe("session");
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+  it("expires at the selected city's midnight even when the last check was only a minute ago", async()=>{
+    const {web,fetch,tick}=browser();
+    const justBeforeMidnight=+Sky.localAt(now,tz,24)-60000;
+    tick(justBeforeMidnight- +now);
+    const cal=web.createIntakeCalendar();
+    fetch.mockResolvedValueOnce(Response.json({...data,checkedAt:justBeforeMidnight,connected:false}));
+    await cal.check();
+    expect(cal.status()).toBe("compass");
+    tick(60000);
+    expect(cal.refresh()).toBe(true);
+    expect(web.BUSY).toEqual([]);
+    expect(cal.status()).toBe("expired");
+  });
+  it("discards a late response after opting out or switching accounts",async()=>{
+    const {web,fetch,store}=browser();
+    const cal=web.createIntakeCalendar();
+    fetch.mockResolvedValue(Response.json(data));
+    const stale=cal.check();
+    cal.want(false);
+    await stale;
+    expect(cal.status()).toBe("off");
+    expect(web.BUSY).toEqual([]);
+    fetch.mockResolvedValueOnce(Response.json(data));
+    const switched=cal.check();
+    store.set("obs_tester_id","changed");
+    await switched;
+    expect(cal.status()).toBe("session");
+    expect(web.BUSY).toEqual([]);
+  });
+});

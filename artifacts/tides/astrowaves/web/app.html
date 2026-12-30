@@ -291,6 +291,10 @@ var FROM_SAMPLE = COMPASS_WEB && new URLSearchParams(location.search).get('from'
 var FROM_COMPASS = COMPASS_WEB && new URLSearchParams(location.search).get('from') === 'compass';
 // The public shortcut carries neither search text nor account details.
 var DIRECT_FIND = COMPASS_WEB && !location.search && location.hash === '#find';
+// A separate, opt-in run of setup. Never turn an existing profile into a
+// half-finished first visit, even if a second tab saves while it is open.
+var INTAKE = COMPASS_WEB && !location.search && location.hash === '#intake' && typeof createFirstVisit === 'function';
+var firstVisit = null;
 function compassOwner() {
   try { return localStorage.getItem('obs_tester_id'); } catch (e) { return null; }
 }
@@ -391,6 +395,10 @@ function outsideNotes(w) {
 // Freeze the offered minute while a sheet is open. If the peak has
 // passed, the person can still begin while the wave is in progress.
 function updateWaveOffer(w) {
+  if (w.inWeek) {
+    w.offered = +w.start; w.tooLate = w.offered < Date.now() - 60000;
+    w.clash = clash(w); return;
+  }
   if (COMPASS_WEB || (HOST && HOST.native)) {
     var peak = Math.floor(+new Date(w.at || w.start) / 60000) * 60000;
     var now = Math.ceil(Date.now() / 60000) * 60000;
@@ -398,6 +406,7 @@ function updateWaveOffer(w) {
     w.offered = end > now ? Math.max(now, peak) : peak;
     var until = w.offered + w.goal.dur * 60000;
     w.tooLate = (P.fitsSession && !P.fitsSession(w.goal.want, w.offered, until, tz(), S.wake, S.sleep)) ||
+      (typeof firstVisit !== 'undefined' && firstVisit && !firstVisit.covers(w.offered, until)) ||
       (VISIT && new Date(w.offered).toDateString() !== new Date(until - 1).toDateString());
   }
   w.clash = clash(w);
@@ -603,10 +612,17 @@ var S = (function () {
   if (HOST && HOST.state) s = HOST.state;
   else { try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
   var o = Object.assign(blank(), s || {});
+  if (INTAKE) {
+    return Object.assign(blank(), {
+      loc: o.loc, wake: o.wake, sleep: o.sleep, birth: o.birth, chartPaused: !!o.chartPaused,
+      look: o.look, glyphs: o.glyphs, done: o.done || [], stats: false, toured: true
+    });
+  }
   (o.goals || []).forEach(function (g) { if (!g.show) g.show = 'best'; });
   return o;
 })();
 function resetSheet() {
+  if (typeof firstVisit !== 'undefined' && firstVisit) { location.reload(); return; }
   var where = HOST && HOST.native ? 'on this iPhone' : HOST ? 'in Scriptable' : 'in this browser';
   var keep = HOST && !HOST.native ? 'Check Scriptable separately for reminders and location settings.' : '';
   sheet('<h2>Start over ' + where + '?</h2>' +
@@ -655,6 +671,7 @@ async function removePhoneAlerts() {
     '<button class="btn soft wide" data-act="cal-settings">Open Settings</button>');
 }
 function startOver() {
+  if (typeof firstVisit !== 'undefined' && firstVisit) { location.reload(); return; }
   if (phoneBusy) { toast('Wait for the current request to finish before starting over.'); return; }
   try {
     for (var i = localStorage.length - 1; i >= 0; i--) {
@@ -674,7 +691,7 @@ function startOver() {
 }
 // Compass Today can add or undo a web activity while this tab is open.
 // Share the log without replacing a half-written activity or phone state.
-if (!HOST) {
+if (!HOST && (typeof INTAKE === 'undefined' || !INTAKE)) {
   var refreshLog = function (cleared) {
     var fresh;
     try { fresh = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return; }
@@ -716,7 +733,7 @@ function save() {
   // Changing a search or dismissing a hint must not persist a one-off city.
   if (quickSearch()) return;
   if (Journal) Journal.invalidate();
-  try {
+  if (!INTAKE) try {
     localStorage.setItem(KEY, JSON.stringify(S));
     if (DeviceSync) DeviceSync.schedule();
   } catch (e) { if (DeviceSync && DeviceSync.linked()) toast('Astrowaves couldn’t save this change on your device.'); }
@@ -824,7 +841,7 @@ function paint() {
 
 // ---------- the plan ----------
 var PLAN = null, PLAN_AT = 0;
-function natal() { return !S.chartPaused && S.birth && S.birth.utc ? P.natalPositions(S.birth.utc) : null; }
+function natal() { return !S.chartPaused && S.birth && S.birth.utc ? (typeof firstVisit !== 'undefined' && firstVisit ? firstVisit.positions(S.birth) : P.natalPositions(S.birth.utc)) : null; }
 function toggleChartTiming() {
   if (!S.birth || !S.birth.utc) return;
   if (Journal) {
@@ -839,12 +856,18 @@ function toggleChartTiming() {
   render();
 }
 function plan() {
+  if (typeof firstVisit !== 'undefined' && firstVisit) firstVisit.hasWeek();
   if (!S.loc || !S.goals.length) return null;
   if (PLAN && Date.now() - PLAN_AT < 10 * 60000) return PLAN;
   // The goal is a tally, not a filter: the engine looks for the best time every day for every activity.
   var goals = S.goals.map(function (x) { return { want: x.want, act: actOf(x), times: 1, per: 'day', precision: x.precision }; });
   PLAN = P.plan({ now: new Date(), lat: S.loc.lat, lon: S.loc.lon, tz: tz(), wake: S.wake, sleep: S.sleep, goals: goals, max: plusOn() ? 12 : 2, natal: natal(), busy: BUSY });
-  PLAN.goals.forEach(function (pg, i) { pg.mine = S.goals[i]; pg.windows.forEach(function (w) { w.goal = pg; w.id = pg.want + ':' + (+new Date(w.start)); updateWaveOffer(w); }); pg.spans.forEach(function (w) { w.goal = pg; w.id = pg.want + ':span:' + (+new Date(w.start)); }); });
+  PLAN.goals.forEach(function (pg, i) {
+    pg.mine = S.goals[i];
+    if (typeof firstVisit !== 'undefined' && firstVisit) firstVisit.project(pg);
+    pg.windows.forEach(function (w) { w.goal = pg; w.id = pg.want + ':' + (+new Date(w.start)); updateWaveOffer(w); });
+    pg.spans.forEach(function (w) { w.goal = pg; w.id = pg.want + ':span:' + (+new Date(w.start)); });
+  });
   PLAN_AT = Date.now();
   return PLAN;
 }
@@ -961,6 +984,7 @@ if (FROM_COMPASS) {
   setInterval(refreshVisit, 60000);
 }
 function render() {
+  if (firstVisit) firstVisit.refresh();
   if (COMPASS_WEB && PLAN && !layer.innerHTML) PLAN.goals.forEach(function (pg) {
     pg.windows.forEach(updateWaveOffer);
   });
@@ -976,7 +1000,8 @@ function render() {
   });
   var v = { today: today, now: nowView, week: week, almanac: almanac, you: you }[TAB] || today;
   if (calendarPaused() && (TAB === 'today' || TAB === 'now' || TAB === 'week')) v = calendarsUnavailable;
-  app.innerHTML = (stars + v()).split('\u2BD3\uFE0E').join('\u2BD3');
+  if (firstVisit && firstVisit.pending() && /^(today|now|week)$/.test(TAB)) v = function () { return ''; };
+  app.innerHTML = (stars + (firstVisit ? firstVisit.badge() : '') + v()).split('\u2BD3\uFE0E').join('\u2BD3');
   [].forEach.call(app.querySelectorAll('[data-act="wk-goal"], [data-act="wk-mode"], [data-act="long"]'), function (b) {
     b.setAttribute('aria-pressed', b.classList.contains('on'));
   });
@@ -995,6 +1020,9 @@ function quickSearch() {
 }
 function useCity(place) {
   S.loc = place; SUN = null;
+  if (typeof firstVisit !== 'undefined' && firstVisit) {
+    save(); OB.step = 3; firstVisit.cityChosen(); return;
+  }
   if (quickSearch()) {
     render(); if (DIRECT_FIND) findSheet(); else openFromCompass(); return;
   }
@@ -1009,6 +1037,7 @@ function finishSetup() {
       S.goals.some(function (gl) { return gl.want === w.goal.want; })) remember(w);
   OB.firstSuggestion = null;
   S.onboarded = true; S.onboardedAt = Date.now();
+  if (typeof firstVisit !== 'undefined' && firstVisit) firstVisit.connected();
   stat('setup', { step: 'done' }); S.newsSeen = NEWS[0].id; save();
 }
 function unmatchedActivity() {
@@ -1020,6 +1049,7 @@ function unmatchedActivity() {
 }
 function onboarding() {
   OB.firstSuggestion = null;
+  if (typeof firstVisit !== 'undefined' && firstVisit) return firstVisit.page();
   var quick = quickSearch();
   if (quick && quick.standalone && S.loc) {
     return '<div class="onb">' + planetArc(true) + '<h1>Find a time</h1>' + findPlace() +
@@ -1044,6 +1074,7 @@ function onboarding() {
     '<p class="muted">Pick something you want to do more often and Astrowaves will use the sky over your city to suggest a time.</p>' +
     '<div style="flex:1"></div><button class="btn wide" data-act="ob-next">Begin</button>' +
     (COMPASS_WEB && !VISIT ? '<button class="btn soft wide" data-act="quick-once">Find a time just once</button>' : '') +
+    (COMPASS_WEB && !VISIT && typeof createFirstVisit === 'function' ? '<a class="jr-link fv-try" href="./#intake">Try the new setup</a>' : '') +
     (Journal && !VISIT ? '<div class="jr-actions">' + (DeviceSync ? DeviceSync.control() : '') + '<button class="jr-link" data-act="jr-import">Bring in my record</button></div>' : '') +
     '<p class="small muted">' + (COMPASS_WEB ? 'You can use Astrowaves here without a Compass account.' : DeviceSync ? 'Your record stays on this device unless you turn on sync.' : 'Your activities and birth details stay on this device.') + '</p></div>';
   if (OB.step === 1) {
@@ -1227,12 +1258,13 @@ function today() {
     '<div class="row" style="flex-wrap:wrap;gap:8px">' + S.goals.map(function (gl, i) {
       return '<button class="chip gc" style="--gc:' + goalColor(gl.want) + '" data-act="editgoal" data-i="' + i + '">' + (S.glyphs ? '<span class="g">' + topGlyph(gl.want) + V + '</span> ' : '') + esc(goalName(gl)) + '</button>';
     }).join('') + ((plusOn() || S.goals.length < 2) ? '<button class="chip" data-act="addgoal">+ Add something</button>' : '') + '</div>';
+  if (typeof firstVisit !== 'undefined' && firstVisit) h += firstVisit.today();
   h += rareBanner();
   h += checkIn;
   var ks = picks().sort(function (a, b) { return !a.w ? 1 : !b.w ? -1 : new Date(a.w.at || a.w.start) - new Date(b.w.at || b.w.start); });
-  h += coach.tour;
+  if (typeof firstVisit === 'undefined' || !firstVisit || !firstVisit.hasWeek()) h += coach.tour;
   h += ks.filter(function (k) { return !showsBooking(question, k); }).map(pickCard).join('');
-  h += coach.below;
+  if (typeof firstVisit === 'undefined' || !firstVisit || !firstVisit.hasWeek()) h += coach.below;
   h += moonLine();
   h += skyArc(todayW);
   h += '<button class="btn soft wide" data-act="find">Find a time</button>';
@@ -1291,7 +1323,7 @@ function computeRare() {
       return { want: gl.want, rare: top <= 2 && crest && today.score > 0, top: top, why: today.why, planet: pl };
     });
     if (!S.birth || !S.birth.utc || S.chartPaused) {
-      try { localStorage.setItem(rareKey(), JSON.stringify(RARE)); } catch (e) {}
+      if (!INTAKE) try { localStorage.setItem(rareKey(), JSON.stringify(RARE)); } catch (e) {}
     }
   } catch (e) { RARE = []; }
   RARE_BUSY = false;
@@ -1349,7 +1381,7 @@ function remember(w, minutes) {
   seen.at = at;
   if (Journal && minutes) seen.reserved = true;
   seen.after = Math.max(seen.end, ready);
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  if (typeof INTAKE === 'undefined' || !INTAKE) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
 }
 function seenWave(id) {
   var x = (S.seen || []).filter(function (y) { return y.id === id; })[0]; if (!x) return null;
@@ -1489,7 +1521,8 @@ function week() {
   h += '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="chip' + (WEEK_GOAL === 'all' ? ' on' : '') + '" data-act="wk-goal" data-v="all">Everything</button>' + p.goals.map(function (pg) { return '<button class="chip' + (WEEK_GOAL === pg.want ? ' on' : '') + '" data-act="wk-goal" data-v="' + pg.want + '">' + esc(goalName(pg.mine)) + '</button>'; }).join('') + '</div>';
   h += '<div class="seg"><button class="' + (LONG ? '' : 'on') + '" data-act="long" data-v="0">Week</button><button class="' + (LONG === 30 ? 'on' : '') + '" data-act="long" data-v="30">30 days <span class="plusmark">PLUS</span></button><button class="' + (LONG === 90 ? 'on' : '') + '" data-act="long" data-v="90">90 days <span class="plusmark">PLUS</span></button></div>';
   if (LONG) return h + longView(gls);
-  h += '<div class="card"><div class="eyebrow" style="margin-bottom:4px">Your best time each day</div>' + gls.map(function (pg) {
+  if (typeof firstVisit !== 'undefined' && firstVisit) h += firstVisit.summary();
+  if (gls.some(pg=>!pg.inWeek)) h += '<div class="card"><div class="eyebrow" style="margin-bottom:4px">Your best time each day</div>' + gls.filter(pg=>!pg.inWeek).map(function (pg) {
     var gl = pg.mine, choices = weekDays().map(function (d) {
       var key = ymd(d), status = dayStatus(gl, key);
       if (status) return status.booked ? bookedButton(status.booked, true) : '<span class="small muted">' + status.label + '</span>';
@@ -1503,7 +1536,8 @@ function week() {
       '</span><span class="row" style="flex-wrap:wrap;gap:6px">' +
       (choices || '<span class="small muted">No standout times this week</span>') + '</span></div>';
   }).join('') + '</div>';
-  if (plusOn()) h += '<button class="btn wide" data-act="planweek">Plan my week</button>';
+  if (typeof firstVisit !== 'undefined' && firstVisit) h += firstVisit.week();
+  else if (plusOn()) h += '<button class="btn wide" data-act="planweek">Plan my week</button>';
   h += '<div class="seg"><button class="' + (WEEK_MODE === 'shore' ? 'on' : '') + '" data-act="wk-mode" data-v="shore">Shorelines</button><button class="' + (WEEK_MODE === 'grid' ? 'on' : '') + '" data-act="wk-mode" data-v="grid">Grid</button></div>';
   h += WEEK_MODE === 'grid' ? weekGrid(gls) : weekShores(gls);
   h += inTheSky();
@@ -1694,6 +1728,8 @@ function patterns(d) {
 // ---------- You ----------
 function you() {
   var h = '<div class="between"><h1>You</h1>' + (DeviceSync && !VISIT ? DeviceSync.control() : '') + '</div>';
+  if (COMPASS_WEB && !VISIT && typeof createFirstVisit === 'function' && !INTAKE)
+    h += '<a class="jr-link fv-try" href="./#intake">Try the new setup</a>';
   function panel(id, title) {
     var keep = id !== 'your-birth' && document.getElementById(id);
     return '<details class="yr-panel" id="' + id + '"' + (keep && keep.open ? ' open' : '') + '><summary>' + title + '</summary><div class="yr-settings">';
@@ -2603,6 +2639,7 @@ function reminderWaves() {
 // Setup steps are kept on the phone and only sent if they say yes afterward.
 var STATQ = [], STAT_T = 0;
 function stat(e, p) {
+  if (typeof INTAKE !== 'undefined' && INTAKE) return;
   if (S.stats === false) return;
   var ev = { e: e, p: p || {}, t: Date.now() };
   if (S.stats !== true) { if (e === 'setup') { S.statHold = (S.statHold || []).concat([ev]).slice(-12); save(); } return; }
@@ -2696,6 +2733,7 @@ document.addEventListener('visibilitychange', function () {
   if (S.onboarded && TAB === 'today' && canRefresh()) render();
 });
 function canRefresh() {
+  if (typeof firstVisit !== 'undefined' && firstVisit && !S.onboarded) return false;
   return !document.hidden && !layer.innerHTML &&
     !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) &&
     !app.querySelector('details[open]');
@@ -2932,7 +2970,10 @@ document.addEventListener('click', function (ev) {
         render(); toast(S.chartPaused ? 'Chart saved with timing paused.' : 'Your chart is in'); break;
       }
       S.birth = newBirth;
-      if (!S.onboarded) OB.step = 3;
+      if (!S.onboarded) {
+        if (typeof firstVisit !== 'undefined' && firstVisit) firstVisit.afterBirth();
+        else OB.step = 3;
+      }
       FOUND = {}; if (FIND) delete FIND.result;
       save(); render();
       if (S.onboarded || !YouReading) toast(S.chartPaused ? 'Chart saved with timing paused.' : 'Your chart is in');
@@ -3100,6 +3141,7 @@ if (journalLink === '#record' || (journalLink === '#almanac' && !S.onboarded)) J
 if (journalLink === '#chart' && S.onboarded) Journal.showChart();
 if (journalLink === '#record') history.replaceState(history.state,'',location.pathname + '#almanac');
 if (Journal) window.addEventListener('hashchange', function () {
+  if (!location.search && (INTAKE || location.hash === '#intake')) { location.reload(); return; }
   // Pasting a link into an open tab should work just like opening a
   // new tab. Leave a draft or a one-off Compass visit undisturbed.
   if (location.search || layer.innerHTML || DIRECT_FIND) return;
