@@ -42,9 +42,8 @@
 .fv-city>span{right:auto;left:12px}
 .fv-city #ob-city,.fv-select select{appearance:none;padding-right:36px;text-overflow:ellipsis}
 .fv-city #ob-city{padding-left:46px}
-.fv-match{margin:12px 0 0}
-.fv-match-label{display:block;margin:0 0 5px}
-.fv-match-label:empty{display:none}
+.fv-match{margin:8px 0 0;font:400 16px/1.3 var(--text);color:var(--muted)}
+.fv-match:empty{display:none}
 .fv-select select{border:0;border-radius:0;border-bottom:1px solid var(--fv-rule);padding-left:1px;background:transparent;color:var(--fv-blue);font-weight:560;min-height:44px}
 .fv-select select option,.fv-select optgroup{background:var(--surface);color:var(--ink)}
 .fv .fv-cta:not(.btn){background:var(--fv-blue);color:var(--bg);margin:25px 0 5px;justify-content:center;width:100%;min-height:54px;border-radius:13px;font:600 19px/1.15 var(--text);padding:12px}

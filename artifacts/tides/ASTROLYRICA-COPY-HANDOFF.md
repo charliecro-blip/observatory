@@ -12,28 +12,31 @@ shapes, rewritten in the Astrolyrica voice. Keys and structure are load-bearing
 
 ## Astrowaves · Try the new setup on the web
 
-The setup preview uses the same readings as You. Each suggested activity has a stable key from `focus-model.js`. A person can rename it or choose something else.
+The setup preview starts with an activity. Help me choose uses the same readings as You when a chart is active. The three everyday ideas below also work without a chart. A person can rename any suggestion or choose something else.
 
 ### Before choosing an activity
 
 - What would you like to make time for?
-- Help me choose
-- Get ideas for this week from my birth chart.
-- See what my saved chart suggests for this week.
-- Or pick an activity
+- Pick an activity
+- More activities
 - In your own words
-- What’s in focus this week?
-- We’ll compare the planets this week with where they were when you were born and suggest a few activities to try.
-- Use my Compass chart
-- Use my saved Astrowaves chart
-- If you don’t know the time, we’ll use noon and skip the Moon’s birth position.
-- Show me some ideas
-- Try a sample chart
+- Finish a song, call my sister…
+- Pick the closest activity above to keep your wording.
+- We’ll use the timing for {activity}.
+- Help me choose
+- Your choices last until you exit or refresh.
 - Ideas for this week
+- Your chart didn’t suggest a particular activity this week, so here are a few ideas to try.
 - Why this idea?
 - Put it in my own words
 - Find a time for this
 - Choose my own activity
+
+| Activity | Opening question without a chart |
+| --- | --- |
+| journal | What do you want to remember about today? |
+| call-family | Who would you call if you had half an hour to catch up? |
+| gentle-movement | Is there a walk you’ve been meaning to take? |
 
 | Activity | Title |
 | --- | --- |
@@ -63,13 +66,14 @@ The setup preview uses the same readings as You. Each suggested activity has a s
 
 - Where will you be?
 - Check my calendar
-- Find openings over the next seven days using busy times from Compass and Google Calendar.
-- Skip busy times in Compass.
+- Find openings around my Compass plans and Google Calendar events over the next seven days.
+- We’ll skip all-day events.
+- Checked Compass plans and timed Google events at {time}.
+- Checked Compass and Google Calendar at {time}.
 - All-day events in Google Calendar cover all seven days.
 - All-day events in Google Calendar cover {n} full {day/days}.
 - An all-day event overlaps part of this week.
 - Skip all-day events
-- For this preview, only timed Google events and Compass plans count as busy.
 - Include all-day events
 - Using Compass plans and timed Google events
 - Your calendar has no openings left in the next seven days.
@@ -79,6 +83,19 @@ The setup preview uses the same readings as You. Each suggested activity has a s
 - Continue without my calendar
 - Would my first pick change?
 - Compare times with your birth chart.
+- Does my timing change?
+- We’ll check the planets linked to your activity against your birth chart and show you whether your first pick changes.
+- Use my Compass chart
+- Use my saved Astrowaves chart
+- If you don’t know the time, we’ll use noon and skip the Moon’s birth position.
+- Compare my times
+- Try a sample chart
+- What’s in the sample chart?
+- Try without my chart
+- Try without the sample chart
+- Edit birth details
+- We’ll use these details for this preview only.
+- Update my wave
 - Why this activity this week?
 - Fit this into my week
 - When are you free?

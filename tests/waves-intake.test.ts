@@ -52,6 +52,43 @@ function browser(hash="#intake", overrides={}) {
 }
 
 describe("Astrowaves web setup",()=>{
+  it.each([{}, {birth:null}, {chartPaused:true}])("offers activities, then free text, then help before mentioning a chart, with %j",overrides=>{
+    const {web,fetch}=browser("#intake",overrides);
+    const screen=web.onboarding();
+    expect(screen).toMatch(/Pick an activity[\s\S]+id="fv-choice"[\s\S]+In your own words[\s\S]+id="fv-words"[\s\S]+Help me choose/);
+    expect(screen).not.toMatch(/birth|chart|data-fv="discover"/i);
+    expect(screen).toContain('data-fv="ideas"');
+    expect(screen).toContain('All activities…');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it.each([{birth:null},{chartPaused:true}])("lets someone choose an idea and see a wave before offering chart timing, with %j",overrides=>{
+    const {web,fetch,setItem}=browser("#intake",overrides);
+    web.render=()=>{};
+    const select=(fv:string,key="")=>web.firstVisit.handle({dataset:{fv,key}});
+    select("ideas");
+    const ideas=web.onboarding();
+    expect(ideas).toContain("Ideas for this week");
+    expect(ideas).not.toMatch(/birth|chart|transit/i);
+    expect(model.starters).toHaveLength(3);
+    for(const item of model.starters) {
+      expect(ideas).toContain(item.title);
+      expect(item.minutes).toBe(P.GOALS[item.profile.want].dur);
+      expect(ideas).toContain(item.minutes+" min");
+    }
+    select("take",model.starters[0].id);
+    expect(web.onboarding()).toContain("Where will you be?");
+    expect(web.onboarding()).not.toContain("birth chart");
+    expect(web.natal()).toBeNull();
+    web.useCity(loc);
+    const wave=web.onboarding();
+    expect(wave).toContain("Compare times with your birth chart.");
+    expect(web.OB.firstSuggestion).toBeTruthy();
+    expect(web.S.goals[0].flavor).toBe(model.starters[0].act);
+    web.finishSetup();
+    expect(web.natal()).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
+  });
   it("uses the saved chart and Almanac in a fresh draft without enabling sync, writing or making requests",()=>{
     const {web,fetch,setItem,removeItem,store}=browser();
     const original=store.get("astrowaves-web");
@@ -62,6 +99,9 @@ describe("Astrowaves web setup",()=>{
     expect(web.onboarding()).toContain("Help me choose");
     web.OB.step=6;
     expect(web.onboarding()).toContain("Ideas for this week");
+    expect(web.onboarding()).toContain('<details class="yr-why"><summary>Why this idea?</summary><div class="ff-contact">');
+    expect(web.onboarding()).not.toContain("Your birth chart</span>");
+    expect(web.onboarding()).not.toContain("Edit birth details");
     web.S.goals=[{want:"write",flavor:"first-draft",label:"An experiment",times:1,per:"any",show:"best"}];
     web.S.birth.time="";
     expect(web.natal().Moon).toBeUndefined();
@@ -96,7 +136,9 @@ describe("Astrowaves web setup",()=>{
   });
   it("recommends distinct, current or approaching transits linked to the actual chart",()=>{
     const handoff=read("ASTROLYRICA-COPY-HANDOFF.md");
+    for(const starter of model.starters) expect(handoff).toContain(starter.prompt);
     for(const c of model.catalogue) {
+      expect(c.minutes).toBe(P.GOALS[c.profile.want].dur);
       expect(handoff).toContain("| "+c.act+" | "+c.title+" |");
       expect(P.actFor(c.profile.want,c.act)).toBe(c.act);
     }
@@ -160,20 +202,47 @@ describe("Upcoming week",()=>{
 
 describe("Calendar checks stay in memory for one session",()=>{
   const data={...intakeRange(now,tz),connected:true,busy:[{start:+now,end:+now+3600000}]};
-  it("requests only a zone at the same origin and clears the check after ten minutes",async()=>{
+  const timedOnly={...data,allDay:{days:0,ignored:true}};
+  it("skips all-day events on the first check and clears the check after ten minutes",async()=>{
     const {web,fetch,tick,setItem}=browser();
     const cal=web.createIntakeCalendar();
-    fetch.mockResolvedValueOnce(Response.json(data));
+    expect(cal.optIn()).toContain("Include all-day events");
+    expect(cal.optIn()).not.toContain('id="fi-include" checked');
+    fetch.mockResolvedValueOnce(Response.json(timedOnly));
     await cal.check();
-    expect(fetch).toHaveBeenCalledWith("/api/integrations/google-cal/waves-availability?tz=America%2FChicago",
+    expect(fetch).toHaveBeenCalledWith("/api/integrations/google-cal/waves-availability?tz=America%2FChicago&allDay=skip",
       expect.objectContaining({method:"GET",mode:"same-origin",cache:"no-store",redirect:"error",
         headers:{"x-tester-id":"fixture","x-session-token":"session"}}));
     expect(cal.status()).toBe("ready");
+    expect(cal.panel()).toContain("Include all-day events");
     expect(web.BUSY.map((b:any)=>[+b.start,+b.end])).toEqual([[+now,+now+3600000]]);
     tick(600000);
     expect(cal.refresh()).toBe(true);
     expect(cal.status()).toBe("expired");
     expect(web.BUSY).toEqual([]);
+    expect(setItem).not.toHaveBeenCalled();
+  });
+  it("retains an explicit all-day choice through empty weeks, failed checks and expiry, only in this preview",async()=>{
+    const {web,fetch,tick,setItem}=browser();
+    const cal=web.createIntakeCalendar();
+    cal.want(true);
+    cal.includeAllDay(true);
+    expect(cal.optIn()).toContain('id="fi-include" checked');
+    fetch.mockResolvedValueOnce(Response.json(data))
+      .mockResolvedValueOnce(Response.json({}, {status:503}))
+      .mockResolvedValueOnce(Response.json({...data,checkedAt:+now+600000}))
+      .mockResolvedValueOnce(Response.json({...timedOnly,checkedAt:+now+600000}));
+    await cal.check();
+    expect(cal.panel()).toContain("Skip all-day events");
+    tick(600000);
+    expect(cal.refresh()).toBe(true);
+    await cal.check();
+    expect(cal.status()).toBe("offline");
+    await cal.check();
+    expect(cal.status()).toBe("ready");
+    expect(fetch.mock.calls.every(row=>!row[0].includes("allDay"))).toBe(true);
+    await web.createIntakeCalendar().check();
+    expect(fetch.mock.calls[3]?.[0]).toMatch(/&allDay=skip$/);
     expect(setItem).not.toHaveBeenCalled();
   });
   it("explains a fully booked week and can recheck timed events without changing Compass or the saved profile",async()=>{
@@ -183,8 +252,8 @@ describe("Calendar checks stay in memory for one session",()=>{
     const timed={...data,allDay:{days:7,ignored:true}};
     fetch.mockResolvedValueOnce(Response.json(covered)).mockResolvedValueOnce(Response.json(timed))
       .mockResolvedValueOnce(Response.json(timed)).mockResolvedValueOnce(Response.json(covered))
-      .mockResolvedValueOnce(Response.json(data));
-    await cal.check();
+      .mockResolvedValueOnce(Response.json(timedOnly));
+    await cal.check(false);
     expect(cal.closed()).toBe(true);
     expect(cal.panel()).toContain("cover all seven days");
     expect(cal.panel()).toContain("Skip all-day events");
@@ -201,6 +270,8 @@ describe("Calendar checks stay in memory for one session",()=>{
     expect(fetch.mock.calls[3]?.[0]).not.toContain("allDay");
     cal.want(false);
     await cal.check();
+    expect(fetch.mock.calls[4]?.[0]).toMatch(/&allDay=skip$/);
+    expect(cal.status()).toBe("ready");
     expect(cal.panel()).not.toContain("Skip all-day events");
     expect(setItem).not.toHaveBeenCalled();
   });
@@ -228,7 +299,7 @@ describe("Calendar checks stay in memory for one session",()=>{
     web.OB.step=3;
     fetch.mockResolvedValueOnce(Response.json({...data,allDay:{days:7,ignored:false},busy:[{start:data.from,end:data.until}]}))
       .mockResolvedValueOnce(Response.json({...data,allDay:{days:7,ignored:true}}));
-    await cal.check();
+    await cal.check(false);
     expect(web.onboarding()).toContain("Skip all-day events");
     expect(web.onboarding()).not.toContain("Change my hours");
     expect(web.firstVisit.badge()).toContain("cover all seven days");
@@ -243,7 +314,7 @@ describe("Calendar checks stay in memory for one session",()=>{
     const {web,fetch,store}=browser();
     const cal=web.createIntakeCalendar();
     for (const broken of [{until:data.until-60000},{checkedAt:+now-600001},{busy:[{start:10,end:11}]}]) {
-      fetch.mockResolvedValueOnce(Response.json({...data,...broken}));
+      fetch.mockResolvedValueOnce(Response.json({...timedOnly,...broken}));
       await cal.check();
       expect(cal.status()).toBe("offline");
       expect(cal.pending()).toBe(true);
@@ -270,13 +341,13 @@ describe("Calendar checks stay in memory for one session",()=>{
   it("discards a late response after opting out or switching accounts",async()=>{
     const {web,fetch,store}=browser();
     const cal=web.createIntakeCalendar();
-    fetch.mockResolvedValue(Response.json(data));
+    fetch.mockResolvedValue(Response.json(timedOnly));
     const stale=cal.check();
     cal.want(false);
     await stale;
     expect(cal.status()).toBe("off");
     expect(web.BUSY).toEqual([]);
-    fetch.mockResolvedValueOnce(Response.json(data));
+    fetch.mockResolvedValueOnce(Response.json(timedOnly));
     const switched=cal.check();
     store.set("obs_tester_id","changed");
     await switched;

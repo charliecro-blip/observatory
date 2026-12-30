@@ -26,7 +26,17 @@ function weeklyFocusModel({P,Sky,Search,read}) {
     ['publish','Share a piece of work','pen',['Venus','Mercury','Jupiter','Pluto','Neptune']],
     ['host','Invite friends over','cups',['Sun','Jupiter','Venus','Mars','Uranus']],
     ['release','Let go of a habit','leaf',[]]
-  ].map(([act,title,icon,visitors])=>({act,title,icon,visitors,profile:Search.profile(act)}));
+  ].map(([act,title,icon,visitors])=>{
+    const profile=Search.profile(act);
+    return {act,title,icon,visitors,profile,minutes:P.GOALS[profile.want].dur};
+  });
+  // A few everyday options with the same duration the finder will use.
+  // They are prompts to choose from, with no implied transit or free time.
+  const starters = [
+    ['journal','What do you want to remember about today?'],
+    ['call-family','Who would you call if you had half an hour to catch up?'],
+    ['gentle-movement','Is there a walk you’ve been meaning to take?']
+  ].map(([act,prompt])=>({...catalogue.find(x=>x.act===act),id:'starter/'+act,prompt}));
   const slow=new Set(['Jupiter','Saturn','Uranus','Neptune','Pluto']);
   const outer=new Set(['Uranus','Neptune','Pluto']);
   const dayMS=86400000;
@@ -136,5 +146,5 @@ function weeklyFocusModel({P,Sky,Search,read}) {
       reason:!days.some(d=>d.allowed)?'days':!possible.length?'hours':!best.length?'no-wave':
         picks.length<count?'partial':''};
   }
-  return {catalogue,ideas,stamp,dates,schedule};
+  return {catalogue,starters,ideas,stamp,dates,schedule};
 }
