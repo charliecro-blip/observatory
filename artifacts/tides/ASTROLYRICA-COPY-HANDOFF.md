@@ -12,12 +12,22 @@ shapes, rewritten in the Astrolyrica voice. Keys and structure are load-bearing
 
 ## Astrowaves · Try the new setup on the web
 
-The setup preview starts with an activity. Help me choose uses the same readings as You when a chart is active. The three everyday ideas below also work without a chart. A person can rename any suggestion or choose something else.
+Setup starts with one to three activities. The picker, your own wording and Help me choose can all contribute to the same list. Help me choose shows the same birth chart readings as You, or three general suggestions when no chart is active. The chart invitation appears in Help me choose and after the first wave.
 
 ### Before choosing an activity
 
 - What would you like to make time for?
 - Pick an activity
+- Up to 3
+- {n} of 3
+- Your activities
+- Remove {activity}
+- Remove an activity to choose another.
+- Add
+- Replace
+- Use your wording in place of “{activity}” or pick a different activity above.
+- Use this instead of “{activity}”
+- You already have times for this activity under “{activity}”.
 - More activities
 - In your own words
 - Finish a song, call my sister…
@@ -26,6 +36,19 @@ The setup preview starts with an activity. Help me choose uses the same readings
 - Help me choose
 - Your choices last until you exit or refresh.
 - Ideas for this week
+- General ideas
+- See ideas from my birth chart
+- What’s in focus this week?
+- We’ll compare the planets this week with their positions when you were born to suggest up to three activities.
+- Show my ideas
+- From your birth chart
+- From the sample chart
+- Choose activities
+- Over the next seven days, we look for a planet that comes close to a particular angle with a planet in the birth chart. Astrologers call that a transit.
+- We give more weight to transits happening now, those that reach the exact angle this week and those involving slower planets. Each idea draws on a different planet in the birth chart.
+- Your calendar comes in once you’ve chosen what to make time for.
+- Check my birth details
+- Show general ideas
 - Your chart didn’t suggest a particular activity this week, so here are a few ideas to try.
 - Why this idea?
 - Put it in my own words
@@ -65,6 +88,9 @@ The setup preview starts with an activity. Help me choose uses the same readings
 ### From a wave to a week
 
 - Where will you be?
+- Show my waves
+- Activity {n} of {count}
+- Show waves for
 - Check my calendar
 - Find openings around my Compass plans and Google Calendar events over the next seven days.
 - We’ll skip all-day events.
@@ -102,6 +128,12 @@ The setup preview starts with an activity. Help me choose uses the same readings
 - Which days work?
 - Show me times
 - Change my schedule
+- We’ll leave room for “{activity}” at the times you kept.
+- Your settings changed. Check your week to choose new times.
+- 1 time you kept overlaps your calendar
+- {n} times you kept overlap your calendar
+- These times will show up again if the conflicts clear. You can also choose new times below.
+- Edit schedule
 - Your choices stay in this tab and won’t add events to your calendar.
 - What else fits this week?
 - Try this once

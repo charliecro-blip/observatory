@@ -11,7 +11,7 @@ function createFirstVisit() {
   const $ = id => document.getElementById(id);
   const profile = () => WaveSearch.profile(state.activity);
   const pick = (name, value) => name===value ? ' selected' : '';
-  const title = () => state.text.trim() || profile()?.name || '';
+  const picksForSetup=createIntakeActivities({state,art});
   const image = key => {
     const a = WaveSearch.profile(key);
     if (!a) return 'mark';
@@ -26,7 +26,7 @@ function createFirstVisit() {
     ${where ? `<span class="fv-indicator">${esc(where)}</span>` : ''}
     <a class="fi-exit" href="./" aria-label="Exit setup">Exit</a>
   </header>`;
-  const journey = createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,calendar,currentWave:()=>plot?.list[cursor]});
+  const journey = createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,calendar,picksForSetup,currentWave:()=>plot?.list[cursor]});
   function choices(){
     const rows = state.more ? WaveSearch.activities : favorites.map(x=>WaveSearch.profile(x));
     const a = profile();
@@ -44,33 +44,88 @@ function createFirstVisit() {
     return head()+`<section class="fv-main fv-open">
       <h1>What would you like to make time for?</h1>
       <form id="fv-form">
-        <label for="fv-choice" id="fv-pick">Pick an activity</label>
+        <div class="fv-pick-label"><label for="fv-choice" id="fv-pick">Pick an activity</label>
+          <span class="small" id="fv-count" role="status">${picksForSetup.count()}</span></div>
         <div class="fv-examples" role="group" aria-labelledby="fv-pick">
-          ${examples.map(([act,label,draw])=>`<button type="button" data-fv="example" data-key="${act}" aria-pressed="${act===state.activity}">${art[draw]}<span>${label}</span></button>`).join('')}
+          ${examples.map(([act,label,draw])=>`<button type="button" data-fv="example" data-key="${act}" aria-pressed="${pressed(act)}"${picksForSetup.full()&&!pressed(act)?' disabled':''}>${art[draw]}<span>${label}</span></button>`).join('')}
         </div>
-        <span class="fv-select"><select id="fv-choice">${choices()}</select>${art.down}</span>
+        <span class="fv-select"><select id="fv-choice"${picksForSetup.full()?' disabled':''}>${choices()}</select>${art.down}</span>
         <label for="fv-words">In your own words</label>
-        <input id="fv-words" maxlength="140" value="${esc(state.text)}" placeholder="Finish a song, call my sister…" autocomplete="off" enterkeyhint="next" aria-describedby="fv-match">
+        <div class="fv-entry"><input id="fv-words" maxlength="140" value="${esc(state.text)}" placeholder="Finish a song, call my sister…" autocomplete="off" enterkeyhint="next" aria-describedby="fv-match"${picksForSetup.full()?' disabled':''}>
+          <button type="button" id="fv-add" data-fv="add"${profile()?'':' hidden'}>${replaceWord()}</button></div>
         <div class="fv-match" id="fv-match" role="status">${esc(prompt())}</div>
-        <button type="button" data-fv="continue" id="fv-next" class="fv-cta" ${profile()?'':'disabled'}>Continue ${arrow}</button>
+        <div id="fv-chosen">${picksForSetup.tray()}</div>
+        <button type="button" data-fv="continue" id="fv-next" class="fv-cta" ${ready()?'':'disabled'}>Continue ${arrow}</button>
       </form>
       ${journey.invite()}
       <p class="small ff-privacy">Your choices last until you exit or refresh.</p>
     </section>`;
   }
+  const named=()=>state.text.trim();
+  const replacing=()=>profile() && picksForSetup.taken(profile().want);
+  const replaceWord=()=>replacing()?'Replace':'Add';
+  const ready=()=>named()?profile()&&!replacing():S.goals.length>0;
+  function pressed(act) {
+    if(named())return act===state.activity;
+    const gl=picksForSetup.taken(WaveSearch.profile(act).want);
+    return !!gl&&actOf(gl)===act;
+  }
   function prompt() {
-    if (!state.text.trim()) return '';
+    if(picksForSetup.full())return 'Remove an activity to choose another.';
+    if(!named())return '';
+    if(replacing())return 'Use your wording in place of “'+goalName(replacing())+'” or pick a different activity above.';
     return profile() ? 'We’ll use the timing for '+profile().name.toLowerCase()+'.' : 'Pick the closest activity above to keep your wording.';
   }
   function reflect(rebuild=true){
-    const a = profile();
-    if (rebuild) $('fv-choice').innerHTML=choices();
+    if(rebuild)$('fv-choice').innerHTML=choices();
+    $('fv-choice').disabled=$('fv-words').disabled=picksForSetup.full();
+    $('fv-add').hidden=!profile();
+    $('fv-add').textContent=replaceWord();
     $('fv-match').textContent=prompt();
-    $('fv-next').disabled=!a;
-    for(const el of app.querySelectorAll('[data-fv="example"]')) el.setAttribute('aria-pressed',String(state.activity===el.dataset.key));
+    $('fv-next').disabled=!ready();
+    $('fv-count').textContent=picksForSetup.count();
+    for(const el of app.querySelectorAll('[data-fv="example"]')){
+      const on=pressed(el.dataset.key);
+      el.setAttribute('aria-pressed',String(on));
+      el.disabled=picksForSetup.full()&&!on;
+    }
+  }
+  function selectedChanged(error=''){
+    $('fv-chosen').innerHTML=picksForSetup.tray();
+    reflect();
+    if(error)$('fv-match').textContent=error;
+  }
+  function selectActivity(act,example=false){
+    if(named()){
+      state.explicit=act;
+      state.activity=act||state.matched;
+      reflect();
+      return;
+    }
+    const a=WaveSearch.profile(act);
+    if(!a)return;
+    if(example&&pressed(act)){
+      picksForSetup.remove(a.want);
+      selectedChanged();
+    }else selectedChanged(picksForSetup.put({want:a.want,flavor:a.act,label:a.name,times:2,per:'any',show:'best'}));
+  }
+  function keepWords(replace=false){
+    if(!named())return true;
+    const a=profile();
+    if(!a || (replacing()&&!replace)){
+      $('fv-match').textContent=prompt();
+      $(a?'fv-add':'fv-choice').focus();
+      return false;
+    }
+    const problem=picksForSetup.put({want:a.want,flavor:a.act,label:named(),times:2,per:'any',show:'best'},null,replace);
+    if(problem){selectedChanged(problem);return false}
+    state.text=state.activity=state.matched=state.explicit='';
+    $('fv-words').value='';
+    selectedChanged();
+    return true;
   }
   function forActivity(){
-    return `<div class="fv-for">${art[image(state.activity)]}<span>${esc(goalName(S.goals[0]))}</span></div>`;
+    return `<div class="fv-choices">${S.goals.map(gl=>`<div class="fv-for">${art[image(actOf(gl))]}<span>${esc(goalName(gl))}</span></div>`).join('')}</div>`;
   }
   function place(){
     const savedPlace = S.loc && !CITIES.some(c=>c[0]===S.loc.city);
@@ -84,7 +139,7 @@ function createFirstVisit() {
         <option value="">Choose a city</option>${savedPlace?`<option value="saved"${pick(S.loc.city,city)}>${esc(S.loc.city || 'Saved location')}</option>`:''}${CITIES.map((c,i)=>({c,i})).sort((a,b)=>a.c[0].localeCompare(b.c[0],'en')).map(({c,i})=>`<option value="${i}"${pick(c[0],city)}>${esc(c[0])}</option>`).join('')}</select>${art.down}</div>
       <details class="fv-hours"><summary>${art.time}<span>Your day</span><span>${esc(hhmm(S.wake))} – ${esc(hhmm(S.sleep))}</span>${art.down}</summary>${dayHours()}${journey.shortcut()}</details>
       ${calendar.optIn()}
-      <button type="button" class="fv-cta" id="fv-show" data-fv="show-wave" ${city || savedPlace?'':'disabled'}>Show my first wave ${arrow}</button>
+      <button type="button" class="fv-cta" id="fv-show" data-fv="show-wave" ${city || savedPlace?'':'disabled'}>${S.goals.length>1?'Show my waves':'Show my first wave'} ${arrow}</button>
       ${navigator.geolocation ? '<button type="button" class="fv-link" data-act="ob-geo">Use my location instead</button>' : ''}
     </section>`;
   }
@@ -96,7 +151,7 @@ function createFirstVisit() {
     const offset = localHour(instant) < S.wake && S.sleep>24 ? -24 : 0;
     const from=atHour(instant,S.wake+offset), to=atHour(instant,S.sleep+offset);
     const {mine,want,dur}=w.goal;
-    const q=P.findWaves({...findContext(),lat:S.loc.lat,lon:S.loc.lon,want,act:actOf(mine),minutes:dur,from,to,natal:natal(),busy:BUSY});
+    const q=P.findWaves({...findContext(),lat:S.loc.lat,lon:S.loc.lon,want,act:actOf(mine),minutes:dur,from,to,natal:natal(),busy:journey.busyFor(mine)});
     const first={...w,start:instant,highlight:true};
     const others=q.waves.filter(r=>+r.start!==start && calendar.covers(r.start,r.end)).map(r=>({...r,goal:w.goal}));
     const list=[first,...others].sort((a,b)=>a.start-b.start);
@@ -192,7 +247,7 @@ function createFirstVisit() {
     app.querySelector('[data-fv="next"]').disabled=cursor+1===plot.list.length;
   }
   function conditions(){
-    return JSON.stringify([S.loc,S.wake,S.sleep,S.goals[0],ymd(new Date()),calendar.revision()]);
+    return JSON.stringify([S.loc,S.wake,S.sleep,picksForSetup.active(),ymd(new Date()),calendar.revision()]);
   }
   function compareChart(){
     if (!plot) return '';
@@ -218,7 +273,9 @@ function createFirstVisit() {
       return head('city','Your first wave')+`<section class="fv-main">${forActivity()}
         <h1>When are you free?</h1>${calendar.panel()}</section>`;
     }
-    const gl=S.goals[0],suggestion=picks()[0];
+    const gl=picksForSetup.active();
+    if(!gl)return opening();
+    const suggestion=picks().find(row=>row.pg.want===gl.want);
     let w=suggestion?.w;
     // A previous log can close today, but shouldn't hide tomorrow's wave.
     if (!w && suggestion?.status) {
@@ -268,10 +325,12 @@ function createFirstVisit() {
         t.focus({preventScroll:true});
         if (typeof t.showPicker==='function') {try{ t.showPicker() }catch{}}
       } else {
-        state.explicit=t.value;
-        state.activity=t.value || state.matched;
-        reflect(!t.value);
+        selectActivity(t.value);
       }
+    }
+    if(t.id==='fv-current' && picksForSetup.select(t.value)){
+      render();
+      $('fv-current')?.focus({preventScroll:true});
     }
     if(t.id==='ob-city' && $('fv-show')) {
       $('fv-show').disabled=t.value==='';
@@ -294,17 +353,15 @@ function createFirstVisit() {
   // Keyboard and pointer navigation use the same validation.
   function advanceActivity(){
     if(S.onboarded||OB.step!==0)return;
-    const a=profile();
-    if (!a) return;
-    S.goals=[{want:a.want,flavor:a.act,label:title(),times:2,per:'any',show:'best'}];
+    if(!keepWords() || !S.goals.length)return;
     state.baseline=null;
     journey.manual();
-    save();go(2);
+    go(2);
   }
   document.addEventListener('keydown',e=>{
     if(e.key!=='Enter'||e.isComposing||e.target.id!=='fv-words')return;
     e.preventDefault();
-    if(profile())advanceActivity();else $('fv-choice')?.focus();
+    advanceActivity();
   });
   document.addEventListener('submit',e=>{
     if(e.target.id!=='fv-form')return;
@@ -313,13 +370,21 @@ function createFirstVisit() {
   document.addEventListener('click',e=>{
     const el=e.target.closest('[data-fv]');
     if (!el || S.onboarded) return;
+    if(el.dataset.fv==='ideas'&&OB.step===0&&!keepWords())return;
+    if(el.dataset.fv==='remove'&&OB.step===0){
+      picksForSetup.remove(el.dataset.key);
+      selectedChanged();
+      ($('fv-chosen').querySelector('button') || $('fv-choice')).focus({preventScroll:true});
+      return;
+    }
     if (journey.handle(el)) return;
     switch(el.dataset.fv){
       case 'continue':advanceActivity();break;
-      case 'example':
-        state.activity=state.explicit=el.dataset.key;reflect();break;
-      case 'activity':
-        S.goals=[];save();go(0);break;
+      case 'example':selectActivity(el.dataset.key,true);break;
+      case 'add':
+        if(keepWords(true))$(picksForSetup.full()?'fv-next':'fv-words').focus();
+        break;
+      case 'activity':go(0);break;
       case 'city':go(2);break;
       case 'chart':
         state.baseline={start:plot?+plot.first.start:null,existing:new Set(plot?.list.map(w=>+w.start)||[]),conditions:conditions()};
@@ -433,5 +498,5 @@ function createFirstVisit() {
     return chart;
   }
   return {page,...journey,cityChosen,refresh:calendar.refresh,commit,positions,
-    covers:calendar.covers,pending:calendar.pending,closed:calendar.closed};
+    covers:(start,end)=>calendar.covers(start,end)&&journey.available(start,end),pending:calendar.pending,closed:calendar.closed};
 }

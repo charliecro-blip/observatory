@@ -1,48 +1,86 @@
 // The exact starts you choose live only in this tab. They do not write
 // anything to the calendar, the real profile or the synced Almanac.
-function createFocusWeek({model,art,currentWave,calendar}){
-  let kept=null,draft=null;
+function createFocusWeek({model,art,currentWave,calendar,selection}){
+  const kept=new Map();
+  let draft=null;
   const textDate=dt=>parts(dt,{weekday:'short',month:'short',day:'numeric'});
   const number=n=>n+' '+(n===1?'time':'times');
   const choose=(a,b)=>a===b?' selected':'';
   const periodNames={any:'Any time',am:'Morning',pm:'Afternoon',eve:'Evening'};
   const gate=gl=>JSON.stringify([gl.want,actOf(gl),S.loc,S.birth?.utc,S.chartPaused,S.wake,S.sleep]);
   function apply(week){
-    kept=week;
+    if(week)kept.set(week.goal.want,week);
+    else kept.delete(draft.goal.want);
     PLAN=null;
   }
-  function saved(){
-    if(!kept)return null;
-    const current=S.goals.find(g=>gate(g)===kept.gate);
-    if(!current || !kept.picks.some(p=>+p.end>Date.now())){apply(null);return null}
-    // Never turn a recheck into consent to move a hand-picked time.
-    if(kept.revision!==calendar.revision()){
-      if(calendar.pending()) return null;
-      if(kept.picks.some(p=>BUSY.some(b=>+b.start<+p.end && +b.end>+p.start))){
-        apply(null);toast('A calendar event overlaps a time you chose. Review the week to choose again.');return null;
+  // Keep the user's original choices separate from the currently usable
+  // subset. A temporary calendar filter should never rewrite the draft.
+  function validate(){
+    let changed=false;
+    for(const [want,item] of kept){
+      const current=S.goals.find(g=>gate(g)===item.gate);
+      if(!current || !item.picks.some(p=>+p.end>Date.now())){
+        kept.delete(want);PLAN=null;
+        if(!current && S.goals.some(g=>g.want===want))changed=true;
+        continue;
       }
-      kept.revision=calendar.revision();
+      item.goal=current;
     }
-    kept.goal=current;
-    return kept;
+    if(changed)toast('Your settings changed. Check your week to choose new times.');
+  }
+  function originals(){
+    validate();
+    return calendar.pending()?[]:[...kept.values()];
+  }
+  function conflict(p){
+    return BUSY.some(b=>!b.free&&+b.start<+p.end&&+b.end>+p.start);
+  }
+  function savedWeeks(){
+    return originals().map(plan=>({...plan,picks:plan.picks.filter(r=>!conflict(r))})).filter(plan=>plan.picks.length);
+  }
+  function saved(gl){
+    return savedWeeks().find(plan=>plan.goal.want===gl?.want);
+  }
+  function conflicts(){
+    const items=originals().map(s=>({...s,picks:s.picks.filter(conflict)})).filter(s=>s.picks.length);
+    const n=items.reduce((sum,s)=>sum+s.picks.length,0);
+    if(!n)return '';
+    return `<details class="fw-conflicts"><summary>${n===1?'1 time you kept overlaps':n+' times you kept overlap'} your calendar</summary>
+      <p>These times will show up again if the conflicts clear. You can also choose new times below.</p>
+      ${items.map(s=>`<div class="fw-blocked"><strong>${esc(goalName(s.goal))}</strong>
+        ${s.picks.map(row=>`<span>${esc(textDate(row.start))} · ${esc(range(row.start,row.end))}</span>`).join('')}
+        <button class="ff-text" data-fw="open" data-key="${esc(s.goal.want)}" type="button">Edit schedule</button></div>`).join('')}
+    </details>`;
+  }
+  // Reserve the full interval of each kept session, even if a temporary
+  // all-day filter is hiding one end of it. Never alter the calendar feed.
+  function busyFor(gl){
+    const others=originals().filter(s=>s.goal.want!==gl.want);
+    return BUSY.concat(others.flatMap(s=>s.picks.map(r=>({start:r.start,end:r.end,free:false}))));
+  }
+  function available(start,end){
+    for(const item of kept.values()){
+      if(item.picks.some(r=>+r.start<+end&&+r.end>+start))return false;
+    }
+    return true;
   }
   // Preserve the evidence on the original finder rows and selected duration.
   function project(pg){
-    const selection=saved();
-    if(!selection || selection.goal!==pg.mine) return;
+    const schedule=saved(pg.mine);
+    if(!schedule)return;
     pg.inWeek=true;
-    pg.dur=selection.settings.minutes;
-    pg.windows=selection.picks.map(r=>({...r,at:+r.peak===+r.start?r.start:null,inWeek:true}));
+    pg.dur=schedule.settings.minutes;
+    pg.windows=schedule.picks.map(r=>({...r,at:+r.peak===+r.start?r.start:null,inWeek:true}));
   }
   function invitation(){
     return `<button type="button" data-fw="open" class="ff-weeklink">${art.time}<span>Fit this into my week</span>${art.arrow}</button>`;
   }
-  function open(skipWave=false){
-    const previous=saved();
-    const gl=previous?.goal || (S.onboarded && S.goals.find(g=>g.want===WEEK_GOAL)) || S.goals[0];
+  function open(skipWave=false,want){
+    const gl=S.goals.find(g=>g.want===(want||(S.onboarded?WEEK_GOAL:''))) || selection.active();
     if(!gl||!S.loc)return;
+    const previous=originals().find(s=>s.goal.want===gl.want);
     const days=model.dates(new Date(),tz());
-    const time=!skipWave && !S.onboarded ? currentWave()?.start : null;
+    const time=!skipWave && !S.onboarded && currentWave()?.goal?.want===gl.want ? currentWave().start : null;
     const prior=previous?.picks.map(r=>[r.key,+r.start]) || (time?[[WaveSearch.iso(time,tz()),+time]]:[]);
     draft={goal:gl,gate:gate(gl),settings:previous?{...previous.settings,enabled:[...previous.settings.enabled]}:
       {count:2,minutes:P.GOALS[gl.want].dur,period:'any',enabled:days.map(d=>d.key)},
@@ -53,6 +91,7 @@ function createFocusWeek({model,art,currentWave,calendar}){
     const cfg=draft.settings, dates=model.dates(new Date(),tz());
     const days=dates.map(d=>`<button type="button" aria-pressed="${cfg.enabled.includes(d.key)}" aria-label="${esc(textDate(d.d))}" data-fw="day" data-key="${d.key}"><span>${esc(parts(d.d,{weekday:'short'}))}</span><strong>${esc(parts(d.d,{day:'numeric'}))}</strong></button>`).join('');
     const lengths=[...new Set([15,30,45,60,90,120,cfg.minutes])].sort((a,b)=>a-b);
+    const others=savedWeeks().filter(w=>w.goal.want!==draft.goal.want);
     const blocks=Object.entries(periodNames).map(([key,label])=>`<button type="button" data-fw="period" data-key="${key}" aria-pressed="${key===cfg.period}">${label}</button>`).join('');
     sheet(`<div class="fv fw" data-week-page="edit">
       <h2>When are you free?</h2><p class="fw-name">${esc(goalName(draft.goal))} · ${esc(S.loc.city)}</p>
@@ -62,10 +101,11 @@ function createFocusWeek({model,art,currentWave,calendar}){
       </div>
       <fieldset><legend>Which days work?</legend><div class="fw-days">${days}</div></fieldset>
       <fieldset><legend>Time of day</legend><div class="fw-period">${blocks}</div></fieldset>
+      ${others.length?`<p class="small">We’ll leave room for ${others.map(w=>'“'+esc(goalName(w.goal))+'”').join(' and ')} at the times you kept.</p>`:''}
       ${calendar.panel()}
       <p class="small" id="fw-feedback" role="status">${esc(feedback())}</p>
       <button type="button" class="fv-cta" data-fw="see" ${cfg.enabled.length&&!calendar.pending()?'':'disabled'}>Show me times ${art.arrow}</button>
-      ${saved()?'<button type="button" class="fv-link" data-fw="clear">Remove this schedule</button>':''}
+      ${kept.has(draft.goal.want)?'<button type="button" class="fv-link" data-fw="clear">Remove this schedule</button>':''}
       </div>`);
   }
   function feedback(){
@@ -86,7 +126,7 @@ function createFocusWeek({model,art,currentWave,calendar}){
   function collect(){
     const {goal,settings,byDay}=draft;
     const plan=model.schedule({now:new Date(),loc:S.loc,goal,act:actOf(goal),natal:natal(),preferred:[...byDay.values()],
-      wake:S.wake,sleep:S.sleep,settings,busy:BUSY});
+      wake:S.wake,sleep:S.sleep,settings,busy:busyFor(goal)});
     draft.picks=plan.picks;
     draft.plan=plan;
   }
@@ -160,32 +200,34 @@ function createFocusWeek({model,art,currentWave,calendar}){
       <button type="button" class="${picks.length?'fv-link':'fv-cta'}" data-fw="edit">Change my schedule</button>
       ${picks.length?'<p class="small ff-privacy">Your choices stay in this tab and won’t add events to your calendar.</p>':''}</div>`);
   }
+  function visibleWeeks(){
+    return savedWeeks().filter(s=>TAB!=='week'||WEEK_GOAL==='all'||WEEK_GOAL===s.goal.want);
+  }
   function summary(){
-    const keep=saved();
-    if(!keep || (TAB==='week' && WEEK_GOAL!=='all' && WEEK_GOAL!==keep.goal.want))return '';
-    return `<section class="card fw-saved">
+    return visibleWeeks().map(keep=>`<section class="card fw-saved">
       <div class="between"><strong>${esc(goalName(keep.goal))}</strong>
-      <button type="button" data-fw="open" class="ff-text">Edit schedule</button></div>
+      <button type="button" data-fw="open" data-key="${esc(keep.goal.want)}" class="ff-text">Edit schedule</button></div>
       <p class="small muted">Next seven days</p>
       ${keep.picks.map(r=>`<div class="fw-time"><span>${esc(textDate(r.start))}</span><strong>${esc(range(r.start,r.end))}</strong></div>`).join('')}
-      <button type="button" class="ff-text" data-fw="file">Review for calendar export ${art.arrow}</button>
-    </section>`;
+      <button type="button" class="ff-text" data-fw="file" data-key="${esc(keep.goal.want)}">Review for calendar export ${art.arrow}</button>
+    </section>`).join('');
   }
   function openWeek(){
-    if(saved())return S.goals.length>1 && (WEEK_GOAL==='all'||WEEK_GOAL!==kept.goal.want) && plusOn()?'<button class="btn wide" data-act="planweek">Plan my week</button>':'';
-    const target=S.goals.find(g=>g.want===WEEK_GOAL) || S.goals[0];
-    const label=S.goals.length>1?'Find times for “'+goalName(target)+'”':'Fit this into my week';
-    return '<button class="btn soft wide" type="button" data-fw="open">'+esc(label)+'</button>'+
-      (plusOn()?'<button class="btn wide" data-act="planweek">Review calendar options</button>':'');
+    const links=S.goals.filter(g=>(WEEK_GOAL==='all'||WEEK_GOAL===g.want)&&!saved(g)).map(gl=>{
+      const label=S.goals.length>1?'Find times for “'+goalName(gl)+'”':'Fit this into my week';
+      return `<button class="btn soft wide" type="button" data-fw="open" data-key="${esc(gl.want)}">${esc(label)}</button>`;
+    }).join('');
+    return links+(plusOn() && (links || visibleWeeks().length>1)?'<button class="btn wide" data-act="planweek">Review calendar options</button>':'');
   }
   function today(){
-    const week=saved();
-    if(!week)return '';
-    const remaining=week.picks.filter(q=>+q.end>Date.now()).length;
+    const plans=savedWeeks();
+    if(!plans.length)return '';
+    const remaining=plans.flatMap(p=>p.picks).filter(q=>+q.end>Date.now()).length;
+    if(!remaining)return '';
     return `<details class="fw-fold"><summary>My week · ${number(remaining)} ${art.down}</summary>${summary()}</details>`;
   }
-  function exportReview(){
-    const plan=saved();
+  function exportReview(key){
+    const plan=saved(S.goals.find(g=>g.want===key));
     if(!plan) return;
     const pg=planFor(plan.goal);
     if(!pg)return;
@@ -205,8 +247,8 @@ function createFocusWeek({model,art,currentWave,calendar}){
     if(!btn)return;
     if(calendar.refresh()){render();update();return}
     const {fw,key}=btn.dataset;
-    if(fw==='open'){open();return}
-    if(fw==='file'){exportReview();return}
+    if(fw==='open'){open(false,key);return}
+    if(fw==='file'){exportReview(key);return}
     if(!draft)return;
     switch(fw){
       case 'day':{
@@ -234,14 +276,16 @@ function createFocusWeek({model,art,currentWave,calendar}){
       case 'clear':apply(null);closeSheet();render();break;
       case 'keep':{
         if(draft.gate!==gate(draft.goal)){open();return}
-        const selection=draft.picks.map(q=>+q.start).join();
+        const originalStarts=draft.picks.map(q=>+q.start).join();
         collect();
-        if(!draft.picks.length || selection!==draft.picks.map(q=>+q.start).join()){review();return}
-        apply({gate:draft.gate,goal:draft.goal,settings:draft.settings,revision:calendar.revision(),picks:draft.picks});
+        if(!draft.picks.length || originalStarts!==draft.picks.map(q=>+q.start).join()){review();return}
+        apply({gate:draft.gate,goal:draft.goal,settings:draft.settings,picks:draft.picks});
         closeSheet();
         if(!S.onboarded){
           OB.firstSuggestion=null;
-          finishSetup();TAB='today';
+          const next=S.goals.find(g=>!saved(g));
+          if(next)selection.select(next.want);
+          else {finishSetup();TAB='today'}
         }
         render();scrollTo(0,0);
         app.querySelector('.fw-saved [data-fw="open"]')?.focus({preventScroll:true});
@@ -249,5 +293,5 @@ function createFocusWeek({model,art,currentWave,calendar}){
       }
     }
   });
-  return {open,invitation,summary,today,openWeek,project,update,hasWeek:()=>!!saved()};
+  return {open,invitation,summary,today,openWeek,project,update,busyFor,available,conflicts,hasWeek:()=>originals().length>0};
 }
