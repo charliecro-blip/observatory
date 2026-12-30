@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Astrowaves">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="astrowaves-build" content="Web 86ae658f">
+<meta name="astrowaves-build" content="Web d939b7d7">
 <title>Astrowaves</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F3EEE4">
@@ -555,6 +555,8 @@ body:has(.ff){transition:none}
 .fi-check small,.fi-calendar small,.fi-calendar p,.fv .fi-calendar p{display:block;font:400 16px/1.3 var(--text);color:var(--muted);margin:5px 0 0;text-wrap:pretty}
 .fi-calendar{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;border-block:1px solid color-mix(in srgb,var(--ink) 18%,transparent);padding:9px 0;margin:13px 0}
 .fi-calendar p{width:100%;text-align:left}
+.fi-holds{width:100%;text-align:left;padding:2px 0 3px}
+.fi-calendar .fi-holds p,.fv .fi-calendar .fi-holds p{color:var(--ink);font-size:18px}
 .fi-calendar small{flex:1 1 150px;font-size:15px;margin:0}
 .ff-badge .fi-calendar{border:0}
 .ff-badge details{margin-top:6px;color:var(--accent)}
@@ -729,7 +731,7 @@ body:has(.ff){transition:none}
 </div></nav>
 <div id="layer"></div>
 
-<script src="./core.js?v=86ae658f"></script>
+<script src="./core.js?v=d939b7d7"></script>
 <script>
 (function () {
 'use strict';
@@ -1391,6 +1393,9 @@ function pickCard(k) {
     var next = nextActivity(k.pg);
     return h + '<div class="small muted">' + k.status.label + '</div>' + (next ? '<div class="acts">' + next + '</div>' : '') + '</div>';
   }
+  // A full week already has one explanation and a way to change the
+  // calendar check above Today. Don't repeat an empty card per activity.
+  if (!w && typeof firstVisit !== 'undefined' && firstVisit && firstVisit.closed()) return '';
   if (!w) return h + '<p class="small" style="margin:4px 0 0">Nothing stands out this coming week, but Now shows what each hour suits.</p></div>';
   var at = w.offered || w.at || w.start;
   h += '<div class="pt"><span class="time num">' + (k.today ? '' : '<span class="pday">' + esc(dayName(at)) + '</span> ') + hm(at) + '<small>' + ap(at) + '</small></span><span class="pw">' + (S.glyphs && GL[w.planet] ? '<span class="g" style="font-style:normal">' + GL[w.planet] + V + '</span> ' : '') + esc(word(w.planet, gl)) + '</span></div>';
@@ -6129,7 +6134,8 @@ function intakeArt() {
 }
 
 // Only the hosted setup uses this endpoint. The profile, chart and selected
-// activity never go with the request. Only occupied intervals come back.
+// activity never go with the request. The server returns merged intervals
+// and a count of dates covered by all-day events, without event details.
 function createIntakeCalendar() {
   const lifetime = 10 * 60000;
   let requested = false, status = 'off', active = null, revision = 0;
@@ -6155,7 +6161,11 @@ function createIntakeCalendar() {
     OB.firstSuggestion = null;
     revision++;
   }
-  function valid(check, zone, now) {
+  function valid(check, zone, now, skip) {
+    const allDay = check?.allDay;
+    if (allDay !== undefined && (!allDay || !check.connected || !Number.isInteger(allDay.days) ||
+        allDay.days < 0 || allDay.days > 7 || allDay.ignored !== skip)) return false;
+    if (skip && check?.connected && !allDay) return false;
     return check && typeof check.connected === 'boolean' && Number.isFinite(check.checkedAt) &&
       check.checkedAt <= +now + 60000 && +now - check.checkedAt < lifetime &&
       check.from === +Sky.localAt(now, zone, 0) && check.until === +Sky.localAt(now, zone, 168) &&
@@ -6169,7 +6179,7 @@ function createIntakeCalendar() {
     else return false;
     return true;
   }
-  async function check() {
+  async function check(skip = active?.allDay?.ignored === true) {
     requested = true;
     reset('loading');
     const id = counter, session = credentials(), zone = tz(), started = Date.now();
@@ -6177,7 +6187,8 @@ function createIntakeCalendar() {
     controller = new AbortController();
     timeout = setTimeout(() => controller?.abort(), 10000);
     try {
-      const response = await fetch('/api/integrations/google-cal/waves-availability?tz=' + encodeURIComponent(zone), {
+      const query = encodeURIComponent(zone) + (skip ? '&allDay=skip' : '');
+      const response = await fetch('/api/integrations/google-cal/waves-availability?tz=' + query, {
         method:'GET', mode:'same-origin', redirect:'error', cache:'no-store', referrerPolicy:'no-referrer',
         signal:controller.signal, headers:{'x-tester-id':session.owner, 'x-session-token':session.token}
       });
@@ -6187,9 +6198,9 @@ function createIntakeCalendar() {
       if (current?.owner !== session.owner || current.token !== session.token ||
           response.status === 401 || response.status === 403) { status = 'session'; return; }
       if (tz() !== zone || !S.loc) { status = 'expired'; return; }
-      if (!valid(data,zone,new Date())) { status = 'offline'; return; }
+      if (!valid(data,zone,new Date(),skip)) { status = 'offline'; return; }
       BUSY = data.busy.map(b => ({title:'Busy',start:new Date(b.start),end:new Date(b.end),free:false}));
-      active = {owner:session.owner, zone, started, from:data.from, until:data.until, checkedAt:data.checkedAt,
+      active = {owner:session.owner, zone, started, from:data.from, until:data.until, checkedAt:data.checkedAt, allDay:data.allDay,
         expires:Math.min(+Sky.localAt(new Date(),zone,24), Math.min(started,data.checkedAt) + lifetime)};
       status = data.connected ? 'ready' : 'compass';
       revision++;
@@ -6203,7 +6214,20 @@ function createIntakeCalendar() {
     return `<label class="fi-check"><input type="checkbox" id="fi-use" ${requested?'checked':''}>
       <span>Check my calendar<small>Find openings over the next seven days using busy times from Compass and Google Calendar.</small></span></label>`;
   }
+  const closed = () => !!active && BUSY.some(b => +b.start <= Date.now() && +b.end >= active.until);
+  function summary() {
+    if (status==='compass') return 'Using Compass plans only';
+    return active?.allDay?.ignored ? 'Using Compass plans and timed Google events' : 'Using Compass and Google Calendar';
+  }
   function panel() {
+    const allDay = active?.allDay;
+    const full = allDay?.days===7 && !allDay.ignored;
+    const days = allDay?.days;
+    const message = !allDay ? '' : allDay.ignored
+      ? 'For this preview, only timed Google events and Compass plans count as busy.'
+      : full ? 'All-day events in Google Calendar cover all seven days.'
+      : days ? 'All-day events in Google Calendar cover '+days+' full '+(days===1?'day.':'days.')
+      : 'An all-day event overlaps part of this week.';
     const label = {
       off:'', loading:'Checking the next seven days…',
       session:'Sign in to Compass in this browser, then come back and check again.',
@@ -6216,6 +6240,9 @@ function createIntakeCalendar() {
     const link = (status==='session'||status==='compass'||status==='offline')
       ? '<a href="/#day-calendar" target="_blank" rel="noopener noreferrer">Open Compass</a>' : '';
     return `<div class="fi-calendar" role="status">
+      ${closed()&&!full?'<p>Your calendar has no openings left in the next seven days.</p>':''}
+      ${message?`<div class="fi-holds"><p>${esc(message)}</p>
+        ${button(allDay.ignored?'include':'skip',allDay.ignored?'Include all-day events':'Skip all-day events')}</div>`:''}
       ${label?`<p>${esc(label)}</p>`:''}
       ${link}${status==='loading'?'':button('check',status==='off'?'Check my calendar':'Check again')}
       ${status==='off'?'':button('off',active?'Ignore busy times':'Continue without my calendar')}
@@ -6226,7 +6253,7 @@ function createIntakeCalendar() {
     requested = on;
     if (!on) reset('off');
   }
-  return {check, refresh, panel, optIn, want, requested:()=>requested,
+  return {check, refresh, panel, optIn, want, closed, summary, requested:()=>requested,
     status:()=>status, revision:()=>revision, checked:()=>!!active,
     covers:(start,end)=>!active || (+start>=active.from && +end<=active.until),
     pending:()=>requested && !active && status!=='off',
@@ -6509,7 +6536,7 @@ function createFocusWeek({model,art,currentWave,calendar}){
         const place=cfg.enabled.length<cfg.count?'on the days you chose':calendar.checked()?'around your calendar':'in the hours left this week';
         return n+' of '+cfg.count+' sessions fit '+place+'.';
       }
-      case 'no-wave':return calendar.checked()?'No full session fits around your plans in those hours. Try another day or a shorter session.':'A shorter session or a different day may leave room for a wave.';
+      case 'no-wave':return calendar.closed()?'':calendar.checked()?'No full session fits around your plans in those hours. Try another day or a shorter session.':'A shorter session or a different day may leave room for a wave.';
       default:return '';
     }
   }
@@ -6820,8 +6847,9 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       <h1 class="fv-title">${idea?motif(idea.icon):art[image(state.activity)]} <span>${esc(goalName(gl))}</span></h1>
       ${chart}
       <div id="fv-compare">${comparison}</div>
-      ${personal}
+      ${calendar.closed()?'':personal}
       ${calendar.panel()}
+      ${calendar.closed()?personal:''}
       ${week.invitation(gl,w)}
       <button class="fv-cta" type="button" data-act="ob-done">See my day ${arrow}</button>
       ${w?`<button class="fv-link" type="button" data-fv="calendar">Calendar options for <span id="fv-stamp">${esc(tm(w.offered || w.at || w.start))}</span></button>`:''}
@@ -6936,7 +6964,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     return `<div class="ff-badge">
       <div class="between"><strong>${label}</strong><button class="ff-text" data-fi="restart">Restart</button><a class="fi-exit" href="./">Exit</a></div>
       <span>Changes here last until you exit or refresh.</span>
-      ${calendar.pending()?calendar.panel():calendar.checked()?`<details><summary>${calendar.status()==='ready'?'Using Compass and Google Calendar':'Using Compass plans only'}</summary>${calendar.panel()}</details>`:''}
+      ${calendar.pending()||calendar.closed()?calendar.panel():calendar.checked()?`<details><summary>${calendar.summary()}</summary>${calendar.panel()}</details>`:''}
       </div>`;
   }
   return {invite,chart,ideas,afterBirth,handle,result,where,badge,connected,returnIdeas,
@@ -7175,7 +7203,7 @@ function createFirstVisit() {
     }
     OB.firstSuggestion=w || null;
     plot=w ? dayPlot(w) : null;
-    const fallback=`<p>${calendar.checked()?'No full session stands out around your plans this week.':'No time stands out in the hours you chose this week.'}</p><button class="fv-link" data-fv="city">Change my hours</button>`;
+    const fallback=calendar.closed()?'':`<p>${calendar.checked()?'No full session stands out around your plans this week.':'No time stands out in the hours you chose this week.'}</p><button class="fv-link" data-fv="city">Change my hours</button>`;
     const comparison=compareChart();
     return journey.result({gl,w,chart:w?graph():fallback,comparison});
   }
@@ -7323,8 +7351,8 @@ function createFirstVisit() {
     render();
     journey.updateWeek();
   }
-  async function check() {
-    const pending=calendar.check();
+  async function check(skip) {
+    const pending=calendar.check(skip);
     refreshView();
     await pending;
     refreshView();
@@ -7340,6 +7368,8 @@ function createFirstVisit() {
     const control=e.target.closest('[data-fi]');
     if (!control) return;
     if (control.dataset.fi==='check') check();
+    if (control.dataset.fi==='skip') check(true);
+    if (control.dataset.fi==='include') check(false);
     if (control.dataset.fi==='off') {calendar.want(false);refreshView()}
     if (control.dataset.fi==='restart') location.reload();
   });
@@ -7369,7 +7399,7 @@ function createFirstVisit() {
     return chart;
   }
   return {page,...journey,cityChosen,refresh:calendar.refresh,commit,positions,
-    covers:calendar.covers,pending:calendar.pending};
+    covers:calendar.covers,pending:calendar.pending,closed:calendar.closed};
 }
 
 if (COMPASS_WEB || (HOST && HOST.native)) {

@@ -189,8 +189,9 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       <h1 class="fv-title">${idea?motif(idea.icon):art[image(state.activity)]} <span>${esc(goalName(gl))}</span></h1>
       ${chart}
       <div id="fv-compare">${comparison}</div>
-      ${personal}
+      ${calendar.closed()?'':personal}
       ${calendar.panel()}
+      ${calendar.closed()?personal:''}
       ${week.invitation(gl,w)}
       <button class="fv-cta" type="button" data-act="ob-done">See my day ${arrow}</button>
       ${w?`<button class="fv-link" type="button" data-fv="calendar">Calendar options for <span id="fv-stamp">${esc(tm(w.offered || w.at || w.start))}</span></button>`:''}
@@ -305,7 +306,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     return `<div class="ff-badge">
       <div class="between"><strong>${label}</strong><button class="ff-text" data-fi="restart">Restart</button><a class="fi-exit" href="./">Exit</a></div>
       <span>Changes here last until you exit or refresh.</span>
-      ${calendar.pending()?calendar.panel():calendar.checked()?`<details><summary>${calendar.status()==='ready'?'Using Compass and Google Calendar':'Using Compass plans only'}</summary>${calendar.panel()}</details>`:''}
+      ${calendar.pending()||calendar.closed()?calendar.panel():calendar.checked()?`<details><summary>${calendar.summary()}</summary>${calendar.panel()}</details>`:''}
       </div>`;
   }
   return {invite,chart,ideas,afterBirth,handle,result,where,badge,connected,returnIdeas,

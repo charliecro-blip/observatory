@@ -65,6 +65,14 @@ The setup preview uses the same readings as You. Each suggested activity has a s
 - Check my calendar
 - Find openings over the next seven days using busy times from Compass and Google Calendar.
 - Skip busy times in Compass.
+- All-day events in Google Calendar cover all seven days.
+- All-day events in Google Calendar cover {n} full {day/days}.
+- An all-day event overlaps part of this week.
+- Skip all-day events
+- For this preview, only timed Google events and Compass plans count as busy.
+- Include all-day events
+- Using Compass plans and timed Google events
+- Your calendar has no openings left in the next seven days.
 - Sign in to Compass in this browser, then come back and check again.
 - We checked your Compass plans. Google Calendar isn’t connected.
 - We couldn’t check your whole calendar. You can try again or look at times without it.

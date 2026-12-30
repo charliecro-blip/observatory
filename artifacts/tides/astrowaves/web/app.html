@@ -941,6 +941,9 @@ function pickCard(k) {
     var next = nextActivity(k.pg);
     return h + '<div class="small muted">' + k.status.label + '</div>' + (next ? '<div class="acts">' + next + '</div>' : '') + '</div>';
   }
+  // A full week already has one explanation and a way to change the
+  // calendar check above Today. Don't repeat an empty card per activity.
+  if (!w && typeof firstVisit !== 'undefined' && firstVisit && firstVisit.closed()) return '';
   if (!w) return h + '<p class="small" style="margin:4px 0 0">Nothing stands out this coming week, but Now shows what each hour suits.</p></div>';
   var at = w.offered || w.at || w.start;
   h += '<div class="pt"><span class="time num">' + (k.today ? '' : '<span class="pday">' + esc(dayName(at)) + '</span> ') + hm(at) + '<small>' + ap(at) + '</small></span><span class="pw">' + (S.glyphs && GL[w.planet] ? '<span class="g" style="font-style:normal">' + GL[w.planet] + V + '</span> ' : '') + esc(word(w.planet, gl)) + '</span></div>';

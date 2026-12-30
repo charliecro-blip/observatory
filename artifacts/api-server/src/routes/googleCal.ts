@@ -5,7 +5,7 @@ import { accountSessions, googleCalTokens, planningWindows } from "@workspace/db
 import { and, eq, gt, lt } from "drizzle-orm";
 import { hashSessionToken, verifySession } from "../lib/accountAuth.js";
 import { isValidTimeZone } from "../lib/localday.js";
-import { intakeRange, mergeBusyTimes } from "../lib/wavesAvailability.js";
+import { fullDates, intakeRange, mergeBusyTimes } from "../lib/wavesAvailability.js";
 import {
   busyTimes, CalendarReadError, isCalendarMode, primaryEmail, readGoogleCalendars,
 } from "../lib/googleCalendar.js";
@@ -213,20 +213,25 @@ router.get("/integrations/google-cal/events", async (req, res) => {
   }
 });
 
-// The timing engine asks for intervals only. Its time budget covers token
-// refresh and pagination too. It must know when it could not check the day.
+// The availability budget covers token refresh and pagination too.
+async function googleAvailability(testerId: string, start: string, end: string) {
+  const signal = AbortSignal.timeout(3500);
+  const row = await connection(testerId);
+  if (!row) return null;
+  const token = await refreshAccessToken(row, signal);
+  if (!token) throw new Error("Could not refresh calendar");
+  return readGoogleCalendars({
+    token, start, end, mode: row.calendarMode ?? "primary", signal, availabilityOnly: true,
+  });
+}
+
+// The timing engine always includes all-day commitments.
 export async function fetchGcalBusy(testerId: string, startIso: string, endIso: string): Promise<{
   ok: boolean; connected: boolean; busy: { startMs: number; endMs: number }[];
 }> {
-  const signal = AbortSignal.timeout(3500);
   try {
-    const row = await connection(testerId);
-    if (!row) return { ok: true, connected: false, busy: [] };
-    const token = await refreshAccessToken(row, signal);
-    if (!token) return { ok: false, connected: true, busy: [] };
-    const calendar = await readGoogleCalendars({
-      token, start: startIso, end: endIso, mode: row.calendarMode ?? "primary", signal, availabilityOnly: true,
-    });
+    const calendar = await googleAvailability(testerId, startIso, endIso);
+    if (!calendar) return { ok: true, connected: false, busy: [] };
     return { ok: true, connected: true, busy: busyTimes(calendar) };
   } catch {
     return { ok: false, connected: true, busy: [] };
@@ -247,26 +252,35 @@ router.get("/integrations/google-cal/waves-availability", async (req, res) => {
     res.status(400).json({ error: "invalid_timezone" });
     return;
   }
+  const skip = req.query.allDay === "skip";
+  if (req.query.allDay !== undefined && !skip) {
+    res.status(400).json({ error: "invalid_all_day_filter" });
+    return;
+  }
   const span = intakeRange(new Date(), zone);
   const start = new Date(span.from), end = new Date(span.until);
   try {
     const [google, planned] = await Promise.all([
-      fetchGcalBusy(owner, start.toISOString(), end.toISOString()),
+      googleAvailability(owner, start.toISOString(), end.toISOString()),
       db.select({ start: planningWindows.startTime, end: planningWindows.endTime })
         .from(planningWindows).where(and(
           eq(planningWindows.testerId, owner), eq(planningWindows.adHoc, false),
           lt(planningWindows.startTime, end), gt(planningWindows.endTime, start),
         )),
     ]);
-    if (!google.ok) {
-      res.status(503).json({ error: "calendar_unavailable" });
-      return;
-    }
+    // Partition before merging so that removing a date-only hold can never
+    // open up the timed meetings or Compass plans underneath it.
+    const blocks = (allDay: boolean) => google ? busyTimes({
+      ...google, entries: google.entries.filter(({ event }) => event.allDay === allDay),
+    }).map(b => ({ start: b.startMs, end: b.endMs })) : [];
+    const holds = mergeBusyTimes(span, blocks(true));
     const busy = mergeBusyTimes(span, [
-      ...google.busy.map(b => ({ start: b.startMs, end: b.endMs })),
+      ...(skip ? [] : holds), ...blocks(false),
       ...planned.map(b => ({ start: +b.start, end: +b.end })),
     ]);
-    res.json({ ...span, connected: google.connected, busy });
+    const allDay = google && (holds.length || skip)
+      ? { days: fullDates(span, zone, holds), ignored: skip } : undefined;
+    res.json({ ...span, connected: !!google, busy, allDay });
   } catch {
     res.status(503).json({ error: "calendar_unavailable" });
   }
