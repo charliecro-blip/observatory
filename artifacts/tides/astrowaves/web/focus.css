@@ -1,5 +1,4 @@
-/* The sky illustration offers one route into the question. Keep the
-   existing type, paper, glyphs and local light of the web app. */
+/* Keep the existing type, paper, glyphs and local light of the web app. */
 /* When choosing a city across the world changes day to night, update
    both the paper and the foreground together. */
 body:has(.ff){transition:none}
@@ -12,6 +11,7 @@ body:has(.ff){transition:none}
 .ff .fv-head .fv-indicator+.fi-exit{margin-left:6px}
 .ff .fi-check{display:flex;align-items:start;gap:12px;margin:18px 0 14px;font:550 19px/1.23 var(--text);cursor:pointer;color:var(--ink)}
 .fi-check input{appearance:auto;accent-color:var(--accent);width:21px;height:21px;flex:none;margin:1px 0 0}
+.ff label.fi-include{margin:-6px 0 0 33px;align-items:center;min-height:44px;font-size:17px}
 .fi-check small,.fi-calendar small,.fi-calendar p,.fv .fi-calendar p{display:block;font:400 16px/1.3 var(--text);color:var(--muted);margin:5px 0 0;text-wrap:pretty}
 .fi-calendar{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;border-block:1px solid color-mix(in srgb,var(--ink) 18%,transparent);padding:9px 0;margin:13px 0}
 .fi-calendar p{width:100%;text-align:left}
@@ -24,14 +24,20 @@ body:has(.ff){transition:none}
 #fi-chart-status:not(:empty){color:var(--muted);margin:4px 0 14px}
 .ff .fv-open>.fv-intro,.ff #fv-next:disabled{display:none}
 .ff .fv-open h1,.ff-ideas h1,.ff-birth h1{text-wrap:balance}
+.ff .fv-open h1{margin-bottom:clamp(19px,3.4vh,32px)}
 .ff .ff-invite:not(.btn){display:flex;align-items:center;gap:14px;width:100%;padding:16px 14px 16px 11px;margin:21px 0 0;text-align:left;border-radius:17px;background:color-mix(in srgb,var(--fv-water) 9%,var(--bg));color:var(--fv-blue);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fv-water) 32%,transparent)}
 .ff-invite .ff-map{width:66px;flex:none;color:var(--fv-water)}
 .ff-invite span{font:400 22px/1.16 var(--display);color:var(--ink);flex:1}
 .ff-invite small{display:block;font:400 17px/1.2 var(--text);color:var(--muted);margin-top:6px;text-wrap:pretty}
 .ff-invite>.icon{width:21px}
-.ff-divider{display:flex;align-items:center;margin:23px 0 12px;gap:12px;color:var(--muted);font-size:16px}
+.ff-divider{display:flex;align-items:center;margin:17px 0 10px;gap:12px;color:var(--muted);font-size:17px}
 .ff-divider::before,.ff-divider::after{content:'';border-top:1px solid var(--fv-rule);flex:1}
-.ff .fv-examples{margin:0 0 20px}
+.ff .fv-open label{display:block;font:600 19px/1.25 var(--text)}
+.ff .fv-open .fv-select{margin-bottom:21px}
+.ff .fv-open .ff-invite:not(.btn){margin-top:0;padding-block:10px}
+.ff .fv-open .ff-map{width:43px}
+.ff .fv-open .ff-invite span{font:600 20px/1.15 var(--text)}
+.ff .fv-examples{margin:9px 0 0}
 .ff .fv-examples button{box-shadow:none;padding-block:5px 10px;border-radius:12px}
 .ff .fv-examples button[aria-pressed=true]{box-shadow:inset 0 0 0 1.4px var(--fv-water)}
 .ff .fv-examples .motif{width:48px;height:48px}
@@ -56,13 +62,12 @@ body:has(.ff){transition:none}
 .ff-privacy,.ff-badge{text-align:center;font-size:15px;color:var(--muted);margin:8px 0}
 .ff .ff-privacy,.fw .ff-privacy{font-size:15px;margin:8px 0 0}
 .ff-badge{border-bottom:1px solid color-mix(in srgb,var(--ink) 20%,transparent);padding:5px 0 12px;margin-bottom:12px}
-.ff-sample{display:flex;align-items:center;justify-content:space-between;gap:9px;font-size:16px;color:var(--muted)}
-.ff-sample .ff-text{text-align:right}
 .ff-ideas h1{font-size:clamp(29px,7.7vw,36px);margin-bottom:9px}
 #ff-list{margin:12px 0;border-block:1px solid var(--fv-rule)}
 .ff-ideas .ff-idea{padding:16px 0 15px}
 .ff-row{display:flex;align-items:center;gap:11px;width:100%;text-align:left;scroll-margin-top:20px}
 .ff-row span{flex:1}
+.ff-row small{font:500 16px/1.2 var(--text);color:var(--muted);white-space:nowrap}
 .ff-row .motif{color:var(--fv-gold);width:42px;height:42px;flex:none}
 .ff-row .icon{color:var(--fv-blue)}
 .ff .ff-row:not(h2){font:550 20px/1.16 var(--text);padding:10px 0;color:var(--ink)}
@@ -162,7 +167,7 @@ body:has(.ff){transition:none}
 @media(max-height:740px){
  .ff .ff-invite:not(.btn){margin-top:13px}
  .ff-divider{margin:16px 0 5px}
- .ff .fv-examples{margin-bottom:11px}
+ .ff .fv-open .fv-select{margin-bottom:15px}
  .ff .fv-idea .fv-cta:not(.btn){margin-top:7px}
  .ff .fv-head{margin-bottom:15px}
 }

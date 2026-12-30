@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Astrowaves">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="astrowaves-build" content="Web d939b7d7">
+<meta name="astrowaves-build" content="Web 2506f52f">
 <title>Astrowaves</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F3EEE4">
@@ -467,9 +467,8 @@ textarea { min-height: 84px; resize: vertical; }
 .fv-city>span{right:auto;left:12px}
 .fv-city #ob-city,.fv-select select{appearance:none;padding-right:36px;text-overflow:ellipsis}
 .fv-city #ob-city{padding-left:46px}
-.fv-match{margin:12px 0 0}
-.fv-match-label{display:block;margin:0 0 5px}
-.fv-match-label:empty{display:none}
+.fv-match{margin:8px 0 0;font:400 16px/1.3 var(--text);color:var(--muted)}
+.fv-match:empty{display:none}
 .fv-select select{border:0;border-radius:0;border-bottom:1px solid var(--fv-rule);padding-left:1px;background:transparent;color:var(--fv-blue);font-weight:560;min-height:44px}
 .fv-select select option,.fv-select optgroup{background:var(--surface);color:var(--ink)}
 .fv .fv-cta:not(.btn){background:var(--fv-blue);color:var(--bg);margin:25px 0 5px;justify-content:center;width:100%;min-height:54px;border-radius:13px;font:600 19px/1.15 var(--text);padding:12px}
@@ -538,8 +537,7 @@ textarea { min-height: 84px; resize: vertical; }
   .fv .fv-cta:not(.btn){margin-top:14px}
 }
 
-/* The sky illustration offers one route into the question. Keep the
-   existing type, paper, glyphs and local light of the web app. */
+/* Keep the existing type, paper, glyphs and local light of the web app. */
 /* When choosing a city across the world changes day to night, update
    both the paper and the foreground together. */
 body:has(.ff){transition:none}
@@ -552,6 +550,7 @@ body:has(.ff){transition:none}
 .ff .fv-head .fv-indicator+.fi-exit{margin-left:6px}
 .ff .fi-check{display:flex;align-items:start;gap:12px;margin:18px 0 14px;font:550 19px/1.23 var(--text);cursor:pointer;color:var(--ink)}
 .fi-check input{appearance:auto;accent-color:var(--accent);width:21px;height:21px;flex:none;margin:1px 0 0}
+.ff label.fi-include{margin:-6px 0 0 33px;align-items:center;min-height:44px;font-size:17px}
 .fi-check small,.fi-calendar small,.fi-calendar p,.fv .fi-calendar p{display:block;font:400 16px/1.3 var(--text);color:var(--muted);margin:5px 0 0;text-wrap:pretty}
 .fi-calendar{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;border-block:1px solid color-mix(in srgb,var(--ink) 18%,transparent);padding:9px 0;margin:13px 0}
 .fi-calendar p{width:100%;text-align:left}
@@ -564,14 +563,20 @@ body:has(.ff){transition:none}
 #fi-chart-status:not(:empty){color:var(--muted);margin:4px 0 14px}
 .ff .fv-open>.fv-intro,.ff #fv-next:disabled{display:none}
 .ff .fv-open h1,.ff-ideas h1,.ff-birth h1{text-wrap:balance}
+.ff .fv-open h1{margin-bottom:clamp(19px,3.4vh,32px)}
 .ff .ff-invite:not(.btn){display:flex;align-items:center;gap:14px;width:100%;padding:16px 14px 16px 11px;margin:21px 0 0;text-align:left;border-radius:17px;background:color-mix(in srgb,var(--fv-water) 9%,var(--bg));color:var(--fv-blue);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fv-water) 32%,transparent)}
 .ff-invite .ff-map{width:66px;flex:none;color:var(--fv-water)}
 .ff-invite span{font:400 22px/1.16 var(--display);color:var(--ink);flex:1}
 .ff-invite small{display:block;font:400 17px/1.2 var(--text);color:var(--muted);margin-top:6px;text-wrap:pretty}
 .ff-invite>.icon{width:21px}
-.ff-divider{display:flex;align-items:center;margin:23px 0 12px;gap:12px;color:var(--muted);font-size:16px}
+.ff-divider{display:flex;align-items:center;margin:17px 0 10px;gap:12px;color:var(--muted);font-size:17px}
 .ff-divider::before,.ff-divider::after{content:'';border-top:1px solid var(--fv-rule);flex:1}
-.ff .fv-examples{margin:0 0 20px}
+.ff .fv-open label{display:block;font:600 19px/1.25 var(--text)}
+.ff .fv-open .fv-select{margin-bottom:21px}
+.ff .fv-open .ff-invite:not(.btn){margin-top:0;padding-block:10px}
+.ff .fv-open .ff-map{width:43px}
+.ff .fv-open .ff-invite span{font:600 20px/1.15 var(--text)}
+.ff .fv-examples{margin:9px 0 0}
 .ff .fv-examples button{box-shadow:none;padding-block:5px 10px;border-radius:12px}
 .ff .fv-examples button[aria-pressed=true]{box-shadow:inset 0 0 0 1.4px var(--fv-water)}
 .ff .fv-examples .motif{width:48px;height:48px}
@@ -596,13 +601,12 @@ body:has(.ff){transition:none}
 .ff-privacy,.ff-badge{text-align:center;font-size:15px;color:var(--muted);margin:8px 0}
 .ff .ff-privacy,.fw .ff-privacy{font-size:15px;margin:8px 0 0}
 .ff-badge{border-bottom:1px solid color-mix(in srgb,var(--ink) 20%,transparent);padding:5px 0 12px;margin-bottom:12px}
-.ff-sample{display:flex;align-items:center;justify-content:space-between;gap:9px;font-size:16px;color:var(--muted)}
-.ff-sample .ff-text{text-align:right}
 .ff-ideas h1{font-size:clamp(29px,7.7vw,36px);margin-bottom:9px}
 #ff-list{margin:12px 0;border-block:1px solid var(--fv-rule)}
 .ff-ideas .ff-idea{padding:16px 0 15px}
 .ff-row{display:flex;align-items:center;gap:11px;width:100%;text-align:left;scroll-margin-top:20px}
 .ff-row span{flex:1}
+.ff-row small{font:500 16px/1.2 var(--text);color:var(--muted);white-space:nowrap}
 .ff-row .motif{color:var(--fv-gold);width:42px;height:42px;flex:none}
 .ff-row .icon{color:var(--fv-blue)}
 .ff .ff-row:not(h2){font:550 20px/1.16 var(--text);padding:10px 0;color:var(--ink)}
@@ -702,7 +706,7 @@ body:has(.ff){transition:none}
 @media(max-height:740px){
  .ff .ff-invite:not(.btn){margin-top:13px}
  .ff-divider{margin:16px 0 5px}
- .ff .fv-examples{margin-bottom:11px}
+ .ff .fv-open .fv-select{margin-bottom:15px}
  .ff .fv-idea .fv-cta:not(.btn){margin-top:7px}
  .ff .fv-head{margin-bottom:15px}
 }
@@ -731,7 +735,7 @@ body:has(.ff){transition:none}
 </div></nav>
 <div id="layer"></div>
 
-<script src="./core.js?v=d939b7d7"></script>
+<script src="./core.js?v=2506f52f"></script>
 <script>
 (function () {
 'use strict';
@@ -6139,6 +6143,9 @@ function intakeArt() {
 function createIntakeCalendar() {
   const lifetime = 10 * 60000;
   let requested = false, status = 'off', active = null, revision = 0;
+  // Keep the choice for retries and the week picker, even when the last
+  // check expired or there were no all-day entries in its date range.
+  let skipAllDay = true;
   let counter = 0, timeout, controller;
 
   function credentials() {
@@ -6179,8 +6186,9 @@ function createIntakeCalendar() {
     else return false;
     return true;
   }
-  async function check(skip = active?.allDay?.ignored === true) {
+  async function check(skip = skipAllDay) {
     requested = true;
+    skipAllDay = skip;
     reset('loading');
     const id = counter, session = credentials(), zone = tz(), started = Date.now();
     if (!session) { status = 'session'; return; }
@@ -6212,19 +6220,20 @@ function createIntakeCalendar() {
   }
   function optIn() {
     return `<label class="fi-check"><input type="checkbox" id="fi-use" ${requested?'checked':''}>
-      <span>Check my calendar<small>Find openings over the next seven days using busy times from Compass and Google Calendar.</small></span></label>`;
+      <span>Check my calendar<small>Find openings around my Compass plans and Google Calendar events over the next seven days.</small></span></label>
+      <label class="fi-check fi-include" ${requested?'':'hidden'}><input type="checkbox" id="fi-include" ${skipAllDay?'':'checked'}>
+        <span>Include all-day events</span></label>`;
   }
   const closed = () => !!active && BUSY.some(b => +b.start <= Date.now() && +b.end >= active.until);
   function summary() {
     if (status==='compass') return 'Using Compass plans only';
-    return active?.allDay?.ignored ? 'Using Compass plans and timed Google events' : 'Using Compass and Google Calendar';
+    return skipAllDay ? 'Using Compass plans and timed Google events' : 'Using Compass and Google Calendar';
   }
   function panel() {
     const allDay = active?.allDay;
     const full = allDay?.days===7 && !allDay.ignored;
     const days = allDay?.days;
-    const message = !allDay ? '' : allDay.ignored
-      ? 'For this preview, only timed Google events and Compass plans count as busy.'
+    const message = !allDay || allDay.ignored ? ''
       : full ? 'All-day events in Google Calendar cover all seven days.'
       : days ? 'All-day events in Google Calendar cover '+days+' full '+(days===1?'day.':'days.')
       : 'An all-day event overlaps part of this week.';
@@ -6234,26 +6243,31 @@ function createIntakeCalendar() {
       offline:'We couldn’t check your whole calendar. You can try again or look at times without it.',
       expired:'Your calendar needs a fresh check.',
       compass:'We checked your Compass plans. Google Calendar isn’t connected.',
-      ready:active ? 'Compass and Google Calendar checked at ' + tm(new Date(active.checkedAt)) + '.' : ''
+      ready:active ? (skipAllDay?'Checked Compass plans and timed Google events at ':'Checked Compass and Google Calendar at ') + tm(new Date(active.checkedAt)) + '.' : ''
     }[status];
     const button = (id,txt) => `<button type="button" data-fi="${id}">${txt}</button>`;
     const link = (status==='session'||status==='compass'||status==='offline')
       ? '<a href="/#day-calendar" target="_blank" rel="noopener noreferrer">Open Compass</a>' : '';
     return `<div class="fi-calendar" role="status">
       ${closed()&&!full?'<p>Your calendar has no openings left in the next seven days.</p>':''}
-      ${message?`<div class="fi-holds"><p>${esc(message)}</p>
-        ${button(allDay.ignored?'include':'skip',allDay.ignored?'Include all-day events':'Skip all-day events')}</div>`:''}
+      ${message?`<div class="fi-holds"><p>${esc(message)}</p></div>`:''}
       ${label?`<p>${esc(label)}</p>`:''}
+      ${status==='ready'?button(skipAllDay?'include':'skip',skipAllDay?'Include all-day events':'Skip all-day events'):''}
       ${link}${status==='loading'?'':button('check',status==='off'?'Check my calendar':'Check again')}
       ${status==='off'?'':button('off',active?'Ignore busy times':'Continue without my calendar')}
-      ${status==='off'?'<small>Skip busy times in Compass.</small>':''}
+      ${status==='off'?'<small>We’ll skip all-day events.</small>':''}
     </div>`;
   }
   function want(on) {
     requested = on;
-    if (!on) reset('off');
+    if (!on) { skipAllDay=true; reset('off'); }
   }
-  return {check, refresh, panel, optIn, want, closed, summary, requested:()=>requested,
+  function includeAllDay(on) {
+    if (skipAllDay===!on) return;
+    skipAllDay=!on;
+    if (active || status==='loading') reset('expired');
+  }
+  return {check, refresh, panel, optIn, want, includeAllDay, closed, summary, requested:()=>requested,
     status:()=>status, revision:()=>revision, checked:()=>!!active,
     covers:(start,end)=>!active || (+start>=active.from && +end<=active.until),
     pending:()=>requested && !active && status!=='off',
@@ -6288,7 +6302,17 @@ function weeklyFocusModel({P,Sky,Search,read}) {
     ['publish','Share a piece of work','pen',['Venus','Mercury','Jupiter','Pluto','Neptune']],
     ['host','Invite friends over','cups',['Sun','Jupiter','Venus','Mars','Uranus']],
     ['release','Let go of a habit','leaf',[]]
-  ].map(([act,title,icon,visitors])=>({act,title,icon,visitors,profile:Search.profile(act)}));
+  ].map(([act,title,icon,visitors])=>{
+    const profile=Search.profile(act);
+    return {act,title,icon,visitors,profile,minutes:P.GOALS[profile.want].dur};
+  });
+  // A few everyday options with the same duration the finder will use.
+  // They are prompts to choose from, with no implied transit or free time.
+  const starters = [
+    ['journal','What do you want to remember about today?'],
+    ['call-family','Who would you call if you had half an hour to catch up?'],
+    ['gentle-movement','Is there a walk you’ve been meaning to take?']
+  ].map(([act,prompt])=>({...catalogue.find(x=>x.act===act),id:'starter/'+act,prompt}));
   const slow=new Set(['Jupiter','Saturn','Uranus','Neptune','Pluto']);
   const outer=new Set(['Uranus','Neptune','Pluto']);
   const dayMS=86400000;
@@ -6398,13 +6422,13 @@ function weeklyFocusModel({P,Sky,Search,read}) {
       reason:!days.some(d=>d.allowed)?'days':!possible.length?'hours':!best.length?'no-wave':
         picks.length<count?'partial':''};
   }
-  return {catalogue,ideas,stamp,dates,schedule};
+  return {catalogue,starters,ideas,stamp,dates,schedule};
 }
 
 // The exact starts you choose live only in this tab. They do not write
 // anything to the calendar, the real profile or the synced Almanac.
 function createFocusWeek({model,art,currentWave,calendar}){
-  let kept=null,draft=null,defaultDuration=30;
+  let kept=null,draft=null;
   const textDate=dt=>parts(dt,{weekday:'short',month:'short',day:'numeric'});
   const number=n=>n+' '+(n===1?'time':'times');
   const choose=(a,b)=>a===b?' selected':'';
@@ -6437,8 +6461,7 @@ function createFocusWeek({model,art,currentWave,calendar}){
     pg.dur=selection.settings.minutes;
     pg.windows=selection.picks.map(r=>({...r,at:+r.peak===+r.start?r.start:null,inWeek:true}));
   }
-  function invitation(gl,w){
-    defaultDuration=w?.goal?.dur||30;
+  function invitation(){
     return `<button type="button" data-fw="open" class="ff-weeklink">${art.time}<span>Fit this into my week</span>${art.arrow}</button>`;
   }
   function open(skipWave=false){
@@ -6449,7 +6472,7 @@ function createFocusWeek({model,art,currentWave,calendar}){
     const time=!skipWave && !S.onboarded ? currentWave()?.start : null;
     const prior=previous?.picks.map(r=>[r.key,+r.start]) || (time?[[WaveSearch.iso(time,tz()),+time]]:[]);
     draft={goal:gl,gate:gate(gl),settings:previous?{...previous.settings,enabled:[...previous.settings.enabled]}:
-      {count:2,minutes:defaultDuration,period:'any',enabled:days.map(d=>d.key)},
+      {count:2,minutes:P.GOALS[gl.want].dur,period:'any',enabled:days.map(d=>d.key)},
       picks:[],byDay:new Map(prior)};
     edit();
   }
@@ -6656,8 +6679,8 @@ function createFocusWeek({model,art,currentWave,calendar}){
   return {open,invitation,summary,today,openWeek,project,update,hasWeek:()=>!!saved()};
 }
 
-// Follow a transit to an everyday activity, or start with an activity.
-// Either way the usual finder chooses the time over the user's city.
+// An activity and a city are enough to see a first wave. A saved chart
+// can inform the ideas, but choosing one never requires birth details.
 function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,currentWave,calendar}){
   const reading=YouReading.intake;
   const model=weeklyFocusModel({P,Sky,Search:WaveSearch,read:reading.read});
@@ -6665,7 +6688,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
   const savedBirth=S.birth;
   const sample={date:'1990-02-14',time:'09:30',city:'Austin',lat:30.2672,lon:-97.7431,
     tz:'America/Chicago',utc:'1990-02-14T15:30:00.000Z'};
-  let source='opening', chartBack='opening', sampleUTC='', chosen=null, focusID='', edits={};
+  let sampleUTC='', chosen=null, focusID='', edits={};
   const allIdeas=()=>model.ideas(natal(),!!S.birth?.time,new Date(),tz());
   const freshIdeas=()=>allIdeas().filter(q=>!S.goals.some(gl=>actOf(gl)===q.act));
   const isSample=()=>!!sampleUTC && S.birth?.utc===sampleUTC;
@@ -6683,27 +6706,22 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
   </svg>`;
   const motif=key=>art[key] || art[({trail:'weight',leaf:'flower',bowl:'cups',tools:'book',starburst:'lyre'})[key]] || art.book;
   const entry=(act,title,sub,graphic=smallMap)=>`<button type="button" class="ff-invite" data-fv="${act}">
-     ${graphic}<span>${esc(title)}<small>${esc(sub)}</small></span>${art.arrow}</button>`;
+     ${graphic}<span>${esc(title)}${sub?`<small>${esc(sub)}</small>`:''}</span>${art.arrow}</button>`;
   function invite(){
-    const readChart=!!natal();
-    return entry(readChart?'ideas':'discover','Help me choose',
-      readChart?where(S.birth===savedBirth?'See what my saved chart suggests for this week.':'See what my chart suggests for this week.'):'Get ideas for this week from my birth chart.')+
-      (readChart?`<button class="fv-link" type="button" data-fv="remove-chart">Continue without ${isSample()?'the sample':'my'} chart</button>`:'')+
-      `<div class="ff-divider">Or pick an activity</div>`;
+    return '<div class="ff-divider">or</div>'+entry('ideas','Help me choose');
   }
   function chart(){
-    const early=source==='opening', b=isSample()?{}:(S.birth || {});
+    const b=isSample()?{}:(S.birth || {});
     const fixed=Number.isFinite(b.offset);
     const hasZone=fixed || !!b.tz && !CITIES.some(c=>c[0]===b.city && c[3]===b.tz);
     const city=CITIES.map((c,i)=>({c,i})).sort((a,b)=>a.c[0].localeCompare(b.c[0],'en'));
     const zones=Array.from(new Set([...(Intl.supportedValuesOf?.('timeZone') || []),...TZS,'UTC',b.tz].filter(Boolean))).sort();
     const example=isSample()?'Back to the sample':'Try a sample chart';
-    const lead=early ? 'We’ll compare the planets this week with where they were when you were born and suggest a few activities to try.' :
-      'We’ll check the planets linked to your activity against your birth chart and show you whether your first pick changes.';
-    return head(chartBack,'Birth chart')+`<section class="fv-main ff-birth">
-      ${early?'':forActivity()}
-      <h1>${early?'What’s in focus this week?':'Does my timing change?'}</h1>
-      <p class="fv-intro">${lead}</p>
+    const editing=!!natal()&&!isSample();
+    return head('result','Birth chart')+`<section class="fv-main ff-birth">
+      ${S.goals[0]?forActivity():''}
+      <h1>${editing?'Edit birth details':'Does my timing change?'}</h1>
+      <p class="fv-intro">${editing?'We’ll use these details for this preview only.':'We’ll check the planets linked to your activity against your birth chart and show you whether your first pick changes.'}</p>
       ${savedBirth && (S.birth!==savedBirth || S.chartPaused)?'<button class="fv-link" type="button" data-fv="saved-chart">Use my saved Astrowaves chart</button>':''}
       <button type="button" class="fv-link" data-fv="compass-chart">Use my Compass chart</button>
       <div id="fi-chart-status" role="status" class="small"></div>
@@ -6723,7 +6741,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
         <button type="button" class="ff-text" data-fv="zone">${hasZone?'Choose a city instead':'Use a time zone instead'}</button>
         <p id="b-error" role="alert"></p>
         <p class="small">If you don’t know the time, we’ll use noon and skip the Moon’s birth position.</p>
-        <button type="button" class="fv-cta" data-act="birth">${early?'Show me some ideas':'Compare my times'} ${arrow}</button>
+        <button type="button" class="fv-cta" data-act="birth">${editing?'Update my wave':'Compare my times'} ${arrow}</button>
       </form>
       <button type="button" data-fv="sample" class="fv-link">${example}</button>
       <p class="small ff-privacy">Changes here last until you exit or refresh.</p>
@@ -6754,7 +6772,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
   function afterBirth(){
     S.chartPaused=false;
     sampleUTC=''; resetIdeas();
-    OB.step=source==='opening'?6:3;
+    OB.step=3;
   }
   async function importBirth(button) {
     const message=$('fi-chart-status');
@@ -6782,9 +6800,11 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     return {want:idea.profile.want,flavor:idea.act,label:edits[idea.id]?.trim()||idea.title,times:2,per:'any',show:'best'};
   }
   function ideasNow(){
-    return S.onboarded?freshIdeas():allIdeas();
+    if(S.onboarded)return freshIdeas();
+    const matches=allIdeas();
+    return matches.length?matches:model.starters;
   }
-  function reason(idea){
+  function reason(idea,folded=false){
     const x=idea.x;
     const link=WaveChart.connection(idea.act,x.planet);
     const names=x.body===x.planet ? x.body+(x.now?' at birth and now':' at birth and this week') :
@@ -6793,20 +6813,21 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       .replace('Why this reading?','Why this idea?')
       .replace(esc(link)+' ',esc(reading.aspectText(x))+' ')
       .replace('This reading follows the same planet as it moves through the sky today.','');
-    return `<div class="ff-reason">
-      <div class="ff-contact">${reading.orbit(x)}<div><div class="ff-date">${esc(reading.range(x))}</div>
+    const contact=`<div class="ff-contact">${reading.orbit(x)}<div><div class="ff-date">${esc(reading.range(x))}</div>
         <strong>${esc(names)}</strong><p>${esc(link)}</p></div>
-      </div>${why}</div>`;
+      </div>`;
+    return folded ? why.replace('</summary>',()=>'</summary>'+contact+reading.estimate())
+      : `<div class="ff-reason">${contact}${why}</div>`;
   }
   function rail(ideas,active){
     return ideas.map(q=>{
       const current=q.id===active.id;
-      const title=`${motif(q.icon)}<span>${esc(q.title)}</span>`;
+      const title=`${motif(q.icon)}<span>${esc(q.title)}</span>${q.minutes?`<small>${q.minutes} min</small>`:''}`;
       if(!current) return `<button type="button" class="ff-row" data-fv="other" data-key="${esc(q.id)}" aria-expanded="false">${title}${art.down}</button>`;
       return `<article class="ff-idea">
         <h2 class="ff-row" tabindex="-1" id="ff-idea">${title}</h2>
-        <p class="ff-proposal">${esc(activityPrompt(q.act,q.x.angle))}</p>
-        ${reason(q)}
+        <p class="ff-proposal">${esc(q.x?activityPrompt(q.act,q.x.angle):q.prompt)}</p>
+        ${q.x?reason(q,!S.onboarded):''}
         <details class="ff-name" ${edits[q.id]?'open':''}><summary>Put it in my own words</summary>
           <label for="ff-word">I’ll use the timing for ${esc(q.profile.name.toLowerCase())}.</label>
           <input id="ff-word" maxlength="140" autocomplete="off" placeholder="${esc(q.title)}" value="${esc(edits[q.id]||'')}">
@@ -6819,30 +6840,29 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
   function ideas(){
     const list=ideasNow(), active=list.find(i=>i.id===focusID)||list[0];
     focusID=active?.id||'';
-    return head('opening',where('Your birth chart'))+`<section class="fv-main ff-ideas">
+    const personal=!!active?.x;
+    return head('opening',where('Help me choose'))+`<section class="fv-main ff-ideas">
       <h1>Ideas for this week</h1>
-      ${isSample()?`<div class="ff-sample"><span>Feb 14, 1990 · Austin</span>
-        <button class="ff-text" type="button" data-fv="replace-chart">Use my chart</button></div>`:''}
-      ${active?`<div id="ff-list">${rail(list,active)}</div>`:
-        '<p>We didn’t find a close link between the sky this week and the parts of your chart we use for these activities.</p>'}
+      ${!personal && natal()?'<p>Your chart didn’t suggest a particular activity this week, so here are a few ideas to try.</p>':''}
+      <div id="ff-list">${rail(list,active)}</div>
       <button type="button" class="fv-link" data-fv="own">Choose my own activity</button>
-      ${reading.estimate()}
-      <details class="ff-how"><summary>How did you choose?</summary><p>We look for a moving planet that comes close to a particular angle with a planet in your birth chart. Astrologers call that a transit. We look at the next seven days and give more weight to close angles and slower planets.</p>
-      <p>Each idea uses a different part of your chart. Once you choose one, the sky over your city and your birth chart help us find a time for it.</p></details>
-      ${isSample()?'':'<button type="button" class="fv-link" data-fv="replace-chart">Edit birth details</button>'}
+      ${personal?`<details class="ff-how"><summary>How did you choose?</summary><p>We look for a moving planet that comes close to a particular angle with a planet in your birth chart. Astrologers call that a transit. We look at the next seven days and give more weight to close angles and slower planets.</p>
+      <p>Each idea uses a different part of your chart. Once you choose one, the sky over your city and your birth chart help us find a time for it.</p></details>`:''}
     </section>`;
   }
   function result({gl,w,chart,comparison}){
     const idea=chosen && chosen.act===actOf(gl)?chosen:null;
     const backToIdeas=`<button class="fv-link" type="button" data-fv="ideas">See the other ideas</button>`;
+    const chartOptions=`${isSample()?'':'<button type="button" class="fv-link" data-fv="replace-chart">Edit birth details</button>'}
+      <button type="button" class="fv-link" data-fv="pause-chart">Try without ${isSample()?'the sample':'my'} chart</button>`;
     let personal='';
-    if(!natal()) personal=entry('chart','Would my first pick change?','Compare times with your birth chart.');
-    else if(idea) personal=`<details class="ff-reminder"><summary>Why this activity this week? ${art.down}</summary>
+    if(!natal()) personal=w?entry('chart','Would my first pick change?','Compare times with your birth chart.'):'';
+    else if(idea?.x) personal=`<details class="ff-reminder"><summary>Why this activity this week? ${art.down}</summary>
       <p>${esc(activityPrompt(idea.act,idea.x.angle))}</p>${reason(idea)}
       <p class="small">This transit suggested the activity, while the timing also takes the sky over your city into account.</p>
-      ${backToIdeas}</details>`;
-    else personal=`<details class="ff-reminder"><summary>What’s happening in my chart? ${art.down}</summary>
-      ${YouReading.first(gl) || '<p>There’s no clear reading for this activity with the details you gave us.</p>'}</details>`;
+      ${backToIdeas}${chartOptions}</details>`;
+    else personal=`<details class="ff-reminder"><summary>${isSample()?'What’s in the sample chart?':'What’s happening in my chart?'} ${art.down}</summary>
+      ${YouReading.first(gl) || '<p>There’s no clear reading for this activity with the details you gave us.</p>'}${chartOptions}</details>`;
     return head('city',where('Your first wave'))+`<section class="fv-main fv-final">
       <h1 class="fv-title">${idea?motif(idea.icon):art[image(state.activity)]} <span>${esc(goalName(gl))}</span></h1>
       ${chart}
@@ -6850,7 +6870,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       ${calendar.closed()?'':personal}
       ${calendar.panel()}
       ${calendar.closed()?personal:''}
-      ${week.invitation(gl,w)}
+      ${week.invitation()}
       <button class="fv-cta" type="button" data-act="ob-done">See my day ${arrow}</button>
       ${w?`<button class="fv-link" type="button" data-fv="calendar">Calendar options for <span id="fv-stamp">${esc(tm(w.offered || w.at || w.start))}</span></button>`:''}
       ${isSample()?'<button class="fv-link" type="button" data-fv="replace-chart">Use my own chart</button>':''}
@@ -6859,13 +6879,14 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
   function handle(el){
     const a=el.dataset.fv;
     switch(a){
-      case 'remove-chart':
-        delete S.birth;sampleUTC='';resetIdeas();state.baseline=null;
-        save();go(0);break;
+      case 'pause-chart':
+        if(isSample()){S.birth=savedBirth;sampleUTC=''}
+        S.chartPaused=true;resetIdeas();state.baseline=null;
+        save();go(3);break;
       case 'opening':case 'own':
         if(isSample() && a==='own'){delete S.birth;sampleUTC='';resetIdeas()}
         S.goals=[];chosen=null;state.baseline=null;
-        state.activity=state.text.trim()?(WaveSearch.match(state.text)?.act||state.explicit):state.explicit;
+        state.activity=state.explicit || state.matched;
         save();go(0);break;
       case 'show-wave':case 'early-week':{
         const i=$('ob-city').value;
@@ -6877,8 +6898,6 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       }
       case 'saved-chart':S.birth=savedBirth;afterBirth();save();render();break;
       case 'compass-chart':importBirth(el);break;
-      case 'discover':
-        source='opening';chartBack='opening'; go(5);break;
       case 'zone':{
         const byZone=!$('ff-city').hidden;
         $('ff-city').hidden=byZone;$('ff-zone').hidden=!byZone;
@@ -6894,14 +6913,10 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
           resetIdeas(); S.chartPaused=false;
           save();
         }
-        go(source==='opening'?6:3);break;
+        go(3);break;
       }
-      case 'replace-chart':
-        source=OB.step===3?'result':'opening';
-        chartBack=source==='result'?'result':'ideas';
-        go(5);break;
-      case 'ideas':
-        source='opening';go(6);break;
+      case 'replace-chart':go(5);break;
+      case 'ideas':go(6);break;
       case 'other':{
         const list=ideasNow(),active=list.find(i=>i.id===el.dataset.key);
         if(!active){if(S.onboarded)revisit();else go(6);break}
@@ -6928,7 +6943,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     if(e.target.id==='ff-word') edits[focusID]=e.target.value;
   });
   function connected(){
-    if(S.birth && chosen && S.goals[0] && actOf(S.goals[0])===chosen.act)reading.follow(S.goals[0],chosen.x);
+    if(S.birth && !S.chartPaused && chosen?.x && S.goals[0] && actOf(S.goals[0])===chosen.act)reading.follow(S.goals[0],chosen.x);
   }
   const canAdd=q=>!S.goals.some(g=>g.want===q.profile.want) && (plusOn()||S.goals.length<2);
   function returnIdeas(){
@@ -6967,10 +6982,9 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       ${calendar.pending()||calendar.closed()?calendar.panel():calendar.checked()?`<details><summary>${calendar.summary()}</summary>${calendar.panel()}</details>`:''}
       </div>`;
   }
-  return {invite,chart,ideas,afterBirth,handle,result,where,badge,connected,returnIdeas,
+  return {invite,chart,ideas,afterBirth,handle,result,where,badge,connected,returnIdeas,isSample,
     shortcut:()=>`<button type="button" class="fv-link" id="ff-available" data-fv="early-week" ${(state.city??S.loc?.city)?'':'disabled'}>Choose days for this week</button>`,
     manual(){chosen=null},backTo:()=>chosen?'ideas':'activity',
-    later(){source='result';chartBack='result'},
     today:week.today,week:week.openWeek,summary:week.summary,project:week.project,hasWeek:week.hasWeek,updateWeek:week.update};
 }
 
@@ -6983,7 +6997,7 @@ function createFirstVisit() {
     ['first-draft','Write','pen'], ['train-hard','Train','weight'], ['deep-rest','Rest','flower']
   ];
   const favorites = ['first-draft','creative-practice','train-hard','gentle-movement','deep-work','call-family','meditate','deep-rest'];
-  const state = {text:'',activity:'',more:false,last:-1,baseline:null,explicit:''};
+  const state = {text:'',activity:'',more:false,last:-1,baseline:null,explicit:'',matched:''};
   const $ = id => document.getElementById(id);
   const profile = () => WaveSearch.profile(state.activity);
   const pick = (name, value) => name===value ? ' selected' : '';
@@ -7014,35 +7028,34 @@ function createFirstVisit() {
         html+=`<optgroup label="${esc(group)}">${rows.filter(x=>x.group===group).map(option).join('')}</optgroup>`;
       }
     } else html = rows.map(option).join('')+'<option value="+">All activities…</option>';
-    return `<option value=""${pick('',state.activity)}>${state.text.trim()?'Choose the closest activity':'Or choose an activity'}</option>${html}`;
+    return `<option value=""${pick('',state.activity)}>${state.text.trim()?'Choose the closest activity':'More activities'}</option>${html}`;
   }
   function opening(){
     return head()+`<section class="fv-main fv-open">
       <h1>What would you like to make time for?</h1>
-      ${journey.invite()}
-      <div class="fv-examples" aria-label="Try an activity">
-        ${examples.map(([act,label,draw])=>`<button type="button" data-fv="example" data-key="${act}" aria-pressed="${act===state.activity}">${art[draw]}<span>${label}</span></button>`).join('')}
-      </div>
       <form id="fv-form">
-        <label for="fv-words">In your own words</label>
-        <input id="fv-words" maxlength="140" value="${esc(state.text)}" placeholder="Finish a song, call my sister…" autocomplete="off" enterkeyhint="next">
-        <div class="fv-match" id="fv-match">
-          <label class="fv-match-label" for="fv-choice" id="fv-match-label">${prompt()}</label>
-          <span class="fv-select"><select id="fv-choice" aria-label="Choose an activity">${choices()}</select>${art.down}</span>
+        <label for="fv-choice" id="fv-pick">Pick an activity</label>
+        <div class="fv-examples" role="group" aria-labelledby="fv-pick">
+          ${examples.map(([act,label,draw])=>`<button type="button" data-fv="example" data-key="${act}" aria-pressed="${act===state.activity}">${art[draw]}<span>${label}</span></button>`).join('')}
         </div>
+        <span class="fv-select"><select id="fv-choice">${choices()}</select>${art.down}</span>
+        <label for="fv-words">In your own words</label>
+        <input id="fv-words" maxlength="140" value="${esc(state.text)}" placeholder="Finish a song, call my sister…" autocomplete="off" enterkeyhint="next" aria-describedby="fv-match">
+        <div class="fv-match" id="fv-match" role="status">${esc(prompt())}</div>
         <button type="button" data-fv="continue" id="fv-next" class="fv-cta" ${profile()?'':'disabled'}>Continue ${arrow}</button>
       </form>
-      <p class="small ff-privacy">You can exit or refresh at any point without changing your saved chart, activities or Almanac.</p>
+      ${journey.invite()}
+      <p class="small ff-privacy">Your choices last until you exit or refresh.</p>
     </section>`;
   }
   function prompt() {
-    if (!state.text.trim()) return profile() ? 'Activity' : '';
-    return profile() ? 'Use the timing for' : 'Choose a match below to keep your wording.';
+    if (!state.text.trim()) return '';
+    return profile() ? 'We’ll use the timing for '+profile().name.toLowerCase()+'.' : 'Pick the closest activity above to keep your wording.';
   }
   function reflect(rebuild=true){
     const a = profile();
     if (rebuild) $('fv-choice').innerHTML=choices();
-    $('fv-match-label').textContent=prompt();
+    $('fv-match').textContent=prompt();
     $('fv-next').disabled=!a;
     for(const el of app.querySelectorAll('[data-fv="example"]')) el.setAttribute('aria-pressed',String(state.activity===el.dataset.key));
   }
@@ -7174,19 +7187,20 @@ function createFirstVisit() {
   function compareChart(){
     if (!plot) return '';
     if (plot.list[cursor]!==plot.first) return `<button type="button" class="fv-visit" data-fv="restore">${art.back}<span>Back to the first pick at ${esc(tm(plot.first.start))}</span></button>`;
-    if (!S.birth || !state.baseline || state.baseline.conditions!==conditions()) return '';
+    if (!S.birth || S.chartPaused || !state.baseline || state.baseline.conditions!==conditions()) return '';
     const {start,existing}=state.baseline, after=+plot.first.start;
+    const whose=journey.isSample()?'the sample chart':'your chart';
     const describe=at=>ymd(at)===ymd(after) && ymd(at)===ymd(start) ? tm(at) :
       parts(at,{weekday:'short',month:'short',day:'numeric'})+' at '+tm(at);
     if (start && start!==after) {
-      return `<p class="fv-diff">With your chart, the first pick moves from ${esc(describe(start))} to ${esc(describe(after))}.</p>`;
+      return `<p class="fv-diff">With ${whose}, the first pick moves from ${esc(describe(start))} to ${esc(describe(after))}.</p>`;
     }
     const additional=plot.list.filter(w=>!existing.has(+w.start) &&
       w.chartHits?.some(h=>h.role==='peak' && (S.birth.time || h.planet!=='Moon'))).sort((a,b)=>b.score-a.score || a.start-b.start)[0];
     const hint = start ? `<p class="fv-diff">Your first pick is still ${esc(tm(start))}.</p>` : '';
     if (!additional) return hint;
     return hint + `<button class="fv-visit" type="button" data-fv="explore" data-index="${plot.list.indexOf(additional)}">
-      ${art.star}<span>See why your chart adds a wave at ${esc(tm(additional.start))}</span>${art.arrow}</button>`;
+      ${art.star}<span>See why ${whose} adds a wave at ${esc(tm(additional.start))}</span>${art.arrow}</button>`;
   }
   function result(){
     if (calendar.pending()) {
@@ -7227,8 +7241,12 @@ function createFirstVisit() {
     if(t.id==='fv-seek') choose(+t.value);
     if(t.id!=='fv-words' || e.isComposing) return;
     state.text=t.value;
-    if (!state.text.trim()) state.explicit='';
-    state.activity=WaveSearch.match(state.text)?.act || state.explicit;
+    const match=WaveSearch.match(state.text)?.act || '';
+    // Honor a manual correction while that phrase still matches the same
+    // activity. A new recognizable request can stand on its own.
+    if (!state.text.trim() || (match && match!==state.matched)) state.explicit='';
+    state.matched=match;
+    state.activity=state.explicit || match;
     reflect();
   });
   document.addEventListener('change', e=>{
@@ -7240,7 +7258,9 @@ function createFirstVisit() {
         t.focus({preventScroll:true});
         if (typeof t.showPicker==='function') {try{ t.showPicker() }catch{}}
       } else {
-        state.activity=state.explicit=t.value;reflect(false);
+        state.explicit=t.value;
+        state.activity=t.value || state.matched;
+        reflect(!t.value);
       }
     }
     if(t.id==='ob-city' && $('fv-show')) {
@@ -7248,7 +7268,12 @@ function createFirstVisit() {
       if ($('ff-available')) $('ff-available').disabled=t.value==='';
       state.city=t.value==='saved' ? S.loc?.city : t.value==='' ? '' : CITIES[+t.value][0];
     }
-    if (t.id==='fi-use') calendar.want(t.checked);
+    if (t.id==='fi-use') {
+      calendar.want(t.checked);
+      $('fi-include').closest('label').hidden=!t.checked;
+      if (!t.checked) $('fi-include').checked=false;
+    }
+    if (t.id==='fi-include') calendar.includeAllDay(t.checked);
     if(t.closest('.fv-hours') && t.hasAttribute('data-set')){
       e.stopImmediatePropagation();
       S[t.dataset.set]=+t.value;
@@ -7288,7 +7313,6 @@ function createFirstVisit() {
       case 'city':go(2);break;
       case 'chart':
         state.baseline={start:plot?+plot.first.start:null,existing:new Set(plot?.list.map(w=>+w.start)||[]),conditions:conditions()};
-        journey.later();
         go(5);break;
       case 'explore':{
         choose(+el.dataset.index);

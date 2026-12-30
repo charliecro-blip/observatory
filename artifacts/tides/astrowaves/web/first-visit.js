@@ -7,7 +7,7 @@ function createFirstVisit() {
     ['first-draft','Write','pen'], ['train-hard','Train','weight'], ['deep-rest','Rest','flower']
   ];
   const favorites = ['first-draft','creative-practice','train-hard','gentle-movement','deep-work','call-family','meditate','deep-rest'];
-  const state = {text:'',activity:'',more:false,last:-1,baseline:null,explicit:''};
+  const state = {text:'',activity:'',more:false,last:-1,baseline:null,explicit:'',matched:''};
   const $ = id => document.getElementById(id);
   const profile = () => WaveSearch.profile(state.activity);
   const pick = (name, value) => name===value ? ' selected' : '';
@@ -38,35 +38,34 @@ function createFirstVisit() {
         html+=`<optgroup label="${esc(group)}">${rows.filter(x=>x.group===group).map(option).join('')}</optgroup>`;
       }
     } else html = rows.map(option).join('')+'<option value="+">All activities…</option>';
-    return `<option value=""${pick('',state.activity)}>${state.text.trim()?'Choose the closest activity':'Or choose an activity'}</option>${html}`;
+    return `<option value=""${pick('',state.activity)}>${state.text.trim()?'Choose the closest activity':'More activities'}</option>${html}`;
   }
   function opening(){
     return head()+`<section class="fv-main fv-open">
       <h1>What would you like to make time for?</h1>
-      ${journey.invite()}
-      <div class="fv-examples" aria-label="Try an activity">
-        ${examples.map(([act,label,draw])=>`<button type="button" data-fv="example" data-key="${act}" aria-pressed="${act===state.activity}">${art[draw]}<span>${label}</span></button>`).join('')}
-      </div>
       <form id="fv-form">
-        <label for="fv-words">In your own words</label>
-        <input id="fv-words" maxlength="140" value="${esc(state.text)}" placeholder="Finish a song, call my sister…" autocomplete="off" enterkeyhint="next">
-        <div class="fv-match" id="fv-match">
-          <label class="fv-match-label" for="fv-choice" id="fv-match-label">${prompt()}</label>
-          <span class="fv-select"><select id="fv-choice" aria-label="Choose an activity">${choices()}</select>${art.down}</span>
+        <label for="fv-choice" id="fv-pick">Pick an activity</label>
+        <div class="fv-examples" role="group" aria-labelledby="fv-pick">
+          ${examples.map(([act,label,draw])=>`<button type="button" data-fv="example" data-key="${act}" aria-pressed="${act===state.activity}">${art[draw]}<span>${label}</span></button>`).join('')}
         </div>
+        <span class="fv-select"><select id="fv-choice">${choices()}</select>${art.down}</span>
+        <label for="fv-words">In your own words</label>
+        <input id="fv-words" maxlength="140" value="${esc(state.text)}" placeholder="Finish a song, call my sister…" autocomplete="off" enterkeyhint="next" aria-describedby="fv-match">
+        <div class="fv-match" id="fv-match" role="status">${esc(prompt())}</div>
         <button type="button" data-fv="continue" id="fv-next" class="fv-cta" ${profile()?'':'disabled'}>Continue ${arrow}</button>
       </form>
-      <p class="small ff-privacy">You can exit or refresh at any point without changing your saved chart, activities or Almanac.</p>
+      ${journey.invite()}
+      <p class="small ff-privacy">Your choices last until you exit or refresh.</p>
     </section>`;
   }
   function prompt() {
-    if (!state.text.trim()) return profile() ? 'Activity' : '';
-    return profile() ? 'Use the timing for' : 'Choose a match below to keep your wording.';
+    if (!state.text.trim()) return '';
+    return profile() ? 'We’ll use the timing for '+profile().name.toLowerCase()+'.' : 'Pick the closest activity above to keep your wording.';
   }
   function reflect(rebuild=true){
     const a = profile();
     if (rebuild) $('fv-choice').innerHTML=choices();
-    $('fv-match-label').textContent=prompt();
+    $('fv-match').textContent=prompt();
     $('fv-next').disabled=!a;
     for(const el of app.querySelectorAll('[data-fv="example"]')) el.setAttribute('aria-pressed',String(state.activity===el.dataset.key));
   }
@@ -198,19 +197,20 @@ function createFirstVisit() {
   function compareChart(){
     if (!plot) return '';
     if (plot.list[cursor]!==plot.first) return `<button type="button" class="fv-visit" data-fv="restore">${art.back}<span>Back to the first pick at ${esc(tm(plot.first.start))}</span></button>`;
-    if (!S.birth || !state.baseline || state.baseline.conditions!==conditions()) return '';
+    if (!S.birth || S.chartPaused || !state.baseline || state.baseline.conditions!==conditions()) return '';
     const {start,existing}=state.baseline, after=+plot.first.start;
+    const whose=journey.isSample()?'the sample chart':'your chart';
     const describe=at=>ymd(at)===ymd(after) && ymd(at)===ymd(start) ? tm(at) :
       parts(at,{weekday:'short',month:'short',day:'numeric'})+' at '+tm(at);
     if (start && start!==after) {
-      return `<p class="fv-diff">With your chart, the first pick moves from ${esc(describe(start))} to ${esc(describe(after))}.</p>`;
+      return `<p class="fv-diff">With ${whose}, the first pick moves from ${esc(describe(start))} to ${esc(describe(after))}.</p>`;
     }
     const additional=plot.list.filter(w=>!existing.has(+w.start) &&
       w.chartHits?.some(h=>h.role==='peak' && (S.birth.time || h.planet!=='Moon'))).sort((a,b)=>b.score-a.score || a.start-b.start)[0];
     const hint = start ? `<p class="fv-diff">Your first pick is still ${esc(tm(start))}.</p>` : '';
     if (!additional) return hint;
     return hint + `<button class="fv-visit" type="button" data-fv="explore" data-index="${plot.list.indexOf(additional)}">
-      ${art.star}<span>See why your chart adds a wave at ${esc(tm(additional.start))}</span>${art.arrow}</button>`;
+      ${art.star}<span>See why ${whose} adds a wave at ${esc(tm(additional.start))}</span>${art.arrow}</button>`;
   }
   function result(){
     if (calendar.pending()) {
@@ -251,8 +251,12 @@ function createFirstVisit() {
     if(t.id==='fv-seek') choose(+t.value);
     if(t.id!=='fv-words' || e.isComposing) return;
     state.text=t.value;
-    if (!state.text.trim()) state.explicit='';
-    state.activity=WaveSearch.match(state.text)?.act || state.explicit;
+    const match=WaveSearch.match(state.text)?.act || '';
+    // Honor a manual correction while that phrase still matches the same
+    // activity. A new recognizable request can stand on its own.
+    if (!state.text.trim() || (match && match!==state.matched)) state.explicit='';
+    state.matched=match;
+    state.activity=state.explicit || match;
     reflect();
   });
   document.addEventListener('change', e=>{
@@ -264,7 +268,9 @@ function createFirstVisit() {
         t.focus({preventScroll:true});
         if (typeof t.showPicker==='function') {try{ t.showPicker() }catch{}}
       } else {
-        state.activity=state.explicit=t.value;reflect(false);
+        state.explicit=t.value;
+        state.activity=t.value || state.matched;
+        reflect(!t.value);
       }
     }
     if(t.id==='ob-city' && $('fv-show')) {
@@ -272,7 +278,12 @@ function createFirstVisit() {
       if ($('ff-available')) $('ff-available').disabled=t.value==='';
       state.city=t.value==='saved' ? S.loc?.city : t.value==='' ? '' : CITIES[+t.value][0];
     }
-    if (t.id==='fi-use') calendar.want(t.checked);
+    if (t.id==='fi-use') {
+      calendar.want(t.checked);
+      $('fi-include').closest('label').hidden=!t.checked;
+      if (!t.checked) $('fi-include').checked=false;
+    }
+    if (t.id==='fi-include') calendar.includeAllDay(t.checked);
     if(t.closest('.fv-hours') && t.hasAttribute('data-set')){
       e.stopImmediatePropagation();
       S[t.dataset.set]=+t.value;
@@ -312,7 +323,6 @@ function createFirstVisit() {
       case 'city':go(2);break;
       case 'chart':
         state.baseline={start:plot?+plot.first.start:null,existing:new Set(plot?.list.map(w=>+w.start)||[]),conditions:conditions()};
-        journey.later();
         go(5);break;
       case 'explore':{
         choose(+el.dataset.index);

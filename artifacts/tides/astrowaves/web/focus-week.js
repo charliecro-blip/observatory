@@ -1,7 +1,7 @@
 // The exact starts you choose live only in this tab. They do not write
 // anything to the calendar, the real profile or the synced Almanac.
 function createFocusWeek({model,art,currentWave,calendar}){
-  let kept=null,draft=null,defaultDuration=30;
+  let kept=null,draft=null;
   const textDate=dt=>parts(dt,{weekday:'short',month:'short',day:'numeric'});
   const number=n=>n+' '+(n===1?'time':'times');
   const choose=(a,b)=>a===b?' selected':'';
@@ -34,8 +34,7 @@ function createFocusWeek({model,art,currentWave,calendar}){
     pg.dur=selection.settings.minutes;
     pg.windows=selection.picks.map(r=>({...r,at:+r.peak===+r.start?r.start:null,inWeek:true}));
   }
-  function invitation(gl,w){
-    defaultDuration=w?.goal?.dur||30;
+  function invitation(){
     return `<button type="button" data-fw="open" class="ff-weeklink">${art.time}<span>Fit this into my week</span>${art.arrow}</button>`;
   }
   function open(skipWave=false){
@@ -46,7 +45,7 @@ function createFocusWeek({model,art,currentWave,calendar}){
     const time=!skipWave && !S.onboarded ? currentWave()?.start : null;
     const prior=previous?.picks.map(r=>[r.key,+r.start]) || (time?[[WaveSearch.iso(time,tz()),+time]]:[]);
     draft={goal:gl,gate:gate(gl),settings:previous?{...previous.settings,enabled:[...previous.settings.enabled]}:
-      {count:2,minutes:defaultDuration,period:'any',enabled:days.map(d=>d.key)},
+      {count:2,minutes:P.GOALS[gl.want].dur,period:'any',enabled:days.map(d=>d.key)},
       picks:[],byDay:new Map(prior)};
     edit();
   }

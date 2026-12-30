@@ -4,6 +4,9 @@
 function createIntakeCalendar() {
   const lifetime = 10 * 60000;
   let requested = false, status = 'off', active = null, revision = 0;
+  // Keep the choice for retries and the week picker, even when the last
+  // check expired or there were no all-day entries in its date range.
+  let skipAllDay = true;
   let counter = 0, timeout, controller;
 
   function credentials() {
@@ -44,8 +47,9 @@ function createIntakeCalendar() {
     else return false;
     return true;
   }
-  async function check(skip = active?.allDay?.ignored === true) {
+  async function check(skip = skipAllDay) {
     requested = true;
+    skipAllDay = skip;
     reset('loading');
     const id = counter, session = credentials(), zone = tz(), started = Date.now();
     if (!session) { status = 'session'; return; }
@@ -77,19 +81,20 @@ function createIntakeCalendar() {
   }
   function optIn() {
     return `<label class="fi-check"><input type="checkbox" id="fi-use" ${requested?'checked':''}>
-      <span>Check my calendar<small>Find openings over the next seven days using busy times from Compass and Google Calendar.</small></span></label>`;
+      <span>Check my calendar<small>Find openings around my Compass plans and Google Calendar events over the next seven days.</small></span></label>
+      <label class="fi-check fi-include" ${requested?'':'hidden'}><input type="checkbox" id="fi-include" ${skipAllDay?'':'checked'}>
+        <span>Include all-day events</span></label>`;
   }
   const closed = () => !!active && BUSY.some(b => +b.start <= Date.now() && +b.end >= active.until);
   function summary() {
     if (status==='compass') return 'Using Compass plans only';
-    return active?.allDay?.ignored ? 'Using Compass plans and timed Google events' : 'Using Compass and Google Calendar';
+    return skipAllDay ? 'Using Compass plans and timed Google events' : 'Using Compass and Google Calendar';
   }
   function panel() {
     const allDay = active?.allDay;
     const full = allDay?.days===7 && !allDay.ignored;
     const days = allDay?.days;
-    const message = !allDay ? '' : allDay.ignored
-      ? 'For this preview, only timed Google events and Compass plans count as busy.'
+    const message = !allDay || allDay.ignored ? ''
       : full ? 'All-day events in Google Calendar cover all seven days.'
       : days ? 'All-day events in Google Calendar cover '+days+' full '+(days===1?'day.':'days.')
       : 'An all-day event overlaps part of this week.';
@@ -99,26 +104,31 @@ function createIntakeCalendar() {
       offline:'We couldn’t check your whole calendar. You can try again or look at times without it.',
       expired:'Your calendar needs a fresh check.',
       compass:'We checked your Compass plans. Google Calendar isn’t connected.',
-      ready:active ? 'Compass and Google Calendar checked at ' + tm(new Date(active.checkedAt)) + '.' : ''
+      ready:active ? (skipAllDay?'Checked Compass plans and timed Google events at ':'Checked Compass and Google Calendar at ') + tm(new Date(active.checkedAt)) + '.' : ''
     }[status];
     const button = (id,txt) => `<button type="button" data-fi="${id}">${txt}</button>`;
     const link = (status==='session'||status==='compass'||status==='offline')
       ? '<a href="/#day-calendar" target="_blank" rel="noopener noreferrer">Open Compass</a>' : '';
     return `<div class="fi-calendar" role="status">
       ${closed()&&!full?'<p>Your calendar has no openings left in the next seven days.</p>':''}
-      ${message?`<div class="fi-holds"><p>${esc(message)}</p>
-        ${button(allDay.ignored?'include':'skip',allDay.ignored?'Include all-day events':'Skip all-day events')}</div>`:''}
+      ${message?`<div class="fi-holds"><p>${esc(message)}</p></div>`:''}
       ${label?`<p>${esc(label)}</p>`:''}
+      ${status==='ready'?button(skipAllDay?'include':'skip',skipAllDay?'Include all-day events':'Skip all-day events'):''}
       ${link}${status==='loading'?'':button('check',status==='off'?'Check my calendar':'Check again')}
       ${status==='off'?'':button('off',active?'Ignore busy times':'Continue without my calendar')}
-      ${status==='off'?'<small>Skip busy times in Compass.</small>':''}
+      ${status==='off'?'<small>We’ll skip all-day events.</small>':''}
     </div>`;
   }
   function want(on) {
     requested = on;
-    if (!on) reset('off');
+    if (!on) { skipAllDay=true; reset('off'); }
   }
-  return {check, refresh, panel, optIn, want, closed, summary, requested:()=>requested,
+  function includeAllDay(on) {
+    if (skipAllDay===!on) return;
+    skipAllDay=!on;
+    if (active || status==='loading') reset('expired');
+  }
+  return {check, refresh, panel, optIn, want, includeAllDay, closed, summary, requested:()=>requested,
     status:()=>status, revision:()=>revision, checked:()=>!!active,
     covers:(start,end)=>!active || (+start>=active.from && +end<=active.until),
     pending:()=>requested && !active && status!=='off',
