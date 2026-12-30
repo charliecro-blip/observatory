@@ -37,6 +37,7 @@ function createJournal() {
     return JSON.stringify([s.v, s.onboardedAt, s.onboarded, s.goals, s.done, s.birth, !!s.chartPaused, s.loc]);
   }
   function commit(update, expected) {
+    if (typeof firstVisit !== 'undefined' && firstVisit) return firstVisit.commit(update, expected, version);
     let next;
     try {
       const existing = JSON.parse(localStorage.getItem(KEY)) || (!S.onboarded && blank());

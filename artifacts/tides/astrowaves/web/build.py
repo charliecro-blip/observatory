@@ -2,7 +2,7 @@ import sys, zlib
 sys.dont_write_bytecode = True
 from assemble import assemble
 
-body = assemble()
+body = assemble(hosted=True)
 head='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<link rel="icon" href="icon.svg">\n<link rel="manifest" href="manifest.json">\n<link rel="apple-touch-icon" href="icon-180.png">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Astrowaves">\n<meta name="apple-mobile-web-app-status-bar-style" content="default">\n'
 core = open('../static/waves/core.js').read()
 revision = zlib.crc32((body + core).encode('utf-8'))

@@ -111,6 +111,35 @@ describe.skipIf(!dbUrl)("Google Calendar on a signed-in day", () => {
     }
   });
 
+  it("limits the web setup to a signed-in owner's scheduled intervals", async () => {
+    const path = "/waves-availability?tz=America%2FChicago";
+    expect((await call(path, "GET", undefined, "")).status).toBe(401);
+    expect((await call("/waves-availability?tz=unknown")).status).toBe(400);
+    const begins = new Date(Date.now() + 3600000), end = new Date(+begins+1200000);
+    const other = "obs_cal_test_" + randomUUID();
+    try {
+      await pool.query(`INSERT INTO planning_windows (tester_id, title, start_time, end_time, ad_hoc)
+        VALUES ($1, 'Private plan', $3, $4, false),
+               ($1, 'Past log', $3, $4::timestamptz + interval '1 hour', true),
+               ($2, 'Unrelated', $3, $4::timestamptz + interval '2 hours', false)`, [owner,other,begins,end]);
+      const r = await call(path);
+      expect(r.status).toBe(200);
+      expect(r.headers.get("cache-control")).toContain("no-store");
+      expect(await r.json()).toEqual({from:expect.any(Number),until:expect.any(Number),
+        checkedAt:expect.any(Number),connected:false,busy:[{start:+begins,end:+end}]});
+      await finish(await start());
+      const checked = await (await call(path)).json();
+      expect(checked.connected).toBe(true);
+      expect(checked.busy.some((b:any)=>b.start<=+begins && b.end>=+end)).toBe(true);
+      expect(JSON.stringify(checked)).not.toMatch(/Private plan|Lunch|Class|test@example|obs_cal/);
+      response = "outage";
+      await pool.query("UPDATE google_cal_tokens SET expires_at=now() WHERE tester_id=$1", [owner]);
+      expect((await call(path)).status).toBe(503);
+    } finally {
+      await pool.query("DELETE FROM planning_windows WHERE tester_id IN ($1,$2)", [owner,other]);
+    }
+  });
+
   it("requires an active Compass session, the initiating browser and consent", async () => {
     expect((await call("/auth?testerId=" + owner)).status).toBe(410);
     expect((await call("/auth", "POST", undefined, "")).status).toBe(401);

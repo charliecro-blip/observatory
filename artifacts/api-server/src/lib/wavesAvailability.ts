@@ -1,0 +1,30 @@
+import { dayKeyInZone } from "./localClock.js";
+import { localDayStarts } from "./localday.js";
+
+type Span = { from: number; until: number };
+type Block = { start: number; end: number };
+
+// Seven local dates including today. A change of clocks can add or remove an hour.
+export function intakeRange(now: Date, zone: string) {
+  const days = localDayStarts(dayKeyInZone(now, zone), 8, zone);
+  return { from: days[0]!, until: days[7]!, checkedAt: +now };
+}
+
+// Pass only the union of occupied minutes across sources, without identifiers,
+// source calendars or details of individual events.
+export function mergeBusyTimes({ from, until }: Span, rows: Block[]): Block[] {
+  const result: Block[] = [];
+  const ordered = rows.map(({ start, end }) => {
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
+      throw new Error("Invalid calendar interval");
+    }
+    return { start: Math.max(start, from), end: Math.min(end, until) };
+  }).sort((a, b) => a.start - b.start);
+  for (const row of ordered) {
+    if (row.end <= row.start) continue;
+    const last = result.at(-1);
+    if (last && row.start <= last.end) last.end = Math.max(last.end, row.end);
+    else result.push(row);
+  }
+  return result;
+}

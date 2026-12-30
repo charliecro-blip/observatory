@@ -1,10 +1,11 @@
 import { Router } from "express";
 import { createHmac, timingSafeEqual, randomBytes } from "node:crypto";
 import { db } from "@workspace/db";
-import { accountSessions, googleCalTokens } from "@workspace/db/schema";
-import { and, eq } from "drizzle-orm";
+import { accountSessions, googleCalTokens, planningWindows } from "@workspace/db/schema";
+import { and, eq, gt, lt } from "drizzle-orm";
 import { hashSessionToken, verifySession } from "../lib/accountAuth.js";
 import { isValidTimeZone } from "../lib/localday.js";
+import { intakeRange, mergeBusyTimes } from "../lib/wavesAvailability.js";
 import {
   busyTimes, CalendarReadError, isCalendarMode, primaryEmail, readGoogleCalendars,
 } from "../lib/googleCalendar.js";
@@ -231,6 +232,45 @@ export async function fetchGcalBusy(testerId: string, startIso: string, endIso: 
     return { ok: false, connected: true, busy: [] };
   }
 }
+
+// An explicit check in Astrowaves, using the same selection of calendars as
+// Compass. The caller cannot choose an arbitrary account or date range.
+router.get("/integrations/google-cal/waves-availability", async (req, res) => {
+  const owner = req.get("x-tester-id");
+  const token = req.get("x-session-token");
+  if (!owner || !token || (await verifySession(owner, token)).state !== "valid") {
+    res.status(401).json({ error: "session_required" });
+    return;
+  }
+  const zone = req.query.tz;
+  if (typeof zone !== "string" || !isValidTimeZone(zone)) {
+    res.status(400).json({ error: "invalid_timezone" });
+    return;
+  }
+  const span = intakeRange(new Date(), zone);
+  const start = new Date(span.from), end = new Date(span.until);
+  try {
+    const [google, planned] = await Promise.all([
+      fetchGcalBusy(owner, start.toISOString(), end.toISOString()),
+      db.select({ start: planningWindows.startTime, end: planningWindows.endTime })
+        .from(planningWindows).where(and(
+          eq(planningWindows.testerId, owner), eq(planningWindows.adHoc, false),
+          lt(planningWindows.startTime, end), gt(planningWindows.endTime, start),
+        )),
+    ]);
+    if (!google.ok) {
+      res.status(503).json({ error: "calendar_unavailable" });
+      return;
+    }
+    const busy = mergeBusyTimes(span, [
+      ...google.busy.map(b => ({ start: b.startMs, end: b.endMs })),
+      ...planned.map(b => ({ start: +b.start, end: +b.end })),
+    ]);
+    res.json({ ...span, connected: google.connected, busy });
+  } catch {
+    res.status(503).json({ error: "calendar_unavailable" });
+  }
+});
 
 router.delete("/integrations/google-cal/disconnect", async (req, res) => {
   const testerId = req.get("x-tester-id");

@@ -10,6 +10,78 @@ shapes, rewritten in the Astrolyrica voice. Keys and structure are load-bearing
 
 ---
 
+## Astrowaves · Try the new setup on the web
+
+The setup preview uses the same readings as You. Each suggested activity has a stable key from `focus-model.js`. A person can rename it or choose something else.
+
+### Before choosing an activity
+
+- What would you like to make time for?
+- Help me choose
+- Get ideas for this week from my birth chart.
+- See what my saved chart suggests for this week.
+- Or pick an activity
+- In your own words
+- What’s in focus this week?
+- We’ll compare the planets this week with where they were when you were born and suggest a few activities to try.
+- Use my Compass chart
+- Use my saved Astrowaves chart
+- If you don’t know the time, we’ll use noon and skip the Moon’s birth position.
+- Show me some ideas
+- Try a sample chart
+- Ideas for this week
+- Why this idea?
+- Put it in my own words
+- Find a time for this
+- Choose my own activity
+
+| Activity | Title |
+| --- | --- |
+| first-draft | Write a first draft |
+| edit-revise | Rework a draft |
+| learn-skill | Practice a skill |
+| journal | Keep a journal |
+| call-family | Call someone close |
+| cook | Cook a meal |
+| creative-practice | Make something |
+| gentle-movement | Take a walk |
+| see-friends | Catch up with a friend |
+| train-hard | Make time to train |
+| endurance | Go for a run or a ride |
+| repair | Fix something at home |
+| finish-polish | Finish a piece |
+| deep-work | Work on one project |
+| start-regimen | Try a new routine |
+| deep-rest | Leave time to rest |
+| meditate | Sit quietly |
+| set-intention | Choose a goal |
+| publish | Share a piece of work |
+| host | Invite friends over |
+| release | Let go of a habit |
+
+### From a wave to a week
+
+- Where will you be?
+- Check my calendar
+- Find openings over the next seven days using busy times from Compass and Google Calendar.
+- Skip busy times in Compass.
+- Sign in to Compass in this browser, then come back and check again.
+- We checked your Compass plans. Google Calendar isn’t connected.
+- We couldn’t check your whole calendar. You can try again or look at times without it.
+- Continue without my calendar
+- Would my first pick change?
+- Compare times with your birth chart.
+- Why this activity this week?
+- Fit this into my week
+- When are you free?
+- Which days work?
+- Show me times
+- Change my schedule
+- Your choices stay in this tab and won’t add events to your calendar.
+- What else fits this week?
+- Try this once
+- Add to my activities
+
 ## Today in Compass · December 2026
 
 The Today tab is the shared starting page. Keep appointment times separate
