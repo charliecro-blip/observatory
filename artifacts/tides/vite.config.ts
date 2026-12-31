@@ -20,7 +20,14 @@ export default defineConfig({
     outDir: path.resolve(import.meta.dirname, "public"),
     emptyOutDir: true,
     rollupOptions: {
+      // Loaded only after someone selects an Apple or Outlook calendar.
+      // The worker has the same URL in local development and production.
+      input: {
+        main: path.resolve(import.meta.dirname, "index.html"),
+        calendarReader: path.resolve(import.meta.dirname, "waves/calendar-reader.js"),
+      },
       output: {
+        entryFileNames: chunk => chunk.name === "calendarReader" ? "waves/calendar-reader.js" : "assets/[name]-[hash].js",
         // Split the stable framework code from app code so app changes don't
         // re-download React, and the main chunk stays under the 500KB warning.
         manualChunks: {
