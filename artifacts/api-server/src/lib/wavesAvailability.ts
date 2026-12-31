@@ -1,3 +1,4 @@
+import { busyTimes, type readGoogleCalendars } from "./googleCalendar.js";
 import { dayKeyInZone } from "./localClock.js";
 import { localDayStarts } from "./localday.js";
 
@@ -16,6 +17,16 @@ export function fullDates(span: Span, zone: string, merged: Block[]): number {
   const days = localDayStarts(dayKeyInZone(new Date(span.from), zone), 8, zone);
   return days.slice(0, 7).filter((start, i) =>
     merged.some(row => row.start <= start && row.end >= days[i + 1]!)).length;
+}
+
+// Split before merging so a date-only hold never hides timed appointments
+// when someone excludes all-day events. Both entry paths use this rule.
+export function waveBlocks(span: Span, zone: string, google: Awaited<ReturnType<typeof readGoogleCalendars>> | null) {
+  const blocks = (allDay: boolean) => mergeBusyTimes(span, google ? busyTimes({
+    ...google, entries: google.entries.filter(({ event }) => event.allDay === allDay),
+  }).map(b => ({ start: b.startMs, end: b.endMs })) : []);
+  const holds = blocks(true);
+  return { timed: blocks(false), holds, days: fullDates(span, zone, holds) };
 }
 
 // Pass only the union of occupied minutes across sources, without identifiers,

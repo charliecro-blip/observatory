@@ -43,6 +43,8 @@ Choose a saved activity in Week to plan just that activity, or leave Everything 
 
 ## Where the information lives
 
-Compass keeps the saved event in your account. The Astrowaves web app keeps your activities and log in this browser. A visit from Today can share up to seven days of busy intervals and the times and categories of linked activities. The calendar summary expires after ten minutes. A fresh visit from Today updates it. A standalone visit to Astrowaves has no such calendar check.
+Compass keeps the saved event in your account. The Astrowaves web app keeps your activities and log in this browser. A visit from Today can share up to seven days of busy intervals and the times and categories of linked activities. The calendar summary expires after ten minutes. A fresh visit from Today updates it. A standalone visit starts without your calendar.
+
+In the [setup preview](https://compass.day/waves/#intake), choose **Check my calendar** to find openings over the next seven days. Pick **Google Calendar** for a one-time read, or **My Compass schedule** to include your saved plans and the Google calendars already connected to Compass. For **Apple Calendar** or **Outlook**, choose an .ics file from your device or use an existing subscription link. Files stay on the device. Compass fetches a linked calendar once per check. All-day events are skipped unless you include them. **Change calendar** replaces the current check after the new one succeeds. **Ignore busy times** clears it.
 
 Choose **Connect Google Calendar** in Today, then open **Google Calendar** to choose which calendars to use. The primary calendar supplies your busy times. You can show other calendars checked in Google for reference or include their busy times too. To change a Google event, open it in Google Calendar. The iPhone app uses its own calendar and storage. See the [implementation notes](README.md#moving-between-the-two-web-apps) for the scope and lifetime of a web visit.

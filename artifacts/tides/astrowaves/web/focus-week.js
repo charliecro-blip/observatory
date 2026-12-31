@@ -64,13 +64,40 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
     }
     return true;
   }
-  // Preserve the evidence on the original finder rows and selected duration.
+  // Use the exact scored starts in the finder. The legacy daily short list
+  // merges hours, rounds scores and drops many smaller crossings. Mixing
+  // the two scales made the first pick sit below a different crest.
   function project(pg){
     const schedule=saved(pg.mine);
-    if(!schedule)return;
-    pg.inWeek=true;
-    pg.dur=schedule.settings.minutes;
-    pg.windows=schedule.picks.map(r=>({...r,at:+r.peak===+r.start?r.start:null,inWeek:true}));
+    if(schedule){
+      pg.inWeek=true;
+      pg.dur=schedule.settings.minutes;
+      pg.windows=schedule.picks.map(r=>({...r,at:+r.peak===+r.start?r.start:null,inWeek:true}));
+      return;
+    }
+    if(pg.mine.precision && pg.mine.precision!=='moment')return;
+    const now=new Date(), act=actOf(pg.mine);
+    const result=P.findWaves({...findContext(),now,lat:S.loc.lat,lon:S.loc.lon,
+      want:pg.want,act,minutes:pg.dur,from:atHour(now,0),to:atHour(now,168),
+      hours:[S.wake,S.sleep],natal:natal(),busy:busyFor(pg.mine)});
+    const byDate=new Map();
+    for(const row of result.waves){
+      if(!calendar.covers(row.start,row.end))continue;
+      row.at=+row.start===+row.peak?row.start:null;
+      row.word=P.WORD[row.planet];
+      const key=ymd(row.start);
+      if(!byDate.has(key))byDate.set(key,[]);
+      byDate.get(key).push(row);
+    }
+    pg.starts=byDate;
+    // Leave all starts on the interactive plot, but keep Today compact.
+    // Retain the top start even on days with no engine highlights.
+    pg.windows=[...byDate.values()].flatMap(rows=>{
+      const best=bestOf(rows);
+      return rows.filter(r=>r===best || r.highlight);
+    });
+    pg.best=bestOf(pg.windows);
+    pg.minor=pg.minor.filter(m=>!pg.windows.some(w=>+w.start===Math.floor(+m.at/60000)*60000));
   }
   function invitation(){
     return `<button type="button" data-fw="open" class="ff-weeklink">${art.time}<span>Fit this into my week</span>${art.arrow}</button>`;
@@ -94,7 +121,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
     const others=savedWeeks().filter(w=>w.goal.want!==draft.goal.want);
     const blocks=Object.entries(periodNames).map(([key,label])=>`<button type="button" data-fw="period" data-key="${key}" aria-pressed="${key===cfg.period}">${label}</button>`).join('');
     sheet(`<div class="fv fw" data-week-page="edit">
-      <h2>When are you free?</h2><p class="fw-name">${esc(goalName(draft.goal))} · ${esc(S.loc.city)}</p>
+      <h2>Plan my week</h2><p class="fw-name">${esc(goalName(draft.goal))} · ${esc(S.loc.city)}</p>
       <div class="fw-pair">
         <label>How often<select id="fw-count">${Array.from({length:7},(_,i)=>`<option value="${i+1}"${choose(i+1,cfg.count)}>${number(i+1)}</option>`).join('')}</select></label>
         <label>How long<select id="fw-mins">${lengths.map(m=>`<option value="${m}"${choose(m,cfg.minutes)}>${m} minutes</option>`).join('')}</select></label>

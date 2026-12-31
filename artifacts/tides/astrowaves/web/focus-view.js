@@ -350,7 +350,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     return `<div class="ff-badge">
       <div class="between"><strong>${label}</strong><button class="ff-text" data-fi="restart">Restart</button><a class="fi-exit" href="./">Exit</a></div>
       <span>Changes here last until you exit or refresh.</span>
-      ${calendar.pending()||calendar.closed()?calendar.panel():calendar.checked()?`<details><summary>${calendar.summary()}</summary>${calendar.panel()}</details>`:''}
+      ${calendar.closed() || (calendar.status()!=='off' && !calendar.checked())?calendar.panel():calendar.checked()?`<details><summary>${calendar.summary()}</summary>${calendar.panel()}</details>`:''}
       ${week.conflicts()}
       </div>`;
   }

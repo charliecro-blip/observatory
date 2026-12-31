@@ -1,3 +1,5 @@
+if (INTAKE) P=intakePlanner(P);
+
 // This instance owns one walkthrough. It uses the same sky, local clock,
 // activity catalogue and chart as the main app, with a private working copy.
 function createFirstVisit() {
@@ -6,7 +8,8 @@ function createFirstVisit() {
   const examples = [
     ['first-draft','Write','pen'], ['train-hard','Train','weight'], ['deep-rest','Rest','flower']
   ];
-  const favorites = ['first-draft','creative-practice','train-hard','gentle-movement','deep-work','call-family','meditate','deep-rest'];
+  const featured = new Set(examples.map(([act])=>act));
+  const favorites = ['creative-practice','gentle-movement','deep-work','call-family','meditate'];
   const state = {text:'',activity:'',more:false,last:-1,baseline:null,explicit:'',matched:''};
   const $ = id => document.getElementById(id);
   const profile = () => WaveSearch.profile(state.activity);
@@ -28,9 +31,12 @@ function createFirstVisit() {
   </header>`;
   const journey = createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,calendar,picksForSetup,currentWave:()=>plot?.list[cursor]});
   function choices(){
-    const rows = state.more ? WaveSearch.activities : favorites.map(x=>WaveSearch.profile(x));
+    // The illustrated choices stay available for matching a custom phrase.
+    // Leave them, and anything already in the tray, out of both menus.
+    const other = x=>!featured.has(x.act) && (named() || !picksForSetup.taken(x.want));
+    const rows = (state.more ? WaveSearch.activities : favorites.map(x=>WaveSearch.profile(x))).filter(other);
     const a = profile();
-    if (!state.more && a && !rows.includes(a)) rows.unshift(a);
+    if (!state.more && a && other(a) && !rows.includes(a)) rows.unshift(a);
     const option = x=>`<option value="${esc(x.act)}"${pick(x.act,state.activity)}>${esc(x.name)}</option>`;
     let html = '';
     if (state.more) {
@@ -38,7 +44,8 @@ function createFirstVisit() {
         html+=`<optgroup label="${esc(group)}">${rows.filter(x=>x.group===group).map(option).join('')}</optgroup>`;
       }
     } else html = rows.map(option).join('')+'<option value="+">All activities…</option>';
-    return `<option value=""${pick('',state.activity)}>${state.text.trim()?'Choose the closest activity':'More activities'}</option>${html}`;
+    const mapped=rows.some(x=>x.act===state.activity);
+    return `<option value=""${mapped?'':' selected'}>${named()&&!featured.has(state.activity)?'Choose the closest activity':'More activities'}</option>${html}`;
   }
   function opening(){
     return head()+`<section class="fv-main fv-open">
@@ -138,47 +145,30 @@ function createFirstVisit() {
       <div class="fv-city"><span aria-hidden="true">${art.pin}</span><select id="ob-city">
         <option value="">Choose a city</option>${savedPlace?`<option value="saved"${pick(S.loc.city,city)}>${esc(S.loc.city || 'Saved location')}</option>`:''}${CITIES.map((c,i)=>({c,i})).sort((a,b)=>a.c[0].localeCompare(b.c[0],'en')).map(({c,i})=>`<option value="${i}"${pick(c[0],city)}>${esc(c[0])}</option>`).join('')}</select>${art.down}</div>
       <details class="fv-hours"><summary>${art.time}<span>Your day</span><span>${esc(hhmm(S.wake))} – ${esc(hhmm(S.sleep))}</span>${art.down}</summary>${dayHours()}${journey.shortcut()}</details>
-      ${calendar.optIn()}
       <button type="button" class="fv-cta" id="fv-show" data-fv="show-wave" ${city || savedPlace?'':'disabled'}>${S.goals.length>1?'Show my waves':'Show my first wave'} ${arrow}</button>
+      <button type="button" class="fv-link" data-fi="open" id="fi-city" aria-haspopup="dialog" ${city||savedPlace?'':'disabled'}>${calendar.checked()?'Change calendar':'Check my calendar'}</button>
       ${navigator.geolocation ? '<button type="button" class="fv-link" data-act="ob-geo">Use my location instead</button>' : ''}
     </section>`;
   }
-  // Use Today's selection as the default even if the first five minutes
-  // have dropped out of Find. Other markers are real available starts.
   let plot=null, cursor=0;
   function dayPlot(w){
-    const start=compassStart(w), instant=new Date(start);
-    const offset = localHour(instant) < S.wake && S.sleep>24 ? -24 : 0;
-    const from=atHour(instant,S.wake+offset), to=atHour(instant,S.sleep+offset);
-    const {mine,want,dur}=w.goal;
-    const q=P.findWaves({...findContext(),lat:S.loc.lat,lon:S.loc.lon,want,act:actOf(mine),minutes:dur,from,to,natal:natal(),busy:journey.busyFor(mine)});
-    const first={...w,start:instant,highlight:true};
-    const others=q.waves.filter(r=>+r.start!==start && calendar.covers(r.start,r.end)).map(r=>({...r,goal:w.goal}));
-    const list=[first,...others].sort((a,b)=>a.start-b.start);
-    const width=328, x=t=>Math.max(0,Math.min(width,width*(+t-from)/(to-from)));
-    const peak=Math.max(...list.map(r=>r.score),3);
-    const points=list.map(r=>({x:x(r.start),height:14+55*Math.max(0,r.score)/peak}));
-    // One smooth, continuous curve through the actual candidate heights.
-    // Troughs midway between starts are illustrative, never selectable.
-    const anchors=[{x:-22,height:0}];
-    points.forEach((p,i)=>{
-      const left=anchors.at(-1);
-      if (i>0 && p.x-left.x>14) anchors.push({x:(p.x+left.x)/2,height:.55*Math.min(left.height,p.height)});
-      anchors.push(p);
-    });
-    anchors.push({x:width+22,height:0});
-    function line(k){
-      let d='M-6 89';
-      for(let j=1;j<anchors.length;j++){
-        const prev=anchors[j-1], p=anchors[j],mid=16+(prev.x+p.x)/2;
-        d+=' C'+mid+' '+(89-prev.height*k)+' '+mid+' '+(89-p.height*k)+' '+(p.x+16)+' '+(89-p.height*k);
-      }
-      return d;
-    }
-    const svg=`<path fill="currentColor" fill-opacity=".09" d="${line(1)}V89H-6Z"/>
-      ${[.16,.31,.47,.65,.82,1].map(k=>`<path d="${line(k)}" fill="none" stroke="currentColor" stroke-width="${k===1?2.75:1.3}" opacity="${k===1?1:.13+k*.46}"/>`).join('')}
-      ${points.map((p,i)=>`<circle cx="${16+p.x}" cy="${89-p.height}" r="${list[i].highlight?3.7:2.2}" stroke="currentColor" stroke-width="1.4" fill="var(--bg)"/>`).join('')}`;
-    cursor=list.indexOf(first);
+    const instant=new Date(compassStart(w)), pg=w.goal;
+    const offset=localHour(instant)<S.wake && S.sleep>24 ? -24 : 0;
+    const wake=atHour(instant,S.wake+offset), sleep=atHour(instant,S.sleep+offset);
+    const starts=pg.starts?.get(ymd(instant)) || [w];
+    const list=starts.filter(r=>+r.start>=+wake && +r.end<=+sleep &&
+      !S.done.some(d=>!d.journalOnly && d.wave===pg.want+':'+(+r.start)))
+      .map(r=>r===w?w:{...r,goal:pg});
+    // A time someone kept is their choice, even if it is a smaller wave.
+    if(!list.includes(w))list.push(w);
+    list.sort((a,b)=>a.start-b.start);
+    cursor=list.indexOf(w);
+    const first=w;
+    const halfHour=1800000;
+    const edge=list.length===1 ? 3 : 1.5;
+    const from=new Date(Math.max(+wake,Math.floor(+list[0].start/halfHour-edge)*halfHour));
+    const to=new Date(Math.min(+sleep,Math.ceil(+list.at(-1).start/halfHour+edge)*halfHour));
+    const {points,svg}=intakeCurve(list,from,to);
     return {from,to,list,points,svg,first};
   }
   function selected(){
@@ -192,14 +182,40 @@ function createFirstVisit() {
       <circle r="11.5" fill="var(--bg)" stroke="var(--fv-gold)" stroke-width="2.1"/>
       <path d="M0-8Q.7-.7 7 0Q.7.7 0 8Q-.7.7-7 0Q-.7-.7 0-8" fill="var(--fv-gold)"/></g>`;
   }
+  function trainingTiming(w,reason){
+    if(reason==='Sun hour')return 'Astrologers divide daylight and nighttime into twelve parts each. The Sun rules this part, and its link with vitality counts less here than Mars.';
+    if(reason==='Mars hour')return 'Astrologers divide daylight and nighttime into twelve parts each. Your workout starts in the part ruled by Mars.';
+    const contact=/^(Mars|Sun) (on the IC|on the Midheaven|rising|setting)$/.exec(reason);
+    if(!contact)return '';
+    const [,planet,position]=contact;
+    const [kind,phrase]={
+      'on the IC':['ic','reaches the base of the local sky chart'],
+      'on the Midheaven':['mc','reaches the top of the local sky chart'],
+      'rising':['rise','reaches the eastern horizon on the chart'],
+      'setting':['set','reaches the western horizon on the chart']
+    }[position];
+    // A session can contain a crossing. Its start is not necessarily
+    // that crossing, especially when a meeting has just ended.
+    const at=Sky.zodiacal(planet,kind,w.peak||w.start,S.loc.lat,S.loc.lon);
+    if(!at)return '';
+    const mins=Math.round((+at-w.start)/60000);
+    const during=mins>0 && +at<+w.end ? ', '+mins+(mins===1?' minute':' minutes')+' into your workout' : '';
+    const body=planet==='Sun'?'the Sun':'Mars';
+    const context=planet==='Sun'?' We give the Sun a smaller role for its link with vitality.':'';
+    return 'At '+tm(at)+during+', '+body+' '+phrase+', one of the four positions Astrowaves gives extra weight.'+context;
+  }
   function detail(){
     const w=plot.list[cursor], mine=w.goal.mine, act=actOf(mine);
-    const link=WaveChart.connection(act,w.planet);
-    const reason=localReasons(w)[0] || w.reason || '';
-    const ordinary=whyLine(reason,{...mine,label:WaveSearch.profile(act)?.name});
+    const training=act==='train-hard';
+    const link=training?'Mars carries the most weight for hard training because astrologers associate it with physical effort.':WaveChart.connection(act,w.planet);
+    const reasons=localReasons(w);
+    const reason=(training && reasons.find(s=>/\bMars\b/.test(s))) ||
+      (reasons.includes(w.reason) && w.reason) || reasons[0] || '';
+    const ordinary=(training && trainingTiming(w,reason)) ||
+      whyLine(reason,{...mine,label:WaveSearch.profile(act)?.name});
     const personal=chartDetails(w,act,w.start);
-    const choice=w===plot.first ? 'First pick' : w.highlight?'Another wave':'Smaller wave';
-    const sameCrossing=personal && w.chartHits?.some(h=>h.planet===w.planet);
+    const choice=w.inWeek?'Your pick':w===plot.first ? 'First pick' : w.highlight?'Another wave':'Smaller wave';
+    const sameCrossing=!training && personal && w.chartHits?.some(h=>h.planet===w.planet);
     const effect=ordinary || (sameCrossing?'':link);
     const issues=(w.warn || []).map(item=>item==='void Moon'
       ? 'Until the Moon changes signs, this stretch may suit preparation more than a final decision.'
@@ -210,7 +226,7 @@ function createFirstVisit() {
           ${ordinary && link && !sameCrossing ? `<p>${esc(link)}</p>` : ''}
           ${effect ? `<p>${esc(effect)}</p>` : !personal ? `<p>This time fits ${esc(durationLabel(w.goal.dur))} for “${esc(fallback)}” within your waking hours.</p>` : ''}
           ${personal}
-          <p class="small muted">Each dot marks a possible start. The higher waves have more support for this activity.</p>
+          <p class="small muted">Each dot marks a possible start. Higher dots mean more support for this activity.</p>
         </details>
         ${issues.length?`<p class="fv-flag">${esc(issues.join(' '))}</p>`:''}
       </div>`;
@@ -268,11 +284,6 @@ function createFirstVisit() {
       ${art.star}<span>See why ${whose} adds a wave at ${esc(tm(additional.start))}</span>${art.arrow}</button>`;
   }
   function result(){
-    if (calendar.pending()) {
-      plot=null;
-      return head('city','Your first wave')+`<section class="fv-main">${forActivity()}
-        <h1>When are you free?</h1>${calendar.panel()}</section>`;
-    }
     const gl=picksForSetup.active();
     if(!gl)return opening();
     const suggestion=picks().find(row=>row.pg.want===gl.want);
@@ -334,15 +345,10 @@ function createFirstVisit() {
     }
     if(t.id==='ob-city' && $('fv-show')) {
       $('fv-show').disabled=t.value==='';
+      $('fi-city').disabled=t.value==='';
       if ($('ff-available')) $('ff-available').disabled=t.value==='';
       state.city=t.value==='saved' ? S.loc?.city : t.value==='' ? '' : CITIES[+t.value][0];
     }
-    if (t.id==='fi-use') {
-      calendar.want(t.checked);
-      $('fi-include').closest('label').hidden=!t.checked;
-      if (!t.checked) $('fi-include').checked=false;
-    }
-    if (t.id==='fi-include') calendar.includeAllDay(t.checked);
     if(t.closest('.fv-hours') && t.hasAttribute('data-set')){
       e.stopImmediatePropagation();
       S[t.dataset.set]=+t.value;
@@ -451,13 +457,15 @@ function createFirstVisit() {
     journey.updateWeek();
   }
   async function check(skip) {
-    const pending=calendar.check(skip);
-    refreshView();
-    await pending;
+    await calendar.check(skip);
     refreshView();
   }
+  let checkCity=false;
   function cityChosen() {
-    if (calendar.requested()) check();
+    calendar.refresh();
+    // Give the calendar picker the first paint. Otherwise three activities
+    // would compute a full week before the dialog, then again after it.
+    if(checkCity)openIntakeCalendar(calendar,art,refreshView,{fromCity:true});
     else render();
   }
   function expire() {
@@ -466,6 +474,16 @@ function createFirstVisit() {
   document.addEventListener('click', e=>{
     const control=e.target.closest('[data-fi]');
     if (!control) return;
+    if(control.dataset.fi==='open' || control.dataset.fi==='reread'){
+      if(OB.step===2 && !S.onboarded){
+        if(!$('ob-city').value)return;
+        checkCity=true;
+        try {journey.handle({dataset:{fv:'show-wave'}})}
+        finally {checkCity=false}
+        return;
+      }
+      openIntakeCalendar(calendar,art,refreshView,{repeat:control.dataset.fi==='reread'});
+    }
     if (control.dataset.fi==='check') check();
     if (control.dataset.fi==='skip') check(true);
     if (control.dataset.fi==='include') check(false);

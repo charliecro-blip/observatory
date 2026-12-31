@@ -194,6 +194,146 @@ function interactiveSetup(overrides={}) {
   return {...fixture,field,input,fv,fw,fi};
 }
 
+describe("The same time on the graph, Today and the calendar",()=>{
+  const shot=Date.parse("2026-12-31T15:27:10Z");
+  const day=intakeRange(new Date(shot),tz);
+  const at=(h:number,m:number)=>day.from+(h*60+m)*60000;
+  const meeting=[{start:at(16,0),end:at(16,30)}];
+  const data={outcome:"checked",...day,timed:meeting,including:[{start:day.from,end:day.until}],days:7};
+  function replay(){
+    const run=browser("#intake",{birth:null,done:[],wake:7,sleep:22.5});
+    run.tick(shot- +now);
+    const {web,store}=run;
+    store.delete("obs_session_token");
+    store.delete("obs_tester_id");
+    const cal=web.createIntakeCalendar();
+    web.createIntakeCalendar=()=>cal;
+    web.firstVisit=web.createFirstVisit();
+    web.S.goals=[{want:"move",flavor:"train-hard",label:"Hard training",times:2,per:"any",show:"best"}];
+    web.OB.step=3;
+    return {...run,cal};
+  }
+  it("never repeats the shortcuts or a chosen activity in either menu, and still matches custom wording",()=>{
+    const {web,field,input,fv}=interactiveSetup({birth:null});
+    const menu=(s:string)=>s.match(/<select id="fv-choice"[^>]*>([\s\S]*?)<\/select>/)![1]!;
+    const compact=menu(web.onboarding());
+    expect(compact).toContain("More activities</option><option value=\"creative-practice\">Making art");
+    for(const all of [false,true]){
+      if(all)input("fv-choice","+","change");
+      const options=menu(web.onboarding());
+      for(const act of ["first-draft","train-hard","deep-rest"])expect(options).not.toContain('value="'+act+'"');
+      if(all)expect(options).toContain("<optgroup");
+      expect(options).toContain("Walking or yoga");
+    }
+    input("fv-choice","creative-practice","change");
+    expect(field("fv-choice").innerHTML).not.toContain("Making art");
+    input("fv-words","Leg day");
+    expect(field("fv-match").textContent).toContain("hard training");
+    fv("add");
+    expect(web.S.goals.map((g:any)=>g.label)).toEqual(["Making art","Leg day"]);
+    input("fv-words","Something else entirely");
+    fv("example","first-draft");fv("add");
+    expect(web.S.goals[2].flavor).toBe("first-draft");
+  });
+  it("replays the 11 starts in Austin, with one score per start and the actual Mars crossing inside the session",()=>{
+    const {web,setItem,fetch}=replay();
+    const screen=web.onboarding();
+    const first=web.OB.firstSuggestion;
+    const rows=first.goal.starts.get(web.ymd(first.start));
+    expect(rows).toHaveLength(11);
+    expect(screen).toContain("Slide to compare 11 times");
+    expect(first.planet).toBe("Mars");
+    expect(+first.start).toBe(at(15,58));
+    expect(+first.end).toBe(at(16,58));
+    expect(first.score).toBe(Math.max(...rows.map((x:any)=>x.score)));
+    expect(screen).toContain("At 4:36 pm, 38 minutes into your workout");
+    expect(screen).not.toContain("At 3:58 pm, Mars reaches");
+    expect(web.tm(web.Sky.zodiacal("Mars","ic",first.start,loc.lat,loc.lon))).toBe("4:36 pm");
+    const solar=rows.find((x:any)=>+x.start===at(15,7));
+    expect(solar.score).toBeCloseTo(2.1);
+    expect(solar.why).toContain("Sun hour");
+    expect(solar.highlight).toBe(false);
+    expect(rows.find((x:any)=>+x.start===at(14,16)).score).toBe(2);
+    const selected=Number(screen.match(/id="fv-seek"[^>]* value="(\d+)"/)[1]);
+    const curve=web.intakeCurve(rows,at(8,30),at(18,30));
+    expect(rows[selected]).toBe(first);
+    expect(curve.points[selected].height).toBe(Math.max(...curve.points.map((p:any)=>p.height)));
+    expect(screen).toContain(curve.svg);
+    expect(screen).toContain("Calendar options for <span id=\"fv-stamp\">3:58 pm");
+    expect(web.compassStart(first)).toBe(at(15,58));
+    web.finishSetup();
+    expect(web.picks()[0].w.offered).toBe(at(15,58));
+    expect(web.S.seen.some((r:any)=>r.start===at(15,58))).toBe(true);
+    expect(setItem).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("keeps real close starts without vertical cliffs or stretching the curve over hours with no starts",()=>{
+    const {web}=browser();
+    const wave=(minute:number,score:number)=>({start:new Date(at(12,minute)),score});
+    const curve=web.intakeCurve([wave(0,2),wave(4,6),wave(300,3)],at(7,0),at(23,0));
+    expect(curve.points).toHaveLength(3);
+    expect(curve.points[0].x).toBeLessThan(curve.points[1].x);
+    expect(curve.points[1].height).toBe(69);
+    const outline=curve.svg.match(/d="([^"]+)Z"/)[1];
+    expect(outline).not.toMatch(/NaN|Infinity/);
+    expect(outline.startsWith("M16 89")).toBe(true);
+    expect(outline.endsWith("344 89")).toBe(true);
+    // One crest per cluster. The three real markers are still selectable.
+    const ends=outline.split(" C").slice(1).map((c:string)=>c.split(" ").slice(-2).map(Number));
+    expect(ends.filter((p:number[])=>p[1]!<89)).toHaveLength(2);
+    expect(ends[0][0]).toBeGreaterThan(80);
+    expect(ends.at(-2)[0]).toBeLessThan(270);
+  });
+  it("refreshes the wave around a real session-length conflict and keeps the crossing minute fixed",async()=>{
+    const {web,cal,fetch,setItem}=replay();
+    const source={provider:"apple",mode:"file"};
+    expect(cal.receive(data,tz,true,source,undefined)).toBe(true);
+    const view=web.onboarding();
+    expect(view).not.toMatch(/When are you free|Open Compass|Sign in to Compass/);
+    expect(view).toContain("Checked Apple Calendar file");
+    expect(view).toContain("At 4:36 pm, 6 minutes into your workout");
+    const wave=web.OB.firstSuggestion, starts=wave.goal.starts.get(web.ymd(wave.start));
+    expect(+wave.start).toBe(at(16,30));
+    expect(wave.score).toBe(Math.max(...starts.map((r:any)=>r.score)));
+    expect(starts.every((r:any)=>+r.end<=at(16,0)||+r.start>=at(16,30))).toBe(true);
+    await cal.check(false);
+    expect(web.onboarding()).toContain("All-day events in Apple Calendar cover all seven days.");
+    expect(web.OB.firstSuggestion).toBeNull();
+    await cal.check(true);
+    web.onboarding();
+    expect(web.compassStart(web.OB.firstSuggestion)).toBe(at(16,30));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
+  },15000);
+  it("shows a first wave if the calendar check was unavailable, and identifies unchecked times",async()=>{
+    const {web,cal}=replay();
+    await cal.check();
+    expect(cal.status()).toBe("session");
+    const view=web.onboarding();
+    expect(view).toContain("These times don’t include your Compass plans");
+    expect(view).not.toMatch(/When are you free|Open Compass|Sign in to Compass|Check again/);
+    expect(view).toContain("Check my calendar");
+    expect(web.OB.firstSuggestion).toBeTruthy();
+  });
+  it.each([["google","primary"],["google","busy"],["apple","link"],["outlook","file"]])("validates the %s %s snapshot and forgets it after ten minutes",(provider,mode)=>{
+    const {web,cal,tick,store}=replay();
+    const source={provider,mode};
+    expect(cal.receive(data,"UTC",true,source,undefined)).toBe(false);
+    expect(cal.receive({...data,including:[]},tz,true,source,undefined)).toBe(false);
+    expect(cal.receive({...data,outcome:"cancelled"},tz,true,source,undefined)).toBe(false);
+    expect(cal.receive(data,tz,true,source,undefined)).toBe(true);
+    expect(web.BUSY).toHaveLength(1);
+    expect(cal.source()).toEqual(source);
+    tick(600001);
+    expect(cal.refresh()).toBe(true);
+    expect(cal.source()).toBeUndefined();
+    expect(web.BUSY).toEqual([]);
+    store.set("obs_session_token","new");
+    store.set("obs_tester_id","different");
+    expect(cal.receive({...data,checkedAt:shot+600001},tz,true,source,undefined)).toBe(false);
+  });
+});
+
 describe("Choosing more than one activity in setup",()=>{
   it("mixes a shortcut, custom wording and an idea without resetting the list on Back",()=>{
     const {web,fv,input,fetch,setItem}=interactiveSetup({birth:null});
@@ -487,7 +627,8 @@ describe("Calendar checks stay in memory for one session",()=>{
       fetch.mockResolvedValueOnce(Response.json({...timedOnly,...broken}));
       await cal.check();
       expect(cal.status()).toBe("offline");
-      expect(cal.pending()).toBe(true);
+      expect(cal.pending()).toBe(false);
+      expect(cal.panel()).toContain("these times may overlap your plans");
       expect(web.BUSY).toEqual([]);
     }
     store.delete("obs_session_token");
@@ -507,6 +648,34 @@ describe("Calendar checks stay in memory for one session",()=>{
     expect(cal.refresh()).toBe(true);
     expect(web.BUSY).toEqual([]);
     expect(cal.status()).toBe("expired");
+  });
+  it("keeps the current calendar when a switch to Compass is canceled or fails",async()=>{
+    const {web,fetch,setItem}=browser();
+    const cal=web.createIntakeCalendar();
+    const source={provider:"outlook",mode:"file"};
+    const {from,until,checkedAt,busy}=data;
+    expect(cal.receive({from,until,checkedAt,timed:busy,including:busy,days:0,outcome:"checked"},
+      tz,false,source,"fixture")).toBe(true);
+    expect(cal.panel()).not.toContain("An all-day event");
+    const revision=cal.revision();
+    const change=new AbortController();
+    fetch.mockResolvedValueOnce(Response.json(timedOnly));
+    const canceled=cal.check(true,change.signal);
+    expect(cal.source()).toEqual(source);
+    change.abort();
+    expect(await canceled).toBe(false);
+    fetch.mockResolvedValueOnce(new Response("Unavailable",{status:503}));
+    expect(await cal.check(true,new AbortController().signal)).toBe(false);
+    expect(cal.revision()).toBe(revision);
+    expect(cal.source()).toEqual(source);
+    expect(cal.panel()).toContain("Skip all-day events");
+    expect(web.BUSY).toHaveLength(1);
+    fetch.mockResolvedValueOnce(Response.json({...timedOnly,busy:[]}));
+    expect(await cal.check(true,new AbortController().signal)).toBe(true);
+    expect(cal.source()).toBeUndefined();
+    expect(cal.summary()).toContain("Compass plans");
+    expect(web.BUSY).toHaveLength(0);
+    expect(setItem).not.toHaveBeenCalled();
   });
   it("discards a late response after opting out or switching accounts",async()=>{
     const {web,fetch,store}=browser();

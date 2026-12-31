@@ -121,6 +121,73 @@ describe.skipIf(!dbUrl)("Google Calendar on a signed-in day", () => {
     }
   });
 
+  function startOneTime(mode="primary",from=origin) {
+    return realFetch(base+prefix+"/waves-connect",{
+      method:"POST",headers:{"Content-Type":"application/json",Origin:from},
+      body:JSON.stringify({tz:"America/Chicago",mode}),redirect:"manual"
+    });
+  }
+  async function googleWindow(mode="primary"){
+    const result=await startOneTime(mode);
+    expect(result.status).toBe(200);
+    const {url:address,channel}=await result.json();
+    const url=new URL(address);
+    const state=url.searchParams.get("state")!;
+    expect(state).toMatch(/^waves\./);
+    expect(url.origin).toBe("https://accounts.google.com");
+    expect(url.searchParams.get("redirect_uri")).toBe(origin+callback);
+    expect(url.searchParams.get("prompt")).toBe("select_account");
+    expect(url.searchParams.get("access_type")).toBe("online");
+    expect(url.searchParams.get("scope")).toBe("https://www.googleapis.com/auth/calendar.readonly");
+    expect(url.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(url.searchParams.get("code_challenge")).toBeTruthy();
+    expect(channel).toMatch(/^[a-zA-Z0-9_-]{43}$/);
+    expect(address).not.toContain(channel);
+    const set=result.headers.get("set-cookie")!;
+    expect(set).toContain("HttpOnly");
+    expect(set).toContain("SameSite=Lax");
+    expect(set).not.toContain("compass_calendar_link");
+    const cookie=set.split(";")[0]!;
+    return {state,cookie,channel};
+  }
+  const returnToWaves=({state,cookie}:{state:string;cookie:string},reply="code=test-code")=>
+    realFetch(base+callback+"?state="+encodeURIComponent(state)+"&"+reply,{headers:{cookie},redirect:"manual"});
+  it("uses a one-time Google grant without account headers, and returns only both unions of busy times",async()=>{
+    response="all-day";
+    const guest=await googleWindow();
+    const done=await returnToWaves(guest);
+    expect(done.status).toBe(200);
+    expect(done.headers.get("cache-control")).toContain("no-store");
+    expect(done.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(done.headers.get("content-security-policy")).toContain("default-src 'none'");
+    const page=await done.text();
+    expect(page).toContain(guest.channel);
+    expect(page).not.toMatch(/test-code|access_token|refresh_token|Private|test@example|obs_cal|Lunch|meeting/);
+    const result=JSON.parse(page.match(/channel\.postMessage\((.+)\);/)![1]!);
+    expect(result).toEqual({outcome:"checked",from:expect.any(Number),until:expect.any(Number),checkedAt:expect.any(Number),days:7,
+      timed:[{start:result.from+600000,end:result.from+900000}],including:[{start:result.from,end:result.until}]});
+    expect(exchanges).toBe(1);
+    expect((await call("/status").then(r=>r.json())).connected).toBe(false);
+  });
+  it("keeps cancellation, stale windows and incomplete reads out of the saved account",async()=>{
+    expect((await startOneTime("reference")).status).toBe(400);
+    expect((await startOneTime("primary","https://other.example")).status).toBe(403);
+    const a=await googleWindow(),b=await googleWindow("busy");
+    expect((await returnToWaves({...a,cookie:b.cookie})).status).toBe(400);
+    expect((await returnToWaves({...a,cookie:""})).status).toBe(400);
+    expect(await returnToWaves(a,"error=access_denied").then(r=>r.text())).toContain('"outcome":"cancelled"');
+    expect(exchanges).toBe(0);
+    await finish(await start());
+    const saved=async()=> (await pool.query("SELECT * FROM google_cal_tokens WHERE tester_id=$1",[owner])).rows;
+    const original=await saved();
+    expect(original).toHaveLength(1);
+    response="other-calendar-down";
+    expect(await returnToWaves(b).then(r=>r.text())).toContain('"outcome":"failed"');
+    response="no-refresh";
+    expect(await returnToWaves(await googleWindow()).then(r=>r.text())).toContain('"outcome":"checked"');
+    expect(await saved()).toEqual(original);
+  });
+
   it("limits the web setup to a signed-in owner's scheduled intervals", async () => {
     const path = "/waves-availability?tz=America%2FChicago";
     expect((await call(path, "GET", undefined, "")).status).toBe(401);

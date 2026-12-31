@@ -1,5 +1,31 @@
-// Use the timing engine's aspect windows, activity
-// correspondences and available starts. Nothing here alters a wave score.
+// Keep the web experiment local to this page. No mutation of the shared
+// planner, chart rules or a person's regular Astrowaves profile.
+function intakePlanner(engine) {
+  // Reuse the engine’s lunar timeline while comparing activities. The
+  // engine checks its six-hour bucket and coordinates on every read.
+  let timeline;
+  const cache={read:()=>timeline,write:value=>{timeline=value}};
+  const plan=options=>engine.plan({cache,...options});
+  function findWaves(options) {
+    const result=engine.findWaves({cache,...options});
+    const act=engine.actFor(options.want,options.act);
+    if(act!=='train-hard')return result;
+    const weights=engine.ACTS_PLANETS(act);
+    for(const r of result.waves){
+      // Engine.findTimes awards two points for either matching hour.
+      // Angular and lunar contacts already use the activity weights, so
+      // change ONLY that hour's contribution, never a whole combined score.
+      if(r.kind!=='hour' || !r.why.includes('Sun hour'))continue;
+      r.score-=2*(1-weights.Sun);
+      if(r.score<engine.HIGHLIGHT_MIN){r.highlight=false;r.tier='small'}
+    }
+    return result;
+  }
+  return {...engine,plan,findWaves};
+}
+
+// Use the timing engine's aspect windows and the same finder for the
+// first wave, the weekly schedule and the rest of the web preview.
 function weeklyFocusModel({P,Sky,Search,read}) {
   // Only everyday possibilities. An unknown person's chart cannot imply
   // a debt, a relationship problem, a medical need or a major decision.

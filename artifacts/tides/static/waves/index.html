@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Astrowaves">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="astrowaves-build" content="Web de6f5a32">
+<meta name="astrowaves-build" content="Web 9db2e542">
 <title>Astrowaves</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F3EEE4">
@@ -550,7 +550,31 @@ body:has(.ff){transition:none}
 .ff .fv-head .fv-indicator+.fi-exit{margin-left:6px}
 .ff .fi-check{display:flex;align-items:start;gap:12px;margin:18px 0 14px;font:550 19px/1.23 var(--text);cursor:pointer;color:var(--ink)}
 .fi-check input{appearance:auto;accent-color:var(--accent);width:21px;height:21px;flex:none;margin:1px 0 0}
-.ff label.fi-include{margin:-6px 0 0 33px;align-items:center;min-height:44px;font-size:17px}
+body:has(#fi-window[open]){overflow:hidden}
+#fi-window{position:fixed;margin:auto;inset:0;width:min(420px,calc(100vw - 24px));max-width:none;max-height:min(92dvh,800px);border:none;border-radius:22px;padding:0;background:var(--bg);color:var(--ink);box-shadow:0 12px 52px #04162638;overscroll-behavior:contain;overflow-y:auto}
+#fi-window::backdrop{background:#0a1e34a6}
+#fi-window [hidden]{display:none}
+.fi-connect{padding:22px}
+.fi-connect h2{font:400 clamp(24px,6vw,30px)/1.12 var(--display)}
+.fi-connect h3{font:400 24px/1.2 var(--display);margin-top:12px}
+.fi-head,.fi-source{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fi-head .fv-link{margin:0}
+.fi-connect .fi-source:not(.btn){width:100%;text-align:left;padding:13px 0;color:var(--fv-blue);font:570 20px/1.16 var(--text);border-top:1px solid var(--fv-rule)}
+.fi-source small{display:block;font:400 16px/1.25 var(--text);color:var(--muted);margin-top:3px}
+.fi-source .icon{width:21px}
+.fi-connect .fi-check{margin:0;align-items:center;min-height:45px;font-size:17px}
+#fi-sources{border-bottom:1px solid var(--fv-rule);margin-bottom:8px}
+.fi-connect p.fi-private{font-size:16px;color:var(--muted);margin:8px 0 0}
+.fi-connect .fv-cta:not(.btn){margin-top:12px}
+.fi-connect form{border-top:1px solid var(--fv-rule);margin-top:16px;padding:15px 0 6px}
+.fi-connect form label{font:560 17px/1.3 var(--text)}
+#fi-url{margin-top:8px;display:block;width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid var(--fv-rule);color:var(--ink);background:var(--surface);font:400 17px/1.25 var(--text)}
+#fi-url::placeholder{color:var(--muted)}
+#fi-link .fv-link{margin-block:8px}
+.fi-connect .fi-source:disabled{opacity:.65}
+#fi-message:not(:empty){margin:10px 0 0;color:var(--fv-gold);font-size:17px}
+#fi-city:disabled{opacity:.58}
+@media(max-width:355px){.fi-connect{padding:15px}}
 .fi-check small,.fi-calendar small,.fi-calendar p,.fv .fi-calendar p{display:block;font:400 16px/1.3 var(--text);color:var(--muted);margin:5px 0 0;text-wrap:pretty}
 .fi-calendar{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;border-block:1px solid color-mix(in srgb,var(--ink) 18%,transparent);padding:9px 0;margin:13px 0}
 .fi-calendar p{width:100%;text-align:left}
@@ -783,7 +807,7 @@ body:has(.ff){transition:none}
 </div></nav>
 <div id="layer"></div>
 
-<script src="./core.js?v=de6f5a32"></script>
+<script src="./core.js?v=9db2e542"></script>
 <script>
 (function () {
 'use strict';
@@ -6185,16 +6209,16 @@ function intakeArt() {
   };
 }
 
-// Only the hosted setup uses this endpoint. The profile, chart and selected
-// activity never go with the request. The server returns merged intervals
-// and a count of dates covered by all-day events, without event details.
+// A single preview can use the signed-in Compass schedule or a one-time
+// calendar check. Neither path sends an activity or a chart.
 function createIntakeCalendar() {
   const lifetime = 10 * 60000;
-  let requested = false, status = 'off', active = null, revision = 0;
+  const names={apple:'Apple Calendar',outlook:'Outlook',google:'Google Calendar'};
+  let status = 'off', active = null, revision = 0;
   // Keep the choice for retries and the week picker, even when the last
   // check expired or there were no all-day entries in its date range.
   let skipAllDay = true;
-  let counter = 0, timeout, controller;
+  let counter = 0, controller;
 
   function credentials() {
     try {
@@ -6204,7 +6228,6 @@ function createIntakeCalendar() {
     return null;
   }
   function reset(next) {
-    clearTimeout(timeout);
     controller?.abort();
     controller = null;
     counter++;
@@ -6234,80 +6257,128 @@ function createIntakeCalendar() {
     else return false;
     return true;
   }
-  async function check(skip = skipAllDay) {
-    requested = true;
-    skipAllDay = skip;
-    reset('loading');
-    const id = counter, session = credentials(), zone = tz(), started = Date.now();
-    if (!session) { status = 'session'; return; }
-    controller = new AbortController();
-    timeout = setTimeout(() => controller?.abort(), 10000);
+  function accept(data,owner,zone,started,skip,direct=null) {
+    reset(data.connected?'ready':'compass');
+    skipAllDay=skip;
+    BUSY=data.busy.map(b=>({title:'Busy',start:new Date(b.start),end:new Date(b.end),free:false}));
+    active={owner,zone,started,from:data.from,until:data.until,checkedAt:data.checkedAt,allDay:data.allDay,direct,
+      expires:Math.min(+Sky.localAt(new Date(),zone,24),Math.min(started,data.checkedAt)+lifetime)};
+  }
+  function receive(data,zone,skip,source,owner) {
+    if (data?.outcome!=='checked' || !S.loc || zone!==tz() || credentials()?.owner!==owner ||
+        !Object.hasOwn(names,source?.provider) ||
+        !(source.provider==='google'?['primary','busy']:['file','link']).includes(source.mode))return false;
+    const {from,until,checkedAt,days}=data;
+    const snapshot=ignored=>({from,until,checkedAt,connected:true,allDay:{days,ignored},
+      busy:ignored?data.timed:data.including});
+    const timed=snapshot(true), including=snapshot(false);
+    const now=new Date();
+    if(!valid(timed,zone,now,true) || !valid(including,zone,now,false))return false;
+    // Both lists are ordered unions. A timed appointment must still be
+    // covered when all-day events are included, even in a very large file.
+    let i=0;
+    for(const t of timed.busy){
+      while(i<including.busy.length && including.busy[i].end<=t.start)i++;
+      const b=including.busy[i];
+      if(!b || b.start>t.start || b.end<t.end)return false;
+    }
+    // Zero full dates can mean a partial hold across time zones, or
+    // simply no holds. Only mention an overlap when one changes the week.
+    if(!days && timed.busy.length===including.busy.length && timed.busy.every((b,j)=>
+        b.start===including.busy[j].start && b.end===including.busy[j].end))delete including.allDay;
+    accept(skip?timed:including,owner,zone,+now,skip,{timed,including,source});
+    return true;
+  }
+  async function check(skip = skipAllDay, modalSignal) {
+    if(active?.direct && !modalSignal){
+      if(refresh())return false;
+      const {owner,zone,started,direct}=active;
+      accept(skip?direct.timed:direct.including,owner,zone,started,skip,direct);
+      return true;
+    }
+    // Changing providers in the dialog is tentative until the entire
+    // response is valid. Canceling leaves the original selection intact.
+    if(!modalSignal){
+      skipAllDay = skip;
+      reset('loading');
+    }
+    const id=counter, session=credentials(), zone=tz(), started=Date.now();
+    const abort=new AbortController();
+    const cancel=()=>abort.abort();
+    const fail=next=>{
+      if(!modalSignal && id===counter)status=next;
+      return false;
+    };
+    if(modalSignal?.aborted)return false;
+    if(!session)return fail('session');
+    if(modalSignal)modalSignal.addEventListener('abort',cancel,{once:true});
+    else controller=abort;
+    const timer=setTimeout(cancel,10000);
     try {
       const query = encodeURIComponent(zone) + (skip ? '&allDay=skip' : '');
       const response = await fetch('/api/integrations/google-cal/waves-availability?tz=' + query, {
         method:'GET', mode:'same-origin', redirect:'error', cache:'no-store', referrerPolicy:'no-referrer',
-        signal:controller.signal, headers:{'x-tester-id':session.owner, 'x-session-token':session.token}
+        signal:abort.signal, headers:{'x-tester-id':session.owner, 'x-session-token':session.token}
       });
       const data = response.ok ? await response.json() : null;
-      if (id !== counter) return;
+      if (id !== counter || abort.signal.aborted) return fail('offline');
       const current = credentials();
       if (current?.owner !== session.owner || current.token !== session.token ||
-          response.status === 401 || response.status === 403) { status = 'session'; return; }
-      if (tz() !== zone || !S.loc) { status = 'expired'; return; }
-      if (!valid(data,zone,new Date(),skip)) { status = 'offline'; return; }
-      BUSY = data.busy.map(b => ({title:'Busy',start:new Date(b.start),end:new Date(b.end),free:false}));
-      active = {owner:session.owner, zone, started, from:data.from, until:data.until, checkedAt:data.checkedAt, allDay:data.allDay,
-        expires:Math.min(+Sky.localAt(new Date(),zone,24), Math.min(started,data.checkedAt) + lifetime)};
-      status = data.connected ? 'ready' : 'compass';
-      revision++;
+          response.status === 401 || response.status === 403) return fail('session');
+      if (tz() !== zone || !S.loc) return fail('expired');
+      if (!valid(data,zone,new Date(),skip)) return fail('offline');
+      accept(data,session.owner,zone,started,skip);
+      return true;
     } catch (_) {
-      if (id === counter) status = 'offline';
+      return fail('offline');
     } finally {
-      if (id === counter) { clearTimeout(timeout); controller = null; }
+      clearTimeout(timer);
+      modalSignal?.removeEventListener('abort',cancel);
+      if(controller===abort)controller=null;
     }
   }
   function optIn() {
-    return `<label class="fi-check"><input type="checkbox" id="fi-use" ${requested?'checked':''}>
-      <span>Check my calendar<small>Find openings around my Compass plans and Google Calendar events over the next seven days.</small></span></label>
-      <label class="fi-check fi-include" ${requested?'':'hidden'}><input type="checkbox" id="fi-include" ${skipAllDay?'':'checked'}>
-        <span>Include all-day events</span></label>`;
+    return `<label class="fi-check"><input type="checkbox" id="fi-include" ${skipAllDay?'':'checked'}>
+      <span>Include all-day events</span></label>`;
   }
   const closed = () => !!active && BUSY.some(b => +b.start <= Date.now() && +b.end >= active.until);
   function summary() {
+    if (active?.direct) return 'Using '+names[active.direct.source.provider];
     if (status==='compass') return 'Using Compass plans only';
     return skipAllDay ? 'Using Compass plans and timed Google events' : 'Using Compass and Google Calendar';
   }
   function panel() {
     const allDay = active?.allDay;
+    const source=active?.direct?.source;
+    const name=names[source?.provider] || 'Google Calendar';
     const full = allDay?.days===7 && !allDay.ignored;
     const days = allDay?.days;
     const message = !allDay || allDay.ignored ? ''
-      : full ? 'All-day events in Google Calendar cover all seven days.'
-      : days ? 'All-day events in Google Calendar cover '+days+' full '+(days===1?'day.':'days.')
+      : full ? 'All-day events in '+name+' cover all seven days.'
+      : days ? 'All-day events in '+name+' cover '+days+' full '+(days===1?'day.':'days.')
       : 'An all-day event overlaps part of this week.';
     const label = {
       off:'', loading:'Checking the next seven days…',
-      session:'Sign in to Compass in this browser, then come back and check again.',
-      offline:'We couldn’t check your whole calendar. You can try again or look at times without it.',
-      expired:'Your calendar needs a fresh check.',
+      session:'These times don’t include your Compass plans. You can check Google Calendar here.',
+      offline:'We couldn’t check your calendar, so these times may overlap your plans.',
+      expired:'The last check expired. These times may overlap your plans.',
       compass:'We checked your Compass plans. Google Calendar isn’t connected.',
-      ready:active ? (skipAllDay?'Checked Compass plans and timed Google events at ':'Checked Compass and Google Calendar at ') + tm(new Date(active.checkedAt)) + '.' : ''
+      ready:active ? (source ? 'Checked '+name+(source.mode==='file'?' file':source.mode==='link'?' link':'')+' at ' :
+        (skipAllDay?'Checked Compass plans and timed Google events at ':'Checked Compass and Google Calendar at ')) + tm(new Date(active.checkedAt)) + '.' : ''
     }[status];
-    const button = (id,txt) => `<button type="button" data-fi="${id}">${txt}</button>`;
-    const link = (status==='session'||status==='compass'||status==='offline')
-      ? '<a href="/#day-calendar" target="_blank" rel="noopener noreferrer">Open Compass</a>' : '';
+    const button = (id,txt) => `<button type="button" data-fi="${id}"${id==='open'||id==='reread'?' aria-haspopup="dialog"':''}>${txt}</button>`;
     return `<div class="fi-calendar" role="status">
       ${closed()&&!full?'<p>Your calendar has no openings left in the next seven days.</p>':''}
       ${message?`<div class="fi-holds"><p>${esc(message)}</p></div>`:''}
       ${label?`<p>${esc(label)}</p>`:''}
       ${status==='ready'?button(skipAllDay?'include':'skip',skipAllDay?'Include all-day events':'Skip all-day events'):''}
-      ${link}${status==='loading'?'':button('check',status==='off'?'Check my calendar':'Check again')}
-      ${status==='off'?'':button('off',active?'Ignore busy times':'Continue without my calendar')}
+      ${status==='loading'?'':button('open',active?'Change calendar':'Check my calendar')}
+      ${source?.mode==='link'?button('reread','Check again'):active&&!source?button('check','Check again'):''}
+      ${active?button('off','Ignore busy times'):''}
       ${status==='off'?'<small>We’ll skip all-day events.</small>':''}
     </div>`;
   }
   function want(on) {
-    requested = on;
     if (!on) { skipAllDay=true; reset('off'); }
   }
   function includeAllDay(on) {
@@ -6315,11 +6386,229 @@ function createIntakeCalendar() {
     skipAllDay=!on;
     if (active || status==='loading') reset('expired');
   }
-  return {check, refresh, panel, optIn, want, includeAllDay, closed, summary, requested:()=>requested,
+  return {check, receive, refresh, panel, optIn, want, includeAllDay, closed, summary, names,
+    owner:()=>credentials()?.owner, source:()=>active?.direct?.source,
     status:()=>status, revision:()=>revision, checked:()=>!!active,
     covers:(start,end)=>!active || (+start>=active.from && +end<=active.until),
-    pending:()=>requested && !active && status!=='off',
+    pending:()=>status==='loading',
     invalidate:()=>{ if (active || status==='loading') reset('expired'); }};
+}
+
+// This modal sits above the current wave or week sheet. Canceling never
+// replaces the underlying draft, and a new check starts only on a tap.
+function openIntakeCalendar(calendar,art,refresh,{repeat=false,fromCity=false}={}) {
+  if(document.getElementById('fi-window') || !S.loc)return;
+  const owner=calendar.owner(),zone=tz(),previous=calendar.source();
+  const modal=document.createElement('dialog');
+  modal.id='fi-window';
+  modal.setAttribute('aria-labelledby','fi-title');
+  document.body.appendChild(modal);
+  const row=(action,name,hint)=>`<button class="fi-source" type="button" data-connect="${action}">
+    <span>${name}<small>${hint}</small></span>${art.arrow}</button>`;
+  modal.innerHTML=`<div class="fv ff fi-connect">
+    <div class="fi-head"><h2 id="fi-title">Check my calendar</h2>
+      <button type="button" class="fv-link" data-connect="close">Close</button></div>
+    <p>We’ll look for openings over the next seven days without adding anything to your calendar.</p>
+    <div id="fi-sources">
+      ${owner ? row('compass','My Compass schedule','Plans and linked Google calendars'):''}
+      ${row('google','Google Calendar','Choose a Google account')}
+      ${row('apple','Apple Calendar','Calendar link or .ics file')}
+      ${row('outlook','Outlook','Calendar link or .ics file')}
+    </div>
+    <div id="fi-file" hidden></div>
+    ${calendar.optIn()}
+    <label id="fi-extra" class="fi-check"><input type="checkbox" id="fi-other" ${previous?.mode==='busy'?'checked':''}>
+      <span>Include other calendars I’ve checked in Google</span></label>
+    <p class="fi-private">Busy times stay in this tab for up to 10 minutes.</p>
+    <div role="status" id="fi-message"></div>
+    <button type="button" class="fv-link" id="fi-stop" data-connect="stop" hidden>Cancel check</button>
+  </div>`;
+  const get=id=>modal.querySelector('#'+id);
+  const message=get('fi-message'),sources=get('fi-sources'),form=get('fi-file');
+  const skip=()=>!get('fi-include').checked;
+  let provider='',pending=null,finished=false;
+  function stop(){
+    const task=pending;
+    pending=null;
+    task?.abort();
+  }
+  function close(applied=false){
+    if(finished)return;
+    finished=true;stop();
+    window.removeEventListener('pagehide',cancel);
+    modal.close();
+    modal.remove();
+    if(applied || fromCity){
+      refresh();
+      const target=layer.querySelector('.fw h2') || app.querySelector('.fv-when') || app.querySelector('.fi-calendar');
+      if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})}
+    }
+  }
+  function cancel(){close()}
+  modal.addEventListener('cancel',e=>{e.preventDefault();cancel()});
+  modal.addEventListener('click',e=>{if(e.target===modal)cancel()});
+  window.addEventListener('pagehide',cancel,{once:true});
+  function show(which){
+    provider=which;
+    sources.hidden=get('fi-extra').hidden=!!which;
+    form.hidden=!which;
+    message.textContent='';
+    form.innerHTML=which?`<button type="button" class="fv-back" data-connect="back">${art.back} Other calendars</button>
+      <h3>${calendar.names[which]}</h3>
+      <button type="button" class="fv-cta" data-connect="file">Choose a calendar file</button>
+      <input type="file" id="fi-upload" accept=".ics,text/calendar" hidden>
+      <p class="fi-private">An .ics file stays on this device.</p>
+      <form id="fi-link">
+        <label for="fi-url">Or use an existing subscription link</label>
+        <input type="url" id="fi-url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" required placeholder="https:// or webcal://" aria-describedby="fi-help">
+        <p class="fi-private" id="fi-help">Compass will read the full calendar at this link once. To keep a private calendar on your device, choose a file.</p>
+        <button type="submit" class="fv-link">Check this link</button>
+      </form>`:'';
+    if(which){
+      form.querySelector('form').addEventListener('submit',e=>{
+        e.preventDefault();
+        run({provider,mode:'link',address:get('fi-url').value.trim()});
+      });
+      get('fi-upload').addEventListener('change',e=>{
+        const file=e.target.files?.[0];
+        e.target.value='';
+        if(file)run({provider,mode:'file'},file);
+      });
+      form.querySelector('[data-connect="file"]').focus({preventScroll:true});
+    }else sources.querySelector('button').focus({preventScroll:true});
+  }
+  function busy(on){
+    modal.querySelectorAll('button:not([data-connect="close"],[data-connect="stop"]),input').forEach(el=>el.disabled=on);
+    get('fi-stop').hidden=!on;
+  }
+  const errors={
+    blocked:'Allow pop-ups for compass.day to choose a Google account.',
+    cancelled:'You canceled the calendar check.',
+    link:'Use a subscription link from this calendar provider, or choose an .ics file.',
+    file:'We couldn’t read the whole calendar. Try a different .ics file.',
+    large:'Choose an .ics file smaller than 5 MB.',
+    expired:'This check expired. Choose your calendar again.',
+    failed:'We couldn’t check your whole calendar. Try again or close this window to see your waves.'
+  };
+  async function run(source,file){
+    if(pending || finished)return;
+    const request=pending=new AbortController();
+    const {signal}=request;
+    const ignore=skip();
+    // Avoid stranding the chooser on a stalled network. Google gets
+    // its own consent window after the short connection request.
+    const timeout=setTimeout(()=>request.abort(),20000);
+    const connected=()=>clearTimeout(timeout);
+    busy(true);
+    message.textContent='Checking the next seven days…';
+    try {
+      if(source.provider==='compass'){
+        if(!await calendar.check(ignore,signal))throw Error('failed');
+        if(!signal.aborted)close(true);
+        return;
+      }
+      let data;
+      if(source.provider==='google'){
+        message.textContent='Choose an account in the Google window.';
+        data=await oneTimeGoogle(zone,source.mode,signal,connected);
+      }else data=await checkCalendarFile(source,file,zone,signal);
+      if(signal.aborted || !modal.open)return;
+      if(data?.outcome==='cancelled')throw Error('cancelled');
+      if(!calendar.receive(data,zone,ignore,source,owner))throw Error('failed');
+      close(true);
+    }catch(err){
+      if(pending!==request || finished)return;
+      stop();busy(false);
+      message.textContent=Object.hasOwn(errors,err.message)?errors[err.message]:errors.failed;
+      message.scrollIntoView({block:'nearest'});
+    }finally{clearTimeout(timeout)}
+  }
+  modal.addEventListener('click',e=>{
+    const action=e.target.closest('[data-connect]')?.dataset.connect;
+    if(action==='close')return cancel();
+    if(action==='stop'){
+      stop();busy(false);
+      message.textContent='';
+      show('');
+      return;
+    }
+    if(pending)return;
+    if(action==='google')run({provider:'google',mode:get('fi-other').checked?'busy':'primary'});
+    if(action==='compass')run({provider:'compass'});
+    if(action==='apple'||action==='outlook')show(action);
+    if(action==='file')get('fi-upload').click();
+    if(action==='back')show('');
+  });
+  modal.showModal();
+  if(repeat && previous?.mode==='link')run(previous);
+}
+
+// Open the provider from the gesture itself. The callback communicates
+// over a unique same-origin channel even if Google severs window.opener.
+async function oneTimeGoogle(zone,mode,signal,connected) {
+  const popup=window.open('about:blank','_blank','popup,width=520,height=680');
+  if(!popup)throw Error('blocked');
+  let channel,timeout;
+  const cleanup=()=>{
+    clearTimeout(timeout);
+    channel?.close();
+    try {popup.close()}catch{}
+  };
+  signal.addEventListener('abort',cleanup,{once:true});
+  try{
+    popup.opener=null;
+    popup.document.title='Astrowaves';
+    popup.document.body.textContent='Opening Google Calendar…';
+    const response=await fetch('/api/integrations/google-cal/waves-connect',{
+      method:'POST',mode:'same-origin',redirect:'error',cache:'no-store',signal,
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({tz:zone,mode})
+    });
+    if(!response.ok)throw Error('failed');
+    const config=await response.json(),url=new URL(config.url);
+    if(signal.aborted || popup.closed)throw Error('cancelled');
+    if(url.origin!=='https://accounts.google.com' || url.pathname!=='/o/oauth2/v2/auth' ||
+        !/^[A-Za-z0-9_-]{43}$/.test(config.channel))throw Error('failed');
+    channel=new BroadcastChannel('astrowaves-'+config.channel);
+    connected();
+    return await new Promise((resolve,reject)=>{
+      channel.onmessage=e=>resolve(e.data);
+      timeout=setTimeout(()=>reject(Error('expired')),600000);
+      signal.addEventListener('abort',()=>reject(Error('cancelled')),{once:true});
+      popup.location.replace(url.href);
+    });
+  }finally{cleanup()}
+}
+
+async function checkCalendarFile(source,file,zone,signal) {
+  const max=5*1024*1024;
+  if(source.mode==='link'){
+    const reply=await fetch('/api/waves/calendar-feed',{
+      method:'POST',mode:'same-origin',redirect:'error',cache:'no-store',signal,
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({source:source.provider,address:source.address})
+    });
+    if(!reply.ok)throw Error('link');
+    file=await reply.blob();
+  }
+  if(!file?.size)throw Error('file');
+  if(file.size>max)throw Error('large');
+  const bytes=await file.arrayBuffer();
+  if(signal.aborted)throw Error('cancelled');
+  const date=new Date(),bounds=Array.from({length:8},(_,i)=>+Sky.localAt(date,zone,i*24));
+  const reader=new Worker('./calendar-reader.js',{type:'module'});
+  let timer;
+  try{
+    return await new Promise((resolve,reject)=>{
+      const fail=()=>reject(Error('file'));
+      timer=setTimeout(fail,8000);
+      reader.onmessage=e=>e.data?.outcome==='checked'?resolve(e.data):fail();
+      reader.onerror=fail;
+      signal.addEventListener('abort',fail,{once:true});
+      reader.postMessage({file:bytes,zone,bounds,checkedAt:+date},[bytes]);
+    });
+  }finally{
+    clearTimeout(timer);
+    reader.terminate();
+  }
 }
 
 // Setup collects up to three different timing profiles. The regular app
@@ -6384,8 +6673,34 @@ function createIntakeActivities({state,art}) {
   return {active,select,taken,full,ideaFor,put,remove,tray,count,heading,forgetReasons:()=>sources.clear()};
 }
 
-// Use the timing engine's aspect windows, activity
-// correspondences and available starts. Nothing here alters a wave score.
+// Keep the web experiment local to this page. No mutation of the shared
+// planner, chart rules or a person's regular Astrowaves profile.
+function intakePlanner(engine) {
+  // Reuse the engine’s lunar timeline while comparing activities. The
+  // engine checks its six-hour bucket and coordinates on every read.
+  let timeline;
+  const cache={read:()=>timeline,write:value=>{timeline=value}};
+  const plan=options=>engine.plan({cache,...options});
+  function findWaves(options) {
+    const result=engine.findWaves({cache,...options});
+    const act=engine.actFor(options.want,options.act);
+    if(act!=='train-hard')return result;
+    const weights=engine.ACTS_PLANETS(act);
+    for(const r of result.waves){
+      // Engine.findTimes awards two points for either matching hour.
+      // Angular and lunar contacts already use the activity weights, so
+      // change ONLY that hour's contribution, never a whole combined score.
+      if(r.kind!=='hour' || !r.why.includes('Sun hour'))continue;
+      r.score-=2*(1-weights.Sun);
+      if(r.score<engine.HIGHLIGHT_MIN){r.highlight=false;r.tier='small'}
+    }
+    return result;
+  }
+  return {...engine,plan,findWaves};
+}
+
+// Use the timing engine's aspect windows and the same finder for the
+// first wave, the weekly schedule and the rest of the web preview.
 function weeklyFocusModel({P,Sky,Search,read}) {
   // Only everyday possibilities. An unknown person's chart cannot imply
   // a debt, a relationship problem, a medical need or a major decision.
@@ -6601,13 +6916,40 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
     }
     return true;
   }
-  // Preserve the evidence on the original finder rows and selected duration.
+  // Use the exact scored starts in the finder. The legacy daily short list
+  // merges hours, rounds scores and drops many smaller crossings. Mixing
+  // the two scales made the first pick sit below a different crest.
   function project(pg){
     const schedule=saved(pg.mine);
-    if(!schedule)return;
-    pg.inWeek=true;
-    pg.dur=schedule.settings.minutes;
-    pg.windows=schedule.picks.map(r=>({...r,at:+r.peak===+r.start?r.start:null,inWeek:true}));
+    if(schedule){
+      pg.inWeek=true;
+      pg.dur=schedule.settings.minutes;
+      pg.windows=schedule.picks.map(r=>({...r,at:+r.peak===+r.start?r.start:null,inWeek:true}));
+      return;
+    }
+    if(pg.mine.precision && pg.mine.precision!=='moment')return;
+    const now=new Date(), act=actOf(pg.mine);
+    const result=P.findWaves({...findContext(),now,lat:S.loc.lat,lon:S.loc.lon,
+      want:pg.want,act,minutes:pg.dur,from:atHour(now,0),to:atHour(now,168),
+      hours:[S.wake,S.sleep],natal:natal(),busy:busyFor(pg.mine)});
+    const byDate=new Map();
+    for(const row of result.waves){
+      if(!calendar.covers(row.start,row.end))continue;
+      row.at=+row.start===+row.peak?row.start:null;
+      row.word=P.WORD[row.planet];
+      const key=ymd(row.start);
+      if(!byDate.has(key))byDate.set(key,[]);
+      byDate.get(key).push(row);
+    }
+    pg.starts=byDate;
+    // Leave all starts on the interactive plot, but keep Today compact.
+    // Retain the top start even on days with no engine highlights.
+    pg.windows=[...byDate.values()].flatMap(rows=>{
+      const best=bestOf(rows);
+      return rows.filter(r=>r===best || r.highlight);
+    });
+    pg.best=bestOf(pg.windows);
+    pg.minor=pg.minor.filter(m=>!pg.windows.some(w=>+w.start===Math.floor(+m.at/60000)*60000));
   }
   function invitation(){
     return `<button type="button" data-fw="open" class="ff-weeklink">${art.time}<span>Fit this into my week</span>${art.arrow}</button>`;
@@ -6631,7 +6973,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
     const others=savedWeeks().filter(w=>w.goal.want!==draft.goal.want);
     const blocks=Object.entries(periodNames).map(([key,label])=>`<button type="button" data-fw="period" data-key="${key}" aria-pressed="${key===cfg.period}">${label}</button>`).join('');
     sheet(`<div class="fv fw" data-week-page="edit">
-      <h2>When are you free?</h2><p class="fw-name">${esc(goalName(draft.goal))} · ${esc(S.loc.city)}</p>
+      <h2>Plan my week</h2><p class="fw-name">${esc(goalName(draft.goal))} · ${esc(S.loc.city)}</p>
       <div class="fw-pair">
         <label>How often<select id="fw-count">${Array.from({length:7},(_,i)=>`<option value="${i+1}"${choose(i+1,cfg.count)}>${number(i+1)}</option>`).join('')}</select></label>
         <label>How long<select id="fw-mins">${lengths.map(m=>`<option value="${m}"${choose(m,cfg.minutes)}>${m} minutes</option>`).join('')}</select></label>
@@ -7185,7 +7527,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     return `<div class="ff-badge">
       <div class="between"><strong>${label}</strong><button class="ff-text" data-fi="restart">Restart</button><a class="fi-exit" href="./">Exit</a></div>
       <span>Changes here last until you exit or refresh.</span>
-      ${calendar.pending()||calendar.closed()?calendar.panel():calendar.checked()?`<details><summary>${calendar.summary()}</summary>${calendar.panel()}</details>`:''}
+      ${calendar.closed() || (calendar.status()!=='off' && !calendar.checked())?calendar.panel():calendar.checked()?`<details><summary>${calendar.summary()}</summary>${calendar.panel()}</details>`:''}
       ${week.conflicts()}
       </div>`;
   }
@@ -7195,6 +7537,65 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     today:week.today,week:week.openWeek,summary:week.summary,project:week.project,hasWeek:week.hasWeek,updateWeek:week.update};
 }
 
+// Each marker is a real start. Keep the curve local to those starts, with
+// a flat baseline in empty stretches. Two starts a few minutes apart can
+// share a crest without a vertical stroke between their different scores.
+function intakeCurve(list,from,to) {
+  const width=328, base=89;
+  const peak=Math.max(3,...list.map(r=>r.score));
+  const points=list.map(r=>({
+    x:Math.max(0,Math.min(width,width*(+r.start-from)/(to-from))),
+    height:14+55*Math.max(0,r.score)/peak
+  }));
+  const crests=[];
+  for(const p of [...points].sort((a,b)=>b.height-a.height)){
+    if(crests.some(c=>Math.abs(c.x-p.x)<10))continue;
+    crests.push(p);
+  }
+  crests.sort((a,b)=>a.x-b.x);
+  const reach=Math.min(62,Math.max(16,width*65*60000/(to-from)));
+  const anchors=[];
+  const flat=x=>anchors.push({x,height:0});
+  const edge=crests[0].x-reach;
+  if(edge>0)flat(0);
+  flat(edge);
+  crests.forEach((p,i)=>{
+    if(i){
+      const last=crests[i-1], gap=p.x-last.x;
+      if(gap>=reach*2){
+        flat(last.x+reach);
+        flat(p.x-reach);
+      }else{
+        // A wider gap between starts leaves a deeper valley. Limit the
+        // drop between close neighbors so the line never forms a spike.
+        const depth=Math.max(0,(gap-10)/(2*reach-10));
+        const low=Math.min(last.height,p.height);
+        anchors.push({x:(last.x+p.x)/2,height:low*(1-Math.sin(depth*Math.PI/2))});
+      }
+    }
+    anchors.push(p);
+  });
+  const end=crests.at(-1).x+reach;
+  flat(end);
+  if(end<width)flat(width);
+  const n=v=>Number(v.toFixed(2));
+  function line(k){
+    let d='M'+n(16+anchors[0].x)+' '+base;
+    for(let j=1;j<anchors.length;j++){
+      const prev=anchors[j-1], p=anchors[j],mid=n(16+(prev.x+p.x)/2);
+      const y=n(base-p.height*k);
+      d+=' C'+mid+' '+n(base-prev.height*k)+' '+mid+' '+y+' '+n(16+p.x)+' '+y;
+    }
+    return d;
+  }
+  const svg=`<path fill="currentColor" fill-opacity=".09" d="${line(1)}Z"/>
+    ${[.16,.31,.47,.65,.82,1].map(k=>`<path d="${line(k)}" fill="none" stroke="currentColor" stroke-width="${k===1?2.75:1.3}" opacity="${k===1?1:.13+k*.46}"/>`).join('')}
+    ${points.map((p,i)=>`<circle cx="${n(16+p.x)}" cy="${n(base-p.height)}" r="${list[i].highlight?3.4:2.2}" stroke="currentColor" stroke-width="1.4" fill="var(--bg)"/>`).join('')}`;
+  return {points,svg};
+}
+
+if (INTAKE) P=intakePlanner(P);
+
 // This instance owns one walkthrough. It uses the same sky, local clock,
 // activity catalogue and chart as the main app, with a private working copy.
 function createFirstVisit() {
@@ -7203,7 +7604,8 @@ function createFirstVisit() {
   const examples = [
     ['first-draft','Write','pen'], ['train-hard','Train','weight'], ['deep-rest','Rest','flower']
   ];
-  const favorites = ['first-draft','creative-practice','train-hard','gentle-movement','deep-work','call-family','meditate','deep-rest'];
+  const featured = new Set(examples.map(([act])=>act));
+  const favorites = ['creative-practice','gentle-movement','deep-work','call-family','meditate'];
   const state = {text:'',activity:'',more:false,last:-1,baseline:null,explicit:'',matched:''};
   const $ = id => document.getElementById(id);
   const profile = () => WaveSearch.profile(state.activity);
@@ -7225,9 +7627,12 @@ function createFirstVisit() {
   </header>`;
   const journey = createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,calendar,picksForSetup,currentWave:()=>plot?.list[cursor]});
   function choices(){
-    const rows = state.more ? WaveSearch.activities : favorites.map(x=>WaveSearch.profile(x));
+    // The illustrated choices stay available for matching a custom phrase.
+    // Leave them, and anything already in the tray, out of both menus.
+    const other = x=>!featured.has(x.act) && (named() || !picksForSetup.taken(x.want));
+    const rows = (state.more ? WaveSearch.activities : favorites.map(x=>WaveSearch.profile(x))).filter(other);
     const a = profile();
-    if (!state.more && a && !rows.includes(a)) rows.unshift(a);
+    if (!state.more && a && other(a) && !rows.includes(a)) rows.unshift(a);
     const option = x=>`<option value="${esc(x.act)}"${pick(x.act,state.activity)}>${esc(x.name)}</option>`;
     let html = '';
     if (state.more) {
@@ -7235,7 +7640,8 @@ function createFirstVisit() {
         html+=`<optgroup label="${esc(group)}">${rows.filter(x=>x.group===group).map(option).join('')}</optgroup>`;
       }
     } else html = rows.map(option).join('')+'<option value="+">All activities…</option>';
-    return `<option value=""${pick('',state.activity)}>${state.text.trim()?'Choose the closest activity':'More activities'}</option>${html}`;
+    const mapped=rows.some(x=>x.act===state.activity);
+    return `<option value=""${mapped?'':' selected'}>${named()&&!featured.has(state.activity)?'Choose the closest activity':'More activities'}</option>${html}`;
   }
   function opening(){
     return head()+`<section class="fv-main fv-open">
@@ -7335,47 +7741,30 @@ function createFirstVisit() {
       <div class="fv-city"><span aria-hidden="true">${art.pin}</span><select id="ob-city">
         <option value="">Choose a city</option>${savedPlace?`<option value="saved"${pick(S.loc.city,city)}>${esc(S.loc.city || 'Saved location')}</option>`:''}${CITIES.map((c,i)=>({c,i})).sort((a,b)=>a.c[0].localeCompare(b.c[0],'en')).map(({c,i})=>`<option value="${i}"${pick(c[0],city)}>${esc(c[0])}</option>`).join('')}</select>${art.down}</div>
       <details class="fv-hours"><summary>${art.time}<span>Your day</span><span>${esc(hhmm(S.wake))} – ${esc(hhmm(S.sleep))}</span>${art.down}</summary>${dayHours()}${journey.shortcut()}</details>
-      ${calendar.optIn()}
       <button type="button" class="fv-cta" id="fv-show" data-fv="show-wave" ${city || savedPlace?'':'disabled'}>${S.goals.length>1?'Show my waves':'Show my first wave'} ${arrow}</button>
+      <button type="button" class="fv-link" data-fi="open" id="fi-city" aria-haspopup="dialog" ${city||savedPlace?'':'disabled'}>${calendar.checked()?'Change calendar':'Check my calendar'}</button>
       ${navigator.geolocation ? '<button type="button" class="fv-link" data-act="ob-geo">Use my location instead</button>' : ''}
     </section>`;
   }
-  // Use Today's selection as the default even if the first five minutes
-  // have dropped out of Find. Other markers are real available starts.
   let plot=null, cursor=0;
   function dayPlot(w){
-    const start=compassStart(w), instant=new Date(start);
-    const offset = localHour(instant) < S.wake && S.sleep>24 ? -24 : 0;
-    const from=atHour(instant,S.wake+offset), to=atHour(instant,S.sleep+offset);
-    const {mine,want,dur}=w.goal;
-    const q=P.findWaves({...findContext(),lat:S.loc.lat,lon:S.loc.lon,want,act:actOf(mine),minutes:dur,from,to,natal:natal(),busy:journey.busyFor(mine)});
-    const first={...w,start:instant,highlight:true};
-    const others=q.waves.filter(r=>+r.start!==start && calendar.covers(r.start,r.end)).map(r=>({...r,goal:w.goal}));
-    const list=[first,...others].sort((a,b)=>a.start-b.start);
-    const width=328, x=t=>Math.max(0,Math.min(width,width*(+t-from)/(to-from)));
-    const peak=Math.max(...list.map(r=>r.score),3);
-    const points=list.map(r=>({x:x(r.start),height:14+55*Math.max(0,r.score)/peak}));
-    // One smooth, continuous curve through the actual candidate heights.
-    // Troughs midway between starts are illustrative, never selectable.
-    const anchors=[{x:-22,height:0}];
-    points.forEach((p,i)=>{
-      const left=anchors.at(-1);
-      if (i>0 && p.x-left.x>14) anchors.push({x:(p.x+left.x)/2,height:.55*Math.min(left.height,p.height)});
-      anchors.push(p);
-    });
-    anchors.push({x:width+22,height:0});
-    function line(k){
-      let d='M-6 89';
-      for(let j=1;j<anchors.length;j++){
-        const prev=anchors[j-1], p=anchors[j],mid=16+(prev.x+p.x)/2;
-        d+=' C'+mid+' '+(89-prev.height*k)+' '+mid+' '+(89-p.height*k)+' '+(p.x+16)+' '+(89-p.height*k);
-      }
-      return d;
-    }
-    const svg=`<path fill="currentColor" fill-opacity=".09" d="${line(1)}V89H-6Z"/>
-      ${[.16,.31,.47,.65,.82,1].map(k=>`<path d="${line(k)}" fill="none" stroke="currentColor" stroke-width="${k===1?2.75:1.3}" opacity="${k===1?1:.13+k*.46}"/>`).join('')}
-      ${points.map((p,i)=>`<circle cx="${16+p.x}" cy="${89-p.height}" r="${list[i].highlight?3.7:2.2}" stroke="currentColor" stroke-width="1.4" fill="var(--bg)"/>`).join('')}`;
-    cursor=list.indexOf(first);
+    const instant=new Date(compassStart(w)), pg=w.goal;
+    const offset=localHour(instant)<S.wake && S.sleep>24 ? -24 : 0;
+    const wake=atHour(instant,S.wake+offset), sleep=atHour(instant,S.sleep+offset);
+    const starts=pg.starts?.get(ymd(instant)) || [w];
+    const list=starts.filter(r=>+r.start>=+wake && +r.end<=+sleep &&
+      !S.done.some(d=>!d.journalOnly && d.wave===pg.want+':'+(+r.start)))
+      .map(r=>r===w?w:{...r,goal:pg});
+    // A time someone kept is their choice, even if it is a smaller wave.
+    if(!list.includes(w))list.push(w);
+    list.sort((a,b)=>a.start-b.start);
+    cursor=list.indexOf(w);
+    const first=w;
+    const halfHour=1800000;
+    const edge=list.length===1 ? 3 : 1.5;
+    const from=new Date(Math.max(+wake,Math.floor(+list[0].start/halfHour-edge)*halfHour));
+    const to=new Date(Math.min(+sleep,Math.ceil(+list.at(-1).start/halfHour+edge)*halfHour));
+    const {points,svg}=intakeCurve(list,from,to);
     return {from,to,list,points,svg,first};
   }
   function selected(){
@@ -7389,14 +7778,40 @@ function createFirstVisit() {
       <circle r="11.5" fill="var(--bg)" stroke="var(--fv-gold)" stroke-width="2.1"/>
       <path d="M0-8Q.7-.7 7 0Q.7.7 0 8Q-.7.7-7 0Q-.7-.7 0-8" fill="var(--fv-gold)"/></g>`;
   }
+  function trainingTiming(w,reason){
+    if(reason==='Sun hour')return 'Astrologers divide daylight and nighttime into twelve parts each. The Sun rules this part, and its link with vitality counts less here than Mars.';
+    if(reason==='Mars hour')return 'Astrologers divide daylight and nighttime into twelve parts each. Your workout starts in the part ruled by Mars.';
+    const contact=/^(Mars|Sun) (on the IC|on the Midheaven|rising|setting)$/.exec(reason);
+    if(!contact)return '';
+    const [,planet,position]=contact;
+    const [kind,phrase]={
+      'on the IC':['ic','reaches the base of the local sky chart'],
+      'on the Midheaven':['mc','reaches the top of the local sky chart'],
+      'rising':['rise','reaches the eastern horizon on the chart'],
+      'setting':['set','reaches the western horizon on the chart']
+    }[position];
+    // A session can contain a crossing. Its start is not necessarily
+    // that crossing, especially when a meeting has just ended.
+    const at=Sky.zodiacal(planet,kind,w.peak||w.start,S.loc.lat,S.loc.lon);
+    if(!at)return '';
+    const mins=Math.round((+at-w.start)/60000);
+    const during=mins>0 && +at<+w.end ? ', '+mins+(mins===1?' minute':' minutes')+' into your workout' : '';
+    const body=planet==='Sun'?'the Sun':'Mars';
+    const context=planet==='Sun'?' We give the Sun a smaller role for its link with vitality.':'';
+    return 'At '+tm(at)+during+', '+body+' '+phrase+', one of the four positions Astrowaves gives extra weight.'+context;
+  }
   function detail(){
     const w=plot.list[cursor], mine=w.goal.mine, act=actOf(mine);
-    const link=WaveChart.connection(act,w.planet);
-    const reason=localReasons(w)[0] || w.reason || '';
-    const ordinary=whyLine(reason,{...mine,label:WaveSearch.profile(act)?.name});
+    const training=act==='train-hard';
+    const link=training?'Mars carries the most weight for hard training because astrologers associate it with physical effort.':WaveChart.connection(act,w.planet);
+    const reasons=localReasons(w);
+    const reason=(training && reasons.find(s=>/\bMars\b/.test(s))) ||
+      (reasons.includes(w.reason) && w.reason) || reasons[0] || '';
+    const ordinary=(training && trainingTiming(w,reason)) ||
+      whyLine(reason,{...mine,label:WaveSearch.profile(act)?.name});
     const personal=chartDetails(w,act,w.start);
-    const choice=w===plot.first ? 'First pick' : w.highlight?'Another wave':'Smaller wave';
-    const sameCrossing=personal && w.chartHits?.some(h=>h.planet===w.planet);
+    const choice=w.inWeek?'Your pick':w===plot.first ? 'First pick' : w.highlight?'Another wave':'Smaller wave';
+    const sameCrossing=!training && personal && w.chartHits?.some(h=>h.planet===w.planet);
     const effect=ordinary || (sameCrossing?'':link);
     const issues=(w.warn || []).map(item=>item==='void Moon'
       ? 'Until the Moon changes signs, this stretch may suit preparation more than a final decision.'
@@ -7407,7 +7822,7 @@ function createFirstVisit() {
           ${ordinary && link && !sameCrossing ? `<p>${esc(link)}</p>` : ''}
           ${effect ? `<p>${esc(effect)}</p>` : !personal ? `<p>This time fits ${esc(durationLabel(w.goal.dur))} for “${esc(fallback)}” within your waking hours.</p>` : ''}
           ${personal}
-          <p class="small muted">Each dot marks a possible start. The higher waves have more support for this activity.</p>
+          <p class="small muted">Each dot marks a possible start. Higher dots mean more support for this activity.</p>
         </details>
         ${issues.length?`<p class="fv-flag">${esc(issues.join(' '))}</p>`:''}
       </div>`;
@@ -7465,11 +7880,6 @@ function createFirstVisit() {
       ${art.star}<span>See why ${whose} adds a wave at ${esc(tm(additional.start))}</span>${art.arrow}</button>`;
   }
   function result(){
-    if (calendar.pending()) {
-      plot=null;
-      return head('city','Your first wave')+`<section class="fv-main">${forActivity()}
-        <h1>When are you free?</h1>${calendar.panel()}</section>`;
-    }
     const gl=picksForSetup.active();
     if(!gl)return opening();
     const suggestion=picks().find(row=>row.pg.want===gl.want);
@@ -7531,15 +7941,10 @@ function createFirstVisit() {
     }
     if(t.id==='ob-city' && $('fv-show')) {
       $('fv-show').disabled=t.value==='';
+      $('fi-city').disabled=t.value==='';
       if ($('ff-available')) $('ff-available').disabled=t.value==='';
       state.city=t.value==='saved' ? S.loc?.city : t.value==='' ? '' : CITIES[+t.value][0];
     }
-    if (t.id==='fi-use') {
-      calendar.want(t.checked);
-      $('fi-include').closest('label').hidden=!t.checked;
-      if (!t.checked) $('fi-include').checked=false;
-    }
-    if (t.id==='fi-include') calendar.includeAllDay(t.checked);
     if(t.closest('.fv-hours') && t.hasAttribute('data-set')){
       e.stopImmediatePropagation();
       S[t.dataset.set]=+t.value;
@@ -7648,13 +8053,15 @@ function createFirstVisit() {
     journey.updateWeek();
   }
   async function check(skip) {
-    const pending=calendar.check(skip);
-    refreshView();
-    await pending;
+    await calendar.check(skip);
     refreshView();
   }
+  let checkCity=false;
   function cityChosen() {
-    if (calendar.requested()) check();
+    calendar.refresh();
+    // Give the calendar picker the first paint. Otherwise three activities
+    // would compute a full week before the dialog, then again after it.
+    if(checkCity)openIntakeCalendar(calendar,art,refreshView,{fromCity:true});
     else render();
   }
   function expire() {
@@ -7663,6 +8070,16 @@ function createFirstVisit() {
   document.addEventListener('click', e=>{
     const control=e.target.closest('[data-fi]');
     if (!control) return;
+    if(control.dataset.fi==='open' || control.dataset.fi==='reread'){
+      if(OB.step===2 && !S.onboarded){
+        if(!$('ob-city').value)return;
+        checkCity=true;
+        try {journey.handle({dataset:{fv:'show-wave'}})}
+        finally {checkCity=false}
+        return;
+      }
+      openIntakeCalendar(calendar,art,refreshView,{repeat:control.dataset.fi==='reread'});
+    }
     if (control.dataset.fi==='check') check();
     if (control.dataset.fi==='skip') check(true);
     if (control.dataset.fi==='include') check(false);

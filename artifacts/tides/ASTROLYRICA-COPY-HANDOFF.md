@@ -91,22 +91,76 @@ Setup starts with one to three activities. The picker, your own wording and Help
 - Show my waves
 - Activity {n} of {count}
 - Show waves for
+- Show my first wave
+- First pick · Why this time?
+- Your pick · Why this time?
+- Another wave · Why this time?
+- Smaller wave · Why this time?
+- Slide to compare {count} times
+- Each dot marks a possible start. Higher dots mean more support for this activity.
+- Mars carries the most weight for hard training because astrologers associate it with physical effort.
+- Astrologers divide daylight and nighttime into twelve parts each. Your workout starts in the part ruled by Mars.
+- Astrologers divide daylight and nighttime into twelve parts each. The Sun rules this part, and its link with vitality counts less here than Mars.
+- At {time}, {minutes} into your workout, {planet} {position}, one of the four positions Astrowaves gives extra weight.
+- reaches the base of the local sky chart
+- reaches the top of the local sky chart
+- reaches the eastern horizon on the chart
+- reaches the western horizon on the chart
+- We give the Sun a smaller role for its link with vitality.
 - Check my calendar
-- Find openings around my Compass plans and Google Calendar events over the next seven days.
+- Change calendar
+- We’ll look for openings over the next seven days without adding anything to your calendar.
+- My Compass schedule
+- Plans and linked Google calendars
+- Google Calendar
+- Choose a Google account
+- Apple Calendar
+- Outlook
+- Calendar link or .ics file
+- Include other calendars I’ve checked in Google
+- Busy times stay in this tab for up to 10 minutes.
+- Cancel check
+- Other calendars
+- Choose a calendar file
+- An .ics file stays on this device.
+- Or use an existing subscription link
+- https:// or webcal://
+- Compass will read the full calendar at this link once. To keep a private calendar on your device, choose a file.
+- Check this link
+- Allow pop-ups for compass.day to choose a Google account.
+- You canceled the calendar check.
+- Use a subscription link from this calendar provider, or choose an .ics file.
+- We couldn’t read the whole calendar. Try a different .ics file.
+- Choose an .ics file smaller than 5 MB.
+- This check expired. Choose your calendar again.
+- We couldn’t check your whole calendar. Try again or close this window to see your waves.
+- Checking the next seven days…
+- Opening Google Calendar…
+- Choose an account in the Google window.
+- You can close this window and return to Astrowaves.
+- This check expired. Return to Astrowaves to try again.
 - We’ll skip all-day events.
+- Checked {calendar} at {time}.
+- Checked {calendar} file at {time}.
+- Checked {calendar} link at {time}.
 - Checked Compass plans and timed Google events at {time}.
 - Checked Compass and Google Calendar at {time}.
-- All-day events in Google Calendar cover all seven days.
-- All-day events in Google Calendar cover {n} full {day/days}.
+- All-day events in {calendar} cover all seven days.
+- All-day events in {calendar} cover {n} full {day/days}.
 - An all-day event overlaps part of this week.
 - Skip all-day events
 - Include all-day events
+- Using {calendar}
+- Using Compass plans only
 - Using Compass plans and timed Google events
+- Using Compass and Google Calendar
 - Your calendar has no openings left in the next seven days.
-- Sign in to Compass in this browser, then come back and check again.
+- These times don’t include your Compass plans. You can check Google Calendar here.
 - We checked your Compass plans. Google Calendar isn’t connected.
-- We couldn’t check your whole calendar. You can try again or look at times without it.
-- Continue without my calendar
+- We couldn’t check your calendar, so these times may overlap your plans.
+- The last check expired. These times may overlap your plans.
+- Check again
+- Ignore busy times
 - Would my first pick change?
 - Compare times with your birth chart.
 - Does my timing change?
@@ -124,7 +178,7 @@ Setup starts with one to three activities. The picker, your own wording and Help
 - Update my wave
 - Why this activity this week?
 - Fit this into my week
-- When are you free?
+- Plan my week
 - Which days work?
 - Show me times
 - Change my schedule

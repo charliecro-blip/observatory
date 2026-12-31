@@ -17,6 +17,7 @@ import tasksRouter from "./tasks";
 import habitsRouter from "./habits";
 import pushRouter from "./push";
 import googleCalRouter from "./googleCal";
+import wavesFeedRouter from "./wavesFeed";
 import adviseRouter from "./advise";
 import billingRouter from "./billing";
 import calendarAuditRouter from "./calendarAudit";
@@ -70,6 +71,7 @@ router.use(habitsRouter);
 // a feed token is the one calendar surface.
 router.use(pushRouter);
 router.use(googleCalRouter);
+router.use(wavesFeedRouter);
 router.use(adviseRouter);
 router.use(billingRouter);
 router.use(calendarAuditRouter);

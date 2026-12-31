@@ -5,7 +5,8 @@ import { accountSessions, googleCalTokens, planningWindows } from "@workspace/db
 import { and, eq, gt, lt } from "drizzle-orm";
 import { hashSessionToken, verifySession } from "../lib/accountAuth.js";
 import { isValidTimeZone } from "../lib/localday.js";
-import { fullDates, intakeRange, mergeBusyTimes } from "../lib/wavesAvailability.js";
+import { waveBlocks, intakeRange, mergeBusyTimes } from "../lib/wavesAvailability.js";
+import { beginWaveCheck, finishWaveCheck } from "./wavesCalendarPopup.js";
 import {
   busyTimes, CalendarReadError, isCalendarMode, primaryEmail, readGoogleCalendars,
 } from "../lib/googleCalendar.js";
@@ -142,7 +143,24 @@ router.post("/integrations/google-cal/auth", async (req, res) => {
   res.json({ url: url.toString() });
 });
 
+function wavesConfig(host: string) {
+  return {
+    clientId: isConfigured() ? CLIENT_ID : "", scope: SCOPE, secret: STATE_SECRET,
+    ttl: STATE_TTL_MS, uri: new URL(redirectUri(host)), exchange: tokens,
+  };
+}
+
+router.post("/integrations/google-cal/waves-connect", (req, res) => {
+  if (!isConfigured()) { res.status(503).json({ error: "not_configured" }); return; }
+  const config = wavesConfig(req.hostname);
+  if (config.uri.pathname !== CALLBACK) { res.status(409).json({ error: "wrong_host" }); return; }
+  beginWaveCheck(req, res, config);
+});
+
 router.get("/integrations/google-cal/callback", async (req, res) => {
+  if (typeof req.query.state === "string" && req.query.state.startsWith("waves.")) {
+    return finishWaveCheck(req, res, wavesConfig(req.hostname));
+  }
   // Return directly to Today on desktop and mobile, including cancellation.
   // No popup, identity in the URL, or postMessage containing an email address.
   const back = (outcome: "updated" | "cancelled" | "expired" | "failed") => {
@@ -268,18 +286,13 @@ router.get("/integrations/google-cal/waves-availability", async (req, res) => {
           lt(planningWindows.startTime, end), gt(planningWindows.endTime, start),
         )),
     ]);
-    // Partition before merging so that removing a date-only hold can never
-    // open up the timed meetings or Compass plans underneath it.
-    const blocks = (allDay: boolean) => google ? busyTimes({
-      ...google, entries: google.entries.filter(({ event }) => event.allDay === allDay),
-    }).map(b => ({ start: b.startMs, end: b.endMs })) : [];
-    const holds = mergeBusyTimes(span, blocks(true));
+    const { timed, holds, days } = waveBlocks(span, zone, google);
     const busy = mergeBusyTimes(span, [
-      ...(skip ? [] : holds), ...blocks(false),
+      ...(skip ? [] : holds), ...timed,
       ...planned.map(b => ({ start: +b.start, end: +b.end })),
     ]);
     const allDay = google && (holds.length || skip)
-      ? { days: fullDates(span, zone, holds), ignored: skip } : undefined;
+      ? { days, ignored: skip } : undefined;
     res.json({ ...span, connected: !!google, busy, allDay });
   } catch {
     res.status(503).json({ error: "calendar_unavailable" });

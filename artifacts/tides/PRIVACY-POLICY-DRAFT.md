@@ -1,6 +1,7 @@
 # Compass Privacy Policy
 
 **Effective date:** July 30, 2026
+**Updated:** December 31, 2026
 **Compass is operated by Cross Astrology LLC**, a Texas limited liability company.
 **Contact:** charliecro@gmail.com
 
@@ -70,13 +71,26 @@ plan.
   stored so they can be shown back to you.
 
 **Google Calendar (optional)**
-- If you connect it, we request **read-only** access to display your events
-  alongside the app's timing and to schedule around your busy time. We never
-  modify your calendar. We store the **OAuth access and refresh tokens** so
-  the connection persists; we do not store your events, which are fetched
-  when you use the app. You can disconnect at any time in Settings, and revoke
-  access at
+
+- If you connect Google Calendar in Compass, we request **read-only** access
+  to show your events and find time around them. We store the **OAuth access
+  and refresh tokens** so the connection persists. We fetch events when you
+  use the app and don’t save them. You can disconnect in Settings.
+- When you choose Google Calendar during Astrowaves setup on the web, you
+  can check seven days without a Compass account. We use a temporary cookie
+  for up to ten minutes, discard the access token after the check and return
+  busy periods and an all-day count to your tab. Choosing “My Compass
+  schedule” uses your existing Compass connection and includes your saved plans.
+- Neither option changes events in Google Calendar. You can revoke access at
   [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+
+**Apple Calendar and Outlook in Astrowaves setup (optional)**
+
+Your browser reads a calendar file on your device. If you provide a subscription
+link, Compass fetches the full calendar from your provider and passes it to your
+browser without saving the link or the calendar. The preview keeps the link
+and busy periods in memory for up to ten minutes. See the
+[Astrowaves privacy policy](/waves/privacy.html) for details.
 
 Google API data is handled in accordance with the
 [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy),
@@ -86,8 +100,7 @@ including the Limited Use requirements.
 
 - We don't sell your data. To anyone, ever.
 - We don't share your data with third parties for advertising.
-- We don't use your Google Calendar data for anything except showing you your
-  own schedule inside the app.
+- We use Google Calendar data only to show your schedule and find times around it.
 
 ## Who else processes your data
 
