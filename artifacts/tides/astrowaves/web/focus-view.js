@@ -26,8 +26,11 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
   const motif=key=>art[key] || art[({trail:'weight',leaf:'flower',bowl:'cups',tools:'book',starburst:'lyre'})[key]] || art.book;
   const entry=(act,title,sub,graphic=smallMap)=>`<button type="button" class="ff-invite" data-fv="${act}">
      ${graphic}<span>${esc(title)}${sub?`<small>${esc(sub)}</small>`:''}</span>${art.arrow}</button>`;
-  function invite(){
-    return '<div class="ff-divider">or</div>'+entry('ideas','Help me choose');
+  function start(ideas){
+    fromIdeas=ideas;
+    state.baseline=null;
+    PLAN=null;
+    go(S.loc?3:2);
   }
   function chart(){
     const b=isSample()?{}:(S.birth || {});
@@ -193,10 +196,10 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     return head('opening',where('Help me choose'))+`<section class="fv-main ff-ideas">
       <h1>Ideas for this week</h1>
       ${origin}
-      <div class="fv-pick-label"><span class="small">${personal?'Choose activities':'General ideas'}</span><span class="small" role="status">${selection.count()}</span></div>
+      <div class="fv-pick-label"><span class="small">Choose 1 to 3 activities</span><span class="small" role="status">${S.goals.length?S.goals.length+' selected':''}</span></div>
       <div id="ff-list">${rail(list,active)}</div>
       ${S.goals.length?`<div id="fv-chosen">${selection.tray()}</div>
-        <button type="button" class="fv-cta" data-fv="continue-ideas">Continue ${arrow}</button>`:''}
+        <button type="button" class="fv-cta" data-fv="continue-ideas">${selection.nextLabel()} ${arrow}</button>`:''}
       <button type="button" class="fv-link" data-fv="own">Choose my own activity</button>
     </section>`;
   }
@@ -213,8 +216,8 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       ${backToIdeas}${chartOptions}</details>`;
     else personal=`<details class="ff-reminder"><summary>${isSample()?'What’s in the sample chart?':'What’s happening in my chart?'} ${art.down}</summary>
       ${YouReading.first(gl) || '<p>There’s no clear reading for this activity with the details you gave us.</p>'}${chartOptions}</details>`;
-    const label=S.goals.length>1?'Activity '+(S.goals.indexOf(gl)+1)+' of '+S.goals.length:'Your first wave';
-    return head('city',where(label))+`<section class="fv-main fv-final">
+    const label=S.goals.length>1?'Your waves':'Your first wave';
+    return head(fromIdeas?'ideas':'activity',where(label))+`<section class="fv-main fv-final">
       ${selection.heading(gl,idea?motif(idea.icon):art[image(actOf(gl))])}
       ${chart}
       <div id="fv-compare">${comparison}</div>
@@ -243,7 +246,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
         const i=$('ob-city').value;
         if(i==='')break;
         const [city,lat,lon,tz]=CITIES[+i] || [];
-        useCity(i==='saved'?S.loc:{city,lat,lon,tz});
+        useCity(i==='saved'||city===S.loc?.city?S.loc:{city,lat,lon,tz});
         if (a==='early-week') week.open(true);
         break;
       }
@@ -274,7 +277,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
         ($('fv-chosen')?.querySelector('button')||$('ff-idea'))?.focus({preventScroll:true});
         break;
       case 'continue-ideas':
-        if(S.goals.length){fromIdeas=true;go(2)}
+        if(S.goals.length)start(true);
         break;
       case 'other':{
         const list=ideasNow(),active=list.find(i=>i.id===el.dataset.key);
@@ -294,7 +297,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
           const issue=selection.put(asGoal(idea),idea,a==='replace-idea'&&!!other);
           if(issue){toast(issue);break}
         }
-        if(a==='take'){fromIdeas=true;go(2);break}
+        if(a==='take'){start(true);break}
         render();
         app.querySelector(`[data-fv="toggle-idea"][data-key="${idea.id}"]`)?.focus({preventScroll:true});
         break;
@@ -346,7 +349,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     }
   });
   function badge(){
-    const label=isSample()?'Sample chart · Austin':'Setup preview';
+    const label=isSample()?'Sample chart · '+esc(S.loc.city):'Setup preview';
     return `<div class="ff-badge">
       <div class="between"><strong>${label}</strong><button class="ff-text" data-fi="restart">Restart</button><a class="fi-exit" href="./">Exit</a></div>
       <span>Changes here last until you exit or refresh.</span>
@@ -354,8 +357,8 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       ${week.conflicts()}
       </div>`;
   }
-  return {invite,chart,ideas,afterBirth,handle,result,where,badge,connected,returnIdeas,isSample,
+  return {start,current:week.current,preview:week.preview,prune:week.prune,chart,ideas,afterBirth,handle,result,where,badge,connected,returnIdeas,isSample,
     shortcut:()=>`<button type="button" class="fv-link" id="ff-available" data-fv="early-week" ${(state.city??S.loc?.city)?'':'disabled'}>Choose days for this week</button>`,
-    manual(){fromIdeas=false},backTo:()=>fromIdeas?'ideas':'activity',busyFor:week.busyFor,available:week.available,
+    backTo:()=>fromIdeas?'ideas':'activity',busyFor:week.busyFor,available:week.available,
     today:week.today,week:week.openWeek,summary:week.summary,project:week.project,hasWeek:week.hasWeek,updateWeek:week.update};
 }

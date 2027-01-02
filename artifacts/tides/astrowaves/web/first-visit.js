@@ -5,16 +5,10 @@ if (INTAKE) P=intakePlanner(P);
 function createFirstVisit() {
   const art = intakeArt();
   const calendar = createIntakeCalendar();
-  const examples = [
-    ['first-draft','Write','pen'], ['train-hard','Train','weight'], ['deep-rest','Rest','flower']
-  ];
-  const featured = new Set(examples.map(([act])=>act));
-  const favorites = ['creative-practice','gentle-movement','deep-work','call-family','meditate'];
-  const state = {text:'',activity:'',more:false,last:-1,baseline:null,explicit:'',matched:''};
+  const state = {last:-1,baseline:null};
   const $ = id => document.getElementById(id);
-  const profile = () => WaveSearch.profile(state.activity);
   const pick = (name, value) => name===value ? ' selected' : '';
-  const picksForSetup=createIntakeActivities({state,art});
+  const picksForSetup=createIntakeActivities({state});
   const image = key => {
     const a = WaveSearch.profile(key);
     if (!a) return 'mark';
@@ -30,114 +24,14 @@ function createFirstVisit() {
     <a class="fi-exit" href="./" aria-label="Exit setup">Exit</a>
   </header>`;
   const journey = createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,calendar,picksForSetup,currentWave:()=>plot?.list[cursor]});
-  function choices(){
-    // The illustrated choices stay available for matching a custom phrase.
-    // Leave them, and anything already in the tray, out of both menus.
-    const other = x=>!featured.has(x.act) && (named() || !picksForSetup.taken(x.want));
-    const rows = (state.more ? WaveSearch.activities : favorites.map(x=>WaveSearch.profile(x))).filter(other);
-    const a = profile();
-    if (!state.more && a && other(a) && !rows.includes(a)) rows.unshift(a);
-    const option = x=>`<option value="${esc(x.act)}"${pick(x.act,state.activity)}>${esc(x.name)}</option>`;
-    let html = '';
-    if (state.more) {
-      for (const group of [...new Set(rows.map(x=>x.group))]) {
-        html+=`<optgroup label="${esc(group)}">${rows.filter(x=>x.group===group).map(option).join('')}</optgroup>`;
-      }
-    } else html = rows.map(option).join('')+'<option value="+">All activities…</option>';
-    const mapped=rows.some(x=>x.act===state.activity);
-    return `<option value=""${mapped?'':' selected'}>${named()&&!featured.has(state.activity)?'Choose the closest activity':'More activities'}</option>${html}`;
-  }
-  function opening(){
-    return head()+`<section class="fv-main fv-open">
-      <h1>What would you like to make time for?</h1>
-      <form id="fv-form">
-        <div class="fv-pick-label"><label for="fv-choice" id="fv-pick">Pick an activity</label>
-          <span class="small" id="fv-count" role="status">${picksForSetup.count()}</span></div>
-        <div class="fv-examples" role="group" aria-labelledby="fv-pick">
-          ${examples.map(([act,label,draw])=>`<button type="button" data-fv="example" data-key="${act}" aria-pressed="${pressed(act)}"${picksForSetup.full()&&!pressed(act)?' disabled':''}>${art[draw]}<span>${label}</span></button>`).join('')}
-        </div>
-        <span class="fv-select"><select id="fv-choice"${picksForSetup.full()?' disabled':''}>${choices()}</select>${art.down}</span>
-        <label for="fv-words">In your own words</label>
-        <div class="fv-entry"><input id="fv-words" maxlength="140" value="${esc(state.text)}" placeholder="Finish a song, call my sister…" autocomplete="off" enterkeyhint="next" aria-describedby="fv-match"${picksForSetup.full()?' disabled':''}>
-          <button type="button" id="fv-add" data-fv="add"${profile()?'':' hidden'}>${replaceWord()}</button></div>
-        <div class="fv-match" id="fv-match" role="status">${esc(prompt())}</div>
-        <div id="fv-chosen">${picksForSetup.tray()}</div>
-        <button type="button" data-fv="continue" id="fv-next" class="fv-cta" ${ready()?'':'disabled'}>Continue ${arrow}</button>
-      </form>
-      ${journey.invite()}
-      <p class="small ff-privacy">Your choices last until you exit or refresh.</p>
-    </section>`;
-  }
-  const named=()=>state.text.trim();
-  const replacing=()=>profile() && picksForSetup.taken(profile().want);
-  const replaceWord=()=>replacing()?'Replace':'Add';
-  const ready=()=>named()?profile()&&!replacing():S.goals.length>0;
-  function pressed(act) {
-    if(named())return act===state.activity;
-    const gl=picksForSetup.taken(WaveSearch.profile(act).want);
-    return !!gl&&actOf(gl)===act;
-  }
-  function prompt() {
-    if(picksForSetup.full())return 'Remove an activity to choose another.';
-    if(!named())return '';
-    if(replacing())return 'Use your wording in place of “'+goalName(replacing())+'” or pick a different activity above.';
-    return profile() ? 'We’ll use the timing for '+profile().name.toLowerCase()+'.' : 'Pick the closest activity above to keep your wording.';
-  }
-  function reflect(rebuild=true){
-    if(rebuild)$('fv-choice').innerHTML=choices();
-    $('fv-choice').disabled=$('fv-words').disabled=picksForSetup.full();
-    $('fv-add').hidden=!profile();
-    $('fv-add').textContent=replaceWord();
-    $('fv-match').textContent=prompt();
-    $('fv-next').disabled=!ready();
-    $('fv-count').textContent=picksForSetup.count();
-    for(const el of app.querySelectorAll('[data-fv="example"]')){
-      const on=pressed(el.dataset.key);
-      el.setAttribute('aria-pressed',String(on));
-      el.disabled=picksForSetup.full()&&!on;
-    }
-  }
-  function selectedChanged(error=''){
-    $('fv-chosen').innerHTML=picksForSetup.tray();
-    reflect();
-    if(error)$('fv-match').textContent=error;
-  }
-  function selectActivity(act,example=false){
-    if(named()){
-      state.explicit=act;
-      state.activity=act||state.matched;
-      reflect();
-      return;
-    }
-    const a=WaveSearch.profile(act);
-    if(!a)return;
-    if(example&&pressed(act)){
-      picksForSetup.remove(a.want);
-      selectedChanged();
-    }else selectedChanged(picksForSetup.put({want:a.want,flavor:a.act,label:a.name,times:2,per:'any',show:'best'}));
-  }
-  function keepWords(replace=false){
-    if(!named())return true;
-    const a=profile();
-    if(!a || (replacing()&&!replace)){
-      $('fv-match').textContent=prompt();
-      $(a?'fv-add':'fv-choice').focus();
-      return false;
-    }
-    const problem=picksForSetup.put({want:a.want,flavor:a.act,label:named(),times:2,per:'any',show:'best'},null,replace);
-    if(problem){selectedChanged(problem);return false}
-    state.text=state.activity=state.matched=state.explicit='';
-    $('fv-words').value='';
-    selectedChanged();
-    return true;
-  }
+  const picker=createIntakePicker({art,head,go,image,arrow,$,selection:picksForSetup,journey,calendar,thumbnail});
   function forActivity(){
     return `<div class="fv-choices">${S.goals.map(gl=>`<div class="fv-for">${art[image(actOf(gl))]}<span>${esc(goalName(gl))}</span></div>`).join('')}</div>`;
   }
   function place(){
     const savedPlace = S.loc && !CITIES.some(c=>c[0]===S.loc.city);
     const city = state.city ?? S.loc?.city;
-    return head(journey.backTo(),journey.where('Your city'))+`<section class="fv-main">
+    return head(S.loc?'result':journey.backTo(),journey.where('Your city'))+`<section class="fv-main">
       ${forActivity()}
       <h1>Where will you be?</h1>
       <p class="fv-intro">A nearby city is enough to see when the planets rise and set where you are.</p>
@@ -151,7 +45,7 @@ function createFirstVisit() {
     </section>`;
   }
   let plot=null, cursor=0;
-  function dayPlot(w){
+  function dayPlot(w,compact=false){
     const instant=new Date(compassStart(w)), pg=w.goal;
     const offset=localHour(instant)<S.wake && S.sleep>24 ? -24 : 0;
     const wake=atHour(instant,S.wake+offset), sleep=atHour(instant,S.sleep+offset);
@@ -162,19 +56,21 @@ function createFirstVisit() {
     // A time someone kept is their choice, even if it is a smaller wave.
     if(!list.includes(w))list.push(w);
     list.sort((a,b)=>a.start-b.start);
-    cursor=list.indexOf(w);
-    const first=w;
+    const index=list.indexOf(w);
     const halfHour=1800000;
     const edge=list.length===1 ? 3 : 1.5;
     const from=new Date(Math.max(+wake,Math.floor(+list[0].start/halfHour-edge)*halfHour));
     const to=new Date(Math.min(+sleep,Math.ceil(+list.at(-1).start/halfHour+edge)*halfHour));
-    const {points,svg}=intakeCurve(list,from,to);
-    return {from,to,list,points,svg,first};
+    const {points,svg}=intakeCurve(list,from,to,compact);
+    return {from,to,list,points,svg,index,first:w};
   }
   function selected(){
     const w=plot.list[cursor];
-    return `<div class="fv-when"><span class="fv-date">${esc(dayName(w.start))} in ${esc(S.loc.city==='Where you are'?'your time zone':S.loc.city)}</span>
-      <div class="fv-big">${esc(hm(w.start))}<small> ${ap(w.start)}</small></div></div>`;
+    const when=dayName(w.start)+' in '+(S.loc.city==='Where you are'?'your time zone':S.loc.city);
+    return `<div class="fv-when">
+      <button class="fv-date" type="button" data-fv="city" aria-label="${esc(when)}. Change city or hours">${esc(when)} ${art.down}</button>
+      <div class="fv-big">${esc(hm(w.start))}<small> ${ap(w.start)}</small></div>
+      <span class="fv-duration">${esc(durationLabel(w.goal.dur))}</span></div>`;
   }
   function pin(){
     const p=plot.points[cursor],x=16+p.x,y=89-p.height;
@@ -283,18 +179,34 @@ function createFirstVisit() {
     return hint + `<button class="fv-visit" type="button" data-fv="explore" data-index="${plot.list.indexOf(additional)}">
       ${art.star}<span>See why ${whose} adds a wave at ${esc(tm(additional.start))}</span>${art.arrow}</button>`;
   }
+  function firstPick(pg){
+    pg.windows.forEach(w=>{
+      w.goal=pg;
+      w.id=pg.want+':'+(+new Date(w.start));
+      updateWaveOffer(w);
+    });
+    const {w,status}=pickFor(pg);
+    if(w||!status)return w;
+    // A previous log can close today, but shouldn't hide tomorrow's wave.
+    const next=ahead(pg).find(r=>!dayStatus(pg.mine,ymd(r.start)));
+    return next && dayBest(pg,ymd(next.start));
+  }
+  function thumbnail(pg){
+    const w=firstPick(pg);
+    if(!w)return 'No time this week';
+    const {points,svg,index}=dayPlot(w,true);
+    const p=points[index],day=dayName(w.start);
+    return `<svg class="fv-mini" aria-hidden="true" viewBox="0 0 360 104" preserveAspectRatio="none">${svg}
+      <ellipse cx="${16+p.x}" cy="${89-p.height}" rx="17" ry="11" stroke="var(--bg)" stroke-width="4" fill="var(--fv-gold)"/></svg>
+      <span>${day==='Today'?'':`<small>${esc(day)}</small> `}${esc(tm(w.start))}</span>`;
+  }
   function result(){
     const gl=picksForSetup.active();
-    if(!gl)return opening();
-    const suggestion=picks().find(row=>row.pg.want===gl.want);
-    let w=suggestion?.w;
-    // A previous log can close today, but shouldn't hide tomorrow's wave.
-    if (!w && suggestion?.status) {
-      const next=ahead(suggestion.pg).find(r=>!dayStatus(gl,ymd(r.start)));
-      if (next) w=dayBest(suggestion.pg,ymd(next.start));
-    }
+    if(!gl)return picker.opening();
+    const w=firstPick(journey.current(gl));
     OB.firstSuggestion=w || null;
     plot=w ? dayPlot(w) : null;
+    cursor=plot?.index||0;
     const fallback=calendar.closed()?'':`<p>${calendar.checked()?'No full session stands out around your plans this week.':'No time stands out in the hours you chose this week.'}</p><button class="fv-link" data-fv="city">Change my hours</button>`;
     const comparison=compareChart();
     return journey.result({gl,w,chart:w?graph():fallback,comparison});
@@ -305,44 +217,21 @@ function createFirstVisit() {
     state.last=step;
     if(previous!==step){
       scrollTo(0,0);
-      if (previous>=0) requestAnimationFrame(()=>{
+      if (previous>=0 && step!==1) requestAnimationFrame(()=>{
         if(S.onboarded || OB.step!==step) return;
         const h=app.querySelector('.fv h1');
         if (h) {h.tabIndex=-1;h.focus({preventScroll:true})}
       });
     }
-    const body=step===2 ? place() : step===5 ? journey.chart() : step===6 ? journey.ideas() : step===3 ? result() : opening();
+    const body=step===2 ? place() : step===5 ? journey.chart() : step===6 ? journey.ideas() : step===3 ? result() : step===1 ? picker.editor() : picker.opening();
     return `<div class="fv ff">${body}</div>`;
   }
   document.addEventListener('input', e=>{
     const t=e.target;
     if(t.id==='fv-seek') choose(+t.value);
-    if(t.id!=='fv-words' || e.isComposing) return;
-    state.text=t.value;
-    const match=WaveSearch.match(state.text)?.act || '';
-    // Honor a manual correction while that phrase still matches the same
-    // activity. A new recognizable request can stand on its own.
-    if (!state.text.trim() || (match && match!==state.matched)) state.explicit='';
-    state.matched=match;
-    state.activity=state.explicit || match;
-    reflect();
   });
   document.addEventListener('change', e=>{
     const t=e.target;
-    if(t.id==='fv-choice'){
-      if (t.value==='+'){
-        state.more=true;
-        reflect();
-        t.focus({preventScroll:true});
-        if (typeof t.showPicker==='function') {try{ t.showPicker() }catch{}}
-      } else {
-        selectActivity(t.value);
-      }
-    }
-    if(t.id==='fv-current' && picksForSetup.select(t.value)){
-      render();
-      $('fv-current')?.focus({preventScroll:true});
-    }
     if(t.id==='ob-city' && $('fv-show')) {
       $('fv-show').disabled=t.value==='';
       $('fi-city').disabled=t.value==='';
@@ -356,42 +245,19 @@ function createFirstVisit() {
       document.querySelector('.fv-hours summary span:last-of-type').textContent=hhmm(S.wake)+' – '+hhmm(S.sleep);
     }
   },true);
-  // Keyboard and pointer navigation use the same validation.
-  function advanceActivity(){
-    if(S.onboarded||OB.step!==0)return;
-    if(!keepWords() || !S.goals.length)return;
-    state.baseline=null;
-    journey.manual();
-    go(2);
-  }
-  document.addEventListener('keydown',e=>{
-    if(e.key!=='Enter'||e.isComposing||e.target.id!=='fv-words')return;
-    e.preventDefault();
-    advanceActivity();
-  });
-  document.addEventListener('submit',e=>{
-    if(e.target.id!=='fv-form')return;
-    e.preventDefault();advanceActivity();
-  });
   document.addEventListener('click',e=>{
     const el=e.target.closest('[data-fv]');
     if (!el || S.onboarded) return;
-    if(el.dataset.fv==='ideas'&&OB.step===0&&!keepWords())return;
-    if(el.dataset.fv==='remove'&&OB.step===0){
-      picksForSetup.remove(el.dataset.key);
-      selectedChanged();
-      ($('fv-chosen').querySelector('button') || $('fv-choice')).focus({preventScroll:true});
-      return;
-    }
-    if (journey.handle(el)) return;
+    if (picker.handle(el) || journey.handle(el)) return;
     switch(el.dataset.fv){
-      case 'continue':advanceActivity();break;
-      case 'example':selectActivity(el.dataset.key,true);break;
-      case 'add':
-        if(keepWords(true))$(picksForSetup.full()?'fv-next':'fv-words').focus();
-        break;
       case 'activity':go(0);break;
-      case 'city':go(2);break;
+      case 'city':state.city=S.loc?.city;go(2);break;
+      case 'switch':
+        if(picksForSetup.select(el.dataset.key)){
+          render();
+          app.querySelector('[data-fv="switch"][aria-pressed="true"]')?.focus({preventScroll:true});
+        }
+        break;
       case 'chart':
         state.baseline={start:plot?+plot.first.start:null,existing:new Set(plot?.list.map(w=>+w.start)||[]),conditions:conditions()};
         go(5);break;
@@ -451,7 +317,10 @@ function createFirstVisit() {
   // A request can finish after a person has backed up, changed cities or
   // switched accounts. Update only the screen that still needs its answer.
   function refreshView() {
-    if (!S.onboarded && OB.step!==3) return;
+    if (!S.onboarded && OB.step!==3) {
+      picker.refresh();
+      return;
+    }
     if (layer.innerHTML && !layer.querySelector('.fw')) closeSheet();
     render();
     journey.updateWeek();
@@ -469,7 +338,8 @@ function createFirstVisit() {
     else render();
   }
   function expire() {
-    if (calendar.refresh()) refreshView();
+    if(calendar.refresh())refreshView();
+    else picker.refresh();
   }
   document.addEventListener('click', e=>{
     const control=e.target.closest('[data-fi]');

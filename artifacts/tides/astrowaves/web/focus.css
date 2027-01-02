@@ -46,45 +46,21 @@ body:has(#fi-window[open]){overflow:hidden}
 .ff-badge details{margin-top:6px;color:var(--accent)}
 .ff-badge summary{cursor:pointer}
 #fi-chart-status:not(:empty){color:var(--muted);margin:4px 0 14px}
-.ff .fv-open>.fv-intro,.ff #fv-next:disabled{display:none}
 .ff .fv-open h1,.ff-ideas h1,.ff-birth h1{text-wrap:balance}
-.ff .fv-open h1{margin-bottom:clamp(19px,3.4vh,32px)}
 .ff .ff-invite:not(.btn){display:flex;align-items:center;gap:14px;width:100%;padding:16px 14px 16px 11px;margin:21px 0 0;text-align:left;border-radius:17px;background:color-mix(in srgb,var(--fv-water) 9%,var(--bg));color:var(--fv-blue);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fv-water) 32%,transparent)}
 .ff-invite .ff-map{width:66px;flex:none;color:var(--fv-water)}
 .ff-invite span{font:400 22px/1.16 var(--display);color:var(--ink);flex:1}
 .ff-invite small{display:block;font:400 17px/1.2 var(--text);color:var(--muted);margin-top:6px;text-wrap:pretty}
 .ff-invite>.icon{width:21px}
-.ff-divider{display:flex;align-items:center;margin:17px 0 10px;gap:12px;color:var(--muted);font-size:17px}
-.ff-divider::before,.ff-divider::after{content:'';border-top:1px solid var(--fv-rule);flex:1}
-.ff .fv-open label{display:block;font:600 19px/1.25 var(--text)}
-.ff .fv-open .fv-select{margin-bottom:21px}
-.fv-pick-label,.fv-entry,.fv-picks,.ff-line,.ff-chart-link{display:flex;align-items:center;gap:9px}
+.fv-pick-label,.fv-picks,.ff-line,.ff-chart-link{display:flex;align-items:center;gap:9px}
 .fv-pick-label{justify-content:space-between}
 .fv-pick-label .small{font-size:16px;line-height:1.25}
-.fv-entry{margin-top:6px}
-.fv-entry #fv-words{margin:0;flex:1}
-.fv-entry #fv-add{color:var(--fv-blue);padding:4px;font-weight:600;font-size:17px}
 .fv-picks{flex-wrap:wrap;gap:6px;margin-top:13px}
 .fv .fv-picks button{display:inline-flex;align-items:center;gap:9px;padding:6px 12px;border-radius:14px;font:550 17px/1.15 var(--text);background:color-mix(in srgb,var(--fv-water) 10%,var(--bg));color:var(--fv-blue);text-align:left;max-width:100%;overflow-wrap:anywhere}
 .fv-picks button span:last-child{font:400 23px/1 var(--text);flex:none}
-.fv-open :is(input,select,button):disabled{opacity:.6}
 .fv-choices:not(:has(.fv-for:only-child)){margin:0 0 18px}
 .fv-choices>.fv-for:not(:only-child){font-size:19px;gap:8px;margin-bottom:6px}
 .fv-choices>.fv-for:not(:only-child) .motif{width:27px;height:27px}
-.fv-switch{position:relative;border-bottom:1px solid var(--fv-rule);padding-block:2px 8px}
-.fv-switch .fv-title{margin:0;min-height:48px}
-.fv-switch .fv-title span{flex:1}
-.fv-switch .fv-title .icon{color:var(--fv-blue);width:25px;height:25px}
-.fv-switch #fv-current{position:absolute;inset:0;min-height:0;height:100%;opacity:0;cursor:pointer}
-.fv-switch:focus-within{outline:2px solid var(--fv-blue);outline-offset:3px;border-radius:5px}
-.ff .fv-open .ff-invite:not(.btn){margin-top:0;padding-block:10px}
-.ff .fv-open .ff-map{width:43px}
-.ff .fv-open .ff-invite span{font:600 20px/1.15 var(--text)}
-.ff .fv-examples{margin:9px 0 0}
-.ff .fv-examples button{box-shadow:none;padding-block:5px 10px;border-radius:12px}
-.ff .fv-examples button[aria-pressed=true]{box-shadow:inset 0 0 0 1.4px var(--fv-water)}
-.ff .fv-examples .motif{width:48px;height:48px}
-.ff .fv-open .fv-link{margin-top:11px}
 .ff [hidden]{display:none!important}
 .ff-fields,.fw-pair{display:grid;gap:12px;grid-template-columns:1.3fr 1fr;margin-bottom:15px}
 .ff-fields label,.ff-birth .field,.fw-pair label{display:block;color:var(--ink);min-width:0}
@@ -238,12 +214,10 @@ body:has(#fi-window[open]){overflow:hidden}
 }
 @media(max-height:740px){
  .ff .ff-invite:not(.btn){margin-top:13px}
- .ff-divider{margin:16px 0 5px}
- .ff .fv-open .fv-select{margin-bottom:15px}
  .ff .fv-idea .fv-cta:not(.btn){margin-top:7px}
  .ff .fv-head{margin-bottom:15px}
 }
 @media (hover:hover){
- .ff .ff-invite:hover,.ff .fv-examples button:hover,.ff .ff-row:not(h2):hover,.fw button[aria-pressed=false]:hover{background:color-mix(in srgb,var(--fv-water) 14%,transparent)}
+ .ff .ff-invite:hover,.ff .ff-row:not(h2):hover,.fw button[aria-pressed=false]:hover{background:color-mix(in srgb,var(--fv-water) 14%,transparent)}
  .ff-text:hover,.ff .fv-link:hover,.fw .fv-link:hover{text-decoration:underline;text-underline-offset:4px}
 }

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Astrowaves">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="astrowaves-build" content="Web 9db2e542">
+<meta name="astrowaves-build" content="Web ae64f6f7">
 <title>Astrowaves</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F3EEE4">
@@ -446,14 +446,8 @@ textarea { min-height: 84px; resize: vertical; }
 .fv-indicator{font-size:17px;color:var(--muted)}
 .fv-intro,.fv .small{color:var(--muted)}
 .fv .small{font-size:16px}
-.fv-examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:clamp(14px,3vh,32px) 0 22px}
-.fv-examples button{border-radius:15px;padding:10px 6px 8px;box-shadow:0 0 0 1px var(--fv-rule) inset;display:flex;flex-direction:column;align-items:center;gap:3px;font:500 18px/1.15 var(--text)}
-.fv-examples .motif,.fv-for .motif,.fv-title .motif{width:44px;height:44px;flex:none;color:var(--fv-gold)}
-.fv-examples button:nth-child(2) .motif{color:color-mix(in srgb,var(--p-mars),var(--ink) 22%)}
-.fv-examples button:nth-child(3) .motif{color:var(--fv-water)}
-.fv-examples button[aria-pressed=true]{box-shadow:0 0 0 2px var(--fv-water) inset;background:color-mix(in srgb,var(--fv-water) 11%,transparent)}
+.fv-for .motif,.fv-title .motif{width:44px;height:44px;flex:none;color:var(--fv-gold)}
 @media (prefers-reduced-motion:no-preference){
-  .fv-examples button[aria-pressed=true] .motif{animation:fv-mark .35s ease-out}
   .fv-main{animation:fv-appear .24s ease-out}
   @keyframes fv-mark{45%{transform:translateY(-3px) rotate(-6deg)}}
   @keyframes fv-appear{from{opacity:.55;transform:translateY(3px)}}
@@ -462,15 +456,13 @@ textarea { min-height: 84px; resize: vertical; }
 #fv-words,.fv select,.fv-birth input{border:1px solid var(--fv-rule);font-size:18px;line-height:1.25;min-height:52px;background:var(--surface);color:var(--ink);padding:11px 14px;border-radius:12px;width:100%;min-width:0;max-width:100%;display:block}
 #fv-words,.fv-city{margin-top:6px}
 #fv-words::placeholder{color:var(--muted);opacity:.93}
-.fv-city,.fv-select{position:relative;display:block;min-width:0}
-.fv-select .icon,.fv-city>.icon,.fv-city>span{position:absolute;right:13px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--fv-blue)}
+.fv-city{position:relative;display:block;min-width:0}
+.fv-city>.icon,.fv-city>span{position:absolute;right:13px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--fv-blue)}
 .fv-city>span{right:auto;left:12px}
-.fv-city #ob-city,.fv-select select{appearance:none;padding-right:36px;text-overflow:ellipsis}
+.fv-city #ob-city{appearance:none;padding-right:36px;text-overflow:ellipsis}
 .fv-city #ob-city{padding-left:46px}
 .fv-match{margin:8px 0 0;font:400 16px/1.3 var(--text);color:var(--muted)}
 .fv-match:empty{display:none}
-.fv-select select{border:0;border-radius:0;border-bottom:1px solid var(--fv-rule);padding-left:1px;background:transparent;color:var(--fv-blue);font-weight:560;min-height:44px}
-.fv-select select option,.fv-select optgroup{background:var(--surface);color:var(--ink)}
 .fv .fv-cta:not(.btn){background:var(--fv-blue);color:var(--bg);margin:25px 0 5px;justify-content:center;width:100%;min-height:54px;border-radius:13px;font:600 19px/1.15 var(--text);padding:12px}
 .fv .fv-cta:disabled:not(.btn){background:var(--surface2);color:var(--muted)}
 .fv .fv-cta .icon{width:21px;height:21px}
@@ -495,7 +487,6 @@ textarea { min-height: 84px; resize: vertical; }
 .fv-readout>button:disabled{opacity:.25}
 .fv-readout .icon{width:24px;height:24px}
 #fv-when{flex:1;text-align:center}
-.fv-date{color:var(--muted);font-size:18px}
 .fv-big{font:400 clamp(40px,13.4vw,58px)/1.15 var(--display);letter-spacing:-.022em;margin-top:4px;white-space:nowrap}
 .fv-big small{font:400 clamp(22px,7vw,30px)/1 var(--text);letter-spacing:normal}
 .fv-plot{position:relative;margin-top:10px;line-height:0}
@@ -533,7 +524,6 @@ textarea { min-height: 84px; resize: vertical; }
 }
 @media(max-height:730px){
   .fv-head{margin-bottom:15px;padding-top:8px}
-  .fv-examples{margin:12px 0 14px}
   .fv .fv-cta:not(.btn){margin-top:14px}
 }
 
@@ -585,45 +575,21 @@ body:has(#fi-window[open]){overflow:hidden}
 .ff-badge details{margin-top:6px;color:var(--accent)}
 .ff-badge summary{cursor:pointer}
 #fi-chart-status:not(:empty){color:var(--muted);margin:4px 0 14px}
-.ff .fv-open>.fv-intro,.ff #fv-next:disabled{display:none}
 .ff .fv-open h1,.ff-ideas h1,.ff-birth h1{text-wrap:balance}
-.ff .fv-open h1{margin-bottom:clamp(19px,3.4vh,32px)}
 .ff .ff-invite:not(.btn){display:flex;align-items:center;gap:14px;width:100%;padding:16px 14px 16px 11px;margin:21px 0 0;text-align:left;border-radius:17px;background:color-mix(in srgb,var(--fv-water) 9%,var(--bg));color:var(--fv-blue);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fv-water) 32%,transparent)}
 .ff-invite .ff-map{width:66px;flex:none;color:var(--fv-water)}
 .ff-invite span{font:400 22px/1.16 var(--display);color:var(--ink);flex:1}
 .ff-invite small{display:block;font:400 17px/1.2 var(--text);color:var(--muted);margin-top:6px;text-wrap:pretty}
 .ff-invite>.icon{width:21px}
-.ff-divider{display:flex;align-items:center;margin:17px 0 10px;gap:12px;color:var(--muted);font-size:17px}
-.ff-divider::before,.ff-divider::after{content:'';border-top:1px solid var(--fv-rule);flex:1}
-.ff .fv-open label{display:block;font:600 19px/1.25 var(--text)}
-.ff .fv-open .fv-select{margin-bottom:21px}
-.fv-pick-label,.fv-entry,.fv-picks,.ff-line,.ff-chart-link{display:flex;align-items:center;gap:9px}
+.fv-pick-label,.fv-picks,.ff-line,.ff-chart-link{display:flex;align-items:center;gap:9px}
 .fv-pick-label{justify-content:space-between}
 .fv-pick-label .small{font-size:16px;line-height:1.25}
-.fv-entry{margin-top:6px}
-.fv-entry #fv-words{margin:0;flex:1}
-.fv-entry #fv-add{color:var(--fv-blue);padding:4px;font-weight:600;font-size:17px}
 .fv-picks{flex-wrap:wrap;gap:6px;margin-top:13px}
 .fv .fv-picks button{display:inline-flex;align-items:center;gap:9px;padding:6px 12px;border-radius:14px;font:550 17px/1.15 var(--text);background:color-mix(in srgb,var(--fv-water) 10%,var(--bg));color:var(--fv-blue);text-align:left;max-width:100%;overflow-wrap:anywhere}
 .fv-picks button span:last-child{font:400 23px/1 var(--text);flex:none}
-.fv-open :is(input,select,button):disabled{opacity:.6}
 .fv-choices:not(:has(.fv-for:only-child)){margin:0 0 18px}
 .fv-choices>.fv-for:not(:only-child){font-size:19px;gap:8px;margin-bottom:6px}
 .fv-choices>.fv-for:not(:only-child) .motif{width:27px;height:27px}
-.fv-switch{position:relative;border-bottom:1px solid var(--fv-rule);padding-block:2px 8px}
-.fv-switch .fv-title{margin:0;min-height:48px}
-.fv-switch .fv-title span{flex:1}
-.fv-switch .fv-title .icon{color:var(--fv-blue);width:25px;height:25px}
-.fv-switch #fv-current{position:absolute;inset:0;min-height:0;height:100%;opacity:0;cursor:pointer}
-.fv-switch:focus-within{outline:2px solid var(--fv-blue);outline-offset:3px;border-radius:5px}
-.ff .fv-open .ff-invite:not(.btn){margin-top:0;padding-block:10px}
-.ff .fv-open .ff-map{width:43px}
-.ff .fv-open .ff-invite span{font:600 20px/1.15 var(--text)}
-.ff .fv-examples{margin:9px 0 0}
-.ff .fv-examples button{box-shadow:none;padding-block:5px 10px;border-radius:12px}
-.ff .fv-examples button[aria-pressed=true]{box-shadow:inset 0 0 0 1.4px var(--fv-water)}
-.ff .fv-examples .motif{width:48px;height:48px}
-.ff .fv-open .fv-link{margin-top:11px}
 .ff [hidden]{display:none!important}
 .ff-fields,.fw-pair{display:grid;gap:12px;grid-template-columns:1.3fr 1fr;margin-bottom:15px}
 .ff-fields label,.ff-birth .field,.fw-pair label{display:block;color:var(--ink);min-width:0}
@@ -777,14 +743,80 @@ body:has(#fi-window[open]){overflow:hidden}
 }
 @media(max-height:740px){
  .ff .ff-invite:not(.btn){margin-top:13px}
- .ff-divider{margin:16px 0 5px}
- .ff .fv-open .fv-select{margin-bottom:15px}
  .ff .fv-idea .fv-cta:not(.btn){margin-top:7px}
  .ff .fv-head{margin-bottom:15px}
 }
 @media (hover:hover){
- .ff .ff-invite:hover,.ff .fv-examples button:hover,.ff .ff-row:not(h2):hover,.fw button[aria-pressed=false]:hover{background:color-mix(in srgb,var(--fv-water) 14%,transparent)}
+ .ff .ff-invite:hover,.ff .ff-row:not(h2):hover,.fw button[aria-pressed=false]:hover{background:color-mix(in srgb,var(--fv-water) 14%,transparent)}
  .ff-text:hover,.ff .fv-link:hover,.fw .fv-link:hover{text-decoration:underline;text-underline-offset:4px}
+}
+
+/* First choice. Each selected row answers with the next available wave. */
+.ff .fv-head:has(.fv-brand){display:grid;grid-template-columns:1fr auto 1fr;margin-bottom:18px;border:0;padding-block:18px 0}
+.ff .fv-brand{grid-column:2;padding:0;gap:7px;letter-spacing:-.02em}
+.ff .fv-brand .logomark{width:36px;height:31px}
+.fv-open h1,.fv-custom h1{font-size:clamp(27px,8.4vw,34px);line-height:1.12;letter-spacing:-.025em;margin:0;text-wrap:balance}
+#fv-hint{font-size:clamp(16px,4.5vw,18px);color:var(--muted);margin:10px 0 17px;line-height:1.3}
+#fv-rows{margin:0;padding:0;border:0;border-top:1px solid var(--fv-rule);min-width:0;width:100%}
+.fv-row{display:flex;align-items:center;position:relative;min-height:67px;gap:11px;padding:9px 5px;border-bottom:1px solid var(--fv-rule);isolation:isolate;cursor:pointer}
+.fv-row:has(:checked):before{content:"";position:absolute;inset:4px -7px;z-index:-1;border-radius:10px;background:color-mix(in srgb,var(--fv-water) 10%,var(--bg))}
+.fv-row .motif{width:40px;height:40px;flex:none;color:var(--fv-gold)}
+.fv-row[data-picture=weight] .motif{color:color-mix(in srgb,var(--p-mars),var(--ink) 22%)}
+.fv-row[data-picture=flower] .motif{color:var(--fv-water)}
+.fv-name{font:590 21px/1.15 var(--text);flex:1;min-width:0;overflow-wrap:anywhere}
+.fv-row input{appearance:auto;accent-color:var(--fv-water);width:21px;height:21px;flex:none;margin:0;cursor:pointer}
+.fv-reply{display:flex;align-items:center;justify-content:flex-end;gap:7px;font:550 16px/1.1 var(--text);color:var(--fv-blue);max-width:48%;text-align:right}
+.fv-reply span{white-space:nowrap;font-size:18px;font-weight:610}
+.fv-reply small{display:block;color:var(--muted);font:450 15px/1.2 var(--text)}
+.fv-mini{display:block;min-width:0;width:61px;height:28px;color:var(--fv-water)}
+.fv-extras{display:flex;align-items:center;justify-content:space-between;gap:0 6px;flex-wrap:wrap;padding-top:6px}
+.fv-more,#fv-custom{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0;min-height:44px;font:620 clamp(16px,4.7vw,18px)/1.15 var(--text);color:var(--fv-blue)}
+.fv-more{position:relative}
+.fv-more .icon{width:18px;height:18px}
+.fv-more:focus-within{outline:2px solid var(--fv-blue);outline-offset:2px;border-radius:4px}
+#fv-choice{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;cursor:pointer}
+#fv-custom span{font:400 23px/1 var(--text)}
+#fv-problem:empty,#fv-context:empty{display:none}
+#fv-next.fv-cta{margin:13px 0 4px}
+.fv-open .fv-help{margin:4px auto;color:var(--fv-blue);font-size:18px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.fv-open .ff-privacy{margin-top:16px}
+.fv-custom h1 label:not(.row){font:inherit}
+.fv-custom #fv-words{margin:20px 0 7px;font-size:19px}
+#fv-prompt{display:block;margin:12px 0 7px;font-size:18px}
+.fv-editor-select{position:relative;display:block;max-width:100%}
+.fv-editor-select .icon{position:absolute;right:9px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--fv-blue)}
+#fv-profile{appearance:none;padding-right:35px;text-overflow:ellipsis;cursor:pointer}
+#fv-map[data-suggested=true]{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px}
+#fv-map[data-suggested=true] #fv-prompt{margin:0;font-size:17px;color:var(--muted)}
+#fv-map[data-suggested=true] select{width:auto;min-height:44px;border:0;border-radius:0;padding:4px 26px 4px 0;background:transparent;color:var(--fv-blue);font-size:17px;font-weight:620;field-sizing:content}
+#fv-map[data-suggested=true] .icon{right:0}
+#fv-profile option,#fv-profile optgroup{background:var(--surface);color:var(--ink)}
+.fv-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.fv-switch{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 15px}
+.fv-switch button{padding:0;min-width:0;max-width:100%;font:600 18px/1.3 var(--text);color:var(--fv-blue);overflow-wrap:anywhere}
+.fv-switch [aria-pressed=true]{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px;color:var(--ink)}
+.fv-switch+.fv-result{margin-top:9px}
+.fv-date{display:inline-flex;justify-content:center;align-items:center;gap:5px;color:var(--fv-blue);font-size:18px;padding:0}
+.fv-date .icon{width:17px;height:17px}
+.fv-duration{font-size:16px;color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){
+  .fv-picked .motif{animation:fv-mark .35s ease-out}
+  .fv-mini{animation:fv-appear .25s ease-out}
+}
+@media(max-width:375px){
+  .fv-row{gap:8px;padding-inline:3px}
+  .fv-row .motif{width:36px;height:36px}
+  .fv-name{font-size:20px}
+  .fv-mini{width:45px;height:23px}
+  .fv-reply span{font-size:17px}
+  .fv-more,#fv-custom{gap:3px}
+}
+@media(max-width:335px){
+  .fv-mini{display:none}
+  .fv-extras{justify-content:space-evenly}
+}
+@media(max-height:730px){
+  .ff .fv-head:has(.fv-brand){padding-top:8px;margin-bottom:14px}
 }
 
 </style>
@@ -807,7 +839,7 @@ body:has(#fi-window[open]){overflow:hidden}
 </div></nav>
 <div id="layer"></div>
 
-<script src="./core.js?v=9db2e542"></script>
+<script src="./core.js?v=ae64f6f7"></script>
 <script>
 (function () {
 'use strict';
@@ -6347,6 +6379,7 @@ function createIntakeCalendar() {
     if (status==='compass') return 'Using Compass plans only';
     return skipAllDay ? 'Using Compass plans and timed Google events' : 'Using Compass and Google Calendar';
   }
+  const expiredMessage='The last check expired. These times may overlap your plans.';
   function panel() {
     const allDay = active?.allDay;
     const source=active?.direct?.source;
@@ -6361,7 +6394,7 @@ function createIntakeCalendar() {
       off:'', loading:'Checking the next seven days…',
       session:'These times don’t include your Compass plans. You can check Google Calendar here.',
       offline:'We couldn’t check your calendar, so these times may overlap your plans.',
-      expired:'The last check expired. These times may overlap your plans.',
+      expired:expiredMessage,
       compass:'We checked your Compass plans. Google Calendar isn’t connected.',
       ready:active ? (source ? 'Checked '+name+(source.mode==='file'?' file':source.mode==='link'?' link':'')+' at ' :
         (skipAllDay?'Checked Compass plans and timed Google events at ':'Checked Compass and Google Calendar at ')) + tm(new Date(active.checkedAt)) + '.' : ''
@@ -6386,7 +6419,7 @@ function createIntakeCalendar() {
     skipAllDay=!on;
     if (active || status==='loading') reset('expired');
   }
-  return {check, receive, refresh, panel, optIn, want, includeAllDay, closed, summary, names,
+  return {check, receive, refresh, panel, optIn, want, includeAllDay, closed, summary, names, expiredMessage,
     owner:()=>credentials()?.owner, source:()=>active?.direct?.source,
     status:()=>status, revision:()=>revision, checked:()=>!!active,
     covers:(start,end)=>!active || (+start>=active.from && +end<=active.until),
@@ -6613,7 +6646,7 @@ async function checkCalendarFile(source,file,zone,signal) {
 
 // Setup collects up to three different timing profiles. The regular app
 // keys plans and history by want, even when an activity has a custom name.
-function createIntakeActivities({state,art}) {
+function createIntakeActivities({state}) {
   const limit=3;
   const sources=new Map();
   let current='';
@@ -6658,19 +6691,14 @@ function createIntakeActivities({state,art}) {
       `<button type="button" data-fv="remove" data-key="${esc(gl.want)}" aria-label="Remove ${esc(goalName(gl))}">
         <span>${esc(goalName(gl))}</span><span aria-hidden="true">×</span></button>`).join('')}</div>`;
   }
-  function count(){
-    return S.goals.length?S.goals.length+' of '+limit:'Up to '+limit;
-  }
+  const nextLabel=()=>S.goals.length>1?'See my waves':'See my wave';
   function heading(gl,graphic) {
-    const title=`${graphic}<span>${esc(goalName(gl))}</span>`;
-    if(S.goals.length===1)return `<h1 class="fv-title">${title}</h1>`;
-    return `<div class="fv-switch">
-      <h1 class="fv-title">${title}${art.down}</h1>
-      <select id="fv-current" aria-label="Show waves for">${S.goals.map(g=>
-        `<option value="${esc(g.want)}"${gl.want===g.want?' selected':''}>${esc(goalName(g))}</option>`).join('')}</select>
-    </div>`;
+    if(S.goals.length===1)return `<h1 class="fv-title">${graphic}<span>${esc(goalName(gl))}</span></h1>`;
+    return `<h1 class="fv-sr">${esc(goalName(gl))}</h1>
+      <div class="fv-switch" role="group" aria-label="Show waves for">${S.goals.map(g=>
+        `<button type="button" data-fv="switch" data-key="${esc(g.want)}" aria-pressed="${gl.want===g.want}">${esc(goalName(g))}</button>`).join('')}</div>`;
   }
-  return {active,select,taken,full,ideaFor,put,remove,tray,count,heading,forgetReasons:()=>sources.clear()};
+  return {active,select,taken,full,ideaFor,put,remove,tray,nextLabel,heading,forgetReasons:()=>sources.clear()};
 }
 
 // Keep the web experiment local to this page. No mutation of the shared
@@ -6682,7 +6710,9 @@ function intakePlanner(engine) {
   const cache={read:()=>timeline,write:value=>{timeline=value}};
   const plan=options=>engine.plan({cache,...options});
   function findWaves(options) {
-    const result=engine.findWaves({cache,...options});
+    return rankStarts(options,engine.findWaves({cache,...options}));
+  }
+  function rankStarts(options,result) {
     const act=engine.actFor(options.want,options.act);
     if(act!=='train-hard')return result;
     const weights=engine.ACTS_PLANETS(act);
@@ -6696,7 +6726,7 @@ function intakePlanner(engine) {
     }
     return result;
   }
-  return {...engine,plan,findWaves};
+  return {...engine,plan,findWaves,rankStarts};
 }
 
 // Use the timing engine's aspect windows and the same finder for the
@@ -6850,10 +6880,92 @@ function weeklyFocusModel({P,Sky,Search,read}) {
   return {catalogue,starters,ideas,stamp,dates,schedule};
 }
 
+// Only the current picks are cached, in this walkthrough. Keep raw starts
+// separate from the goal and offer fields the rest of the app attaches.
+function createIntakeStarts(calendar){
+  const entries=new Map();
+  let worker,serial=0,localOnly=false;
+  function stamp(q){
+    return JSON.stringify([Math.ceil(+q.now/60000),+q.from,+q.to,q.lat,q.lon,q.tz,
+      q.wake,q.sleep,q.act,q.minutes,q.natal,q.busy,calendar.revision()]);
+  }
+  function discard(want){
+    const entry=entries.get(want);
+    if(entry)clearTimeout(entry.timer);
+    entries.delete(want);
+  }
+  function prune(){
+    for(const want of entries.keys())if(!S.goals.some(gl=>gl.want===want))discard(want);
+    if(!entries.size&&worker){worker.terminate();worker=null}
+  }
+  function read(q){
+    prune();
+    const key=stamp(q),hit=entries.get(q.want);
+    if(hit?.key===key && hit.waves)return hit.waves;
+    // The full view must still work if it opens before a preview finishes.
+    discard(q.want);
+    const {waves}=P.findWaves(q);
+    entries.set(q.want,{key,waves});
+    return waves;
+  }
+  function finish(entry,waves){
+    if(entries.get(entry.q.want)!==entry)return;
+    clearTimeout(entry.timer);
+    entry.waves=waves;
+    const done=entry.done;
+    delete entry.done;
+    done(waves);
+  }
+  function fallback(entry){
+    // Browsers that block workers can still paint the checkmark first.
+    clearTimeout(entry.timer);
+    entry.timer=setTimeout(()=>{
+      if(entries.get(entry.q.want)!==entry)return;
+      let waves;
+      try {waves=P.findWaves(entry.q).waves} catch {waves=null}
+      finish(entry,waves);
+    },0);
+  }
+  function offline(){
+    localOnly=true;
+    worker?.terminate();worker=null;
+    for(const entry of entries.values())if(entry.done)fallback(entry);
+  }
+  function preview(q,done){
+    prune();
+    const key=stamp(q),hit=entries.get(q.want);
+    if(hit?.key===key){
+      if(hit.waves)return done(hit.waves);
+      if(hit.done){hit.done=done;return}
+    }
+    discard(q.want);
+    const entry={key,id:++serial,q,done};
+    entries.set(q.want,entry);
+    if(localOnly||typeof Worker==='undefined')return fallback(entry);
+    try{
+      if(!worker){
+        const version=document.querySelector('meta[name="astrowaves-build"]')?.content.split(' ').pop();
+        worker=new Worker('./intake-worker.js?v='+encodeURIComponent(version||''));
+        worker.onerror=worker.onmessageerror=offline;
+        worker.onmessage=({data:{id,result}})=>{
+          const job=[...entries.values()].find(e=>e.id===id&&e.done);
+          if(!job)return;
+          if(!result)return fallback(job);
+          finish(job,P.rankStarts(job.q,result).waves);
+        };
+      }
+      entry.timer=setTimeout(offline,10000);
+      worker.postMessage({id:entry.id,options:q});
+    }catch{offline()}
+  }
+  return {read,preview,prune};
+}
+
 // The exact starts you choose live only in this tab. They do not write
 // anything to the calendar, the real profile or the synced Almanac.
 function createFocusWeek({model,art,currentWave,calendar,selection}){
   const kept=new Map();
+  const starts=createIntakeStarts(calendar);
   let draft=null;
   const textDate=dt=>parts(dt,{weekday:'short',month:'short',day:'numeric'});
   const number=n=>n+' '+(n===1?'time':'times');
@@ -6919,6 +7031,31 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
   // Use the exact scored starts in the finder. The legacy daily short list
   // merges hours, rounds scores and drops many smaller crossings. Mixing
   // the two scales made the first pick sit below a different crest.
+  function query(gl,minutes){
+    const now=new Date();
+    return {...findContext(),now,lat:S.loc.lat,lon:S.loc.lon,want:gl.want,act:actOf(gl),minutes,
+      from:atHour(now,0),to:atHour(now,168),hours:[S.wake,S.sleep],natal:natal(),
+      busy:busyFor(gl).map(({start,end,free})=>({start,end,free}))};
+  }
+  // Both sizes of wave use this one goal. Opening the full plot shouldn't
+  // also compute the rest of Today, the week and the alternate activities.
+  function setupGoal(gl){
+    return {...P.GOALS[gl.want],mine:gl,want:gl.want,act:actOf(gl),minor:[],spans:[],windows:[]};
+  }
+  function current(gl){
+    const pg=setupGoal(gl);
+    project(pg);
+    return pg;
+  }
+  function preview(gl,done){
+    const pg=setupGoal(gl);
+    if(saved(gl)){project(pg);done(pg);return}
+    starts.preview(query(gl,pg.dur),rows=>{
+      if(!rows){done(null);return}
+      populate(pg,rows);
+      done(pg);
+    });
+  }
   function project(pg){
     const schedule=saved(pg.mine);
     if(schedule){
@@ -6928,13 +7065,13 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
       return;
     }
     if(pg.mine.precision && pg.mine.precision!=='moment')return;
-    const now=new Date(), act=actOf(pg.mine);
-    const result=P.findWaves({...findContext(),now,lat:S.loc.lat,lon:S.loc.lon,
-      want:pg.want,act,minutes:pg.dur,from:atHour(now,0),to:atHour(now,168),
-      hours:[S.wake,S.sleep],natal:natal(),busy:busyFor(pg.mine)});
+    populate(pg,starts.read(query(pg.mine,pg.dur)));
+  }
+  function populate(pg,rows){
     const byDate=new Map();
-    for(const row of result.waves){
-      if(!calendar.covers(row.start,row.end))continue;
+    for(const start of rows){
+      if(!calendar.covers(start.start,start.end))continue;
+      const row={...start};
       row.at=+row.start===+row.peak?row.start:null;
       row.word=P.WORD[row.planet];
       const key=ymd(row.start);
@@ -7172,7 +7309,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
       }
     }
   });
-  return {open,invitation,summary,today,openWeek,project,update,busyFor,available,conflicts,hasWeek:()=>originals().length>0};
+  return {open,invitation,summary,today,openWeek,project,current,preview,prune:starts.prune,update,busyFor,available,conflicts,hasWeek:()=>originals().length>0};
 }
 
 // An activity and a city are enough to see a first wave. A saved chart
@@ -7203,8 +7340,11 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
   const motif=key=>art[key] || art[({trail:'weight',leaf:'flower',bowl:'cups',tools:'book',starburst:'lyre'})[key]] || art.book;
   const entry=(act,title,sub,graphic=smallMap)=>`<button type="button" class="ff-invite" data-fv="${act}">
      ${graphic}<span>${esc(title)}${sub?`<small>${esc(sub)}</small>`:''}</span>${art.arrow}</button>`;
-  function invite(){
-    return '<div class="ff-divider">or</div>'+entry('ideas','Help me choose');
+  function start(ideas){
+    fromIdeas=ideas;
+    state.baseline=null;
+    PLAN=null;
+    go(S.loc?3:2);
   }
   function chart(){
     const b=isSample()?{}:(S.birth || {});
@@ -7370,10 +7510,10 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     return head('opening',where('Help me choose'))+`<section class="fv-main ff-ideas">
       <h1>Ideas for this week</h1>
       ${origin}
-      <div class="fv-pick-label"><span class="small">${personal?'Choose activities':'General ideas'}</span><span class="small" role="status">${selection.count()}</span></div>
+      <div class="fv-pick-label"><span class="small">Choose 1 to 3 activities</span><span class="small" role="status">${S.goals.length?S.goals.length+' selected':''}</span></div>
       <div id="ff-list">${rail(list,active)}</div>
       ${S.goals.length?`<div id="fv-chosen">${selection.tray()}</div>
-        <button type="button" class="fv-cta" data-fv="continue-ideas">Continue ${arrow}</button>`:''}
+        <button type="button" class="fv-cta" data-fv="continue-ideas">${selection.nextLabel()} ${arrow}</button>`:''}
       <button type="button" class="fv-link" data-fv="own">Choose my own activity</button>
     </section>`;
   }
@@ -7390,8 +7530,8 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       ${backToIdeas}${chartOptions}</details>`;
     else personal=`<details class="ff-reminder"><summary>${isSample()?'What’s in the sample chart?':'What’s happening in my chart?'} ${art.down}</summary>
       ${YouReading.first(gl) || '<p>There’s no clear reading for this activity with the details you gave us.</p>'}${chartOptions}</details>`;
-    const label=S.goals.length>1?'Activity '+(S.goals.indexOf(gl)+1)+' of '+S.goals.length:'Your first wave';
-    return head('city',where(label))+`<section class="fv-main fv-final">
+    const label=S.goals.length>1?'Your waves':'Your first wave';
+    return head(fromIdeas?'ideas':'activity',where(label))+`<section class="fv-main fv-final">
       ${selection.heading(gl,idea?motif(idea.icon):art[image(actOf(gl))])}
       ${chart}
       <div id="fv-compare">${comparison}</div>
@@ -7420,7 +7560,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
         const i=$('ob-city').value;
         if(i==='')break;
         const [city,lat,lon,tz]=CITIES[+i] || [];
-        useCity(i==='saved'?S.loc:{city,lat,lon,tz});
+        useCity(i==='saved'||city===S.loc?.city?S.loc:{city,lat,lon,tz});
         if (a==='early-week') week.open(true);
         break;
       }
@@ -7451,7 +7591,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
         ($('fv-chosen')?.querySelector('button')||$('ff-idea'))?.focus({preventScroll:true});
         break;
       case 'continue-ideas':
-        if(S.goals.length){fromIdeas=true;go(2)}
+        if(S.goals.length)start(true);
         break;
       case 'other':{
         const list=ideasNow(),active=list.find(i=>i.id===el.dataset.key);
@@ -7471,7 +7611,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
           const issue=selection.put(asGoal(idea),idea,a==='replace-idea'&&!!other);
           if(issue){toast(issue);break}
         }
-        if(a==='take'){fromIdeas=true;go(2);break}
+        if(a==='take'){start(true);break}
         render();
         app.querySelector(`[data-fv="toggle-idea"][data-key="${idea.id}"]`)?.focus({preventScroll:true});
         break;
@@ -7523,7 +7663,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     }
   });
   function badge(){
-    const label=isSample()?'Sample chart · Austin':'Setup preview';
+    const label=isSample()?'Sample chart · '+esc(S.loc.city):'Setup preview';
     return `<div class="ff-badge">
       <div class="between"><strong>${label}</strong><button class="ff-text" data-fi="restart">Restart</button><a class="fi-exit" href="./">Exit</a></div>
       <span>Changes here last until you exit or refresh.</span>
@@ -7531,16 +7671,16 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       ${week.conflicts()}
       </div>`;
   }
-  return {invite,chart,ideas,afterBirth,handle,result,where,badge,connected,returnIdeas,isSample,
+  return {start,current:week.current,preview:week.preview,prune:week.prune,chart,ideas,afterBirth,handle,result,where,badge,connected,returnIdeas,isSample,
     shortcut:()=>`<button type="button" class="fv-link" id="ff-available" data-fv="early-week" ${(state.city??S.loc?.city)?'':'disabled'}>Choose days for this week</button>`,
-    manual(){fromIdeas=false},backTo:()=>fromIdeas?'ideas':'activity',busyFor:week.busyFor,available:week.available,
+    backTo:()=>fromIdeas?'ideas':'activity',busyFor:week.busyFor,available:week.available,
     today:week.today,week:week.openWeek,summary:week.summary,project:week.project,hasWeek:week.hasWeek,updateWeek:week.update};
 }
 
 // Each marker is a real start. Keep the curve local to those starts, with
 // a flat baseline in empty stretches. Two starts a few minutes apart can
 // share a crest without a vertical stroke between their different scores.
-function intakeCurve(list,from,to) {
+function intakeCurve(list,from,to,compact=false) {
   const width=328, base=89;
   const peak=Math.max(3,...list.map(r=>r.score));
   const points=list.map(r=>({
@@ -7588,10 +7728,237 @@ function intakeCurve(list,from,to) {
     }
     return d;
   }
+  const layers=compact?[.48,1]:[.16,.31,.47,.65,.82,1];
+  const stroke=k=>compact?(k===1?8:5):(k===1?2.75:1.3);
   const svg=`<path fill="currentColor" fill-opacity=".09" d="${line(1)}Z"/>
-    ${[.16,.31,.47,.65,.82,1].map(k=>`<path d="${line(k)}" fill="none" stroke="currentColor" stroke-width="${k===1?2.75:1.3}" opacity="${k===1?1:.13+k*.46}"/>`).join('')}
-    ${points.map((p,i)=>`<circle cx="${n(16+p.x)}" cy="${n(base-p.height)}" r="${list[i].highlight?3.4:2.2}" stroke="currentColor" stroke-width="1.4" fill="var(--bg)"/>`).join('')}`;
+    ${layers.map(k=>`<path d="${line(k)}" fill="none" stroke="currentColor" stroke-width="${stroke(k)}" opacity="${k===1?1:.13+k*.46}"/>`).join('')}
+    ${compact?'':points.map((p,i)=>`<circle cx="${n(16+p.x)}" cy="${n(base-p.height)}" r="${list[i].highlight?3.4:2.2}" stroke="currentColor" stroke-width="1.4" fill="var(--bg)"/>`).join('')}`;
   return {points,svg};
+}
+
+// Picking, describing an activity and asking for ideas are alternate routes.
+// A checkbox always toggles a choice, even after an unfinished custom draft.
+function createIntakePicker({art,head,go,image,arrow,$,selection,journey,calendar,thumbnail}){
+  const examples=[
+    ['first-draft','Write','pen'],['train-hard','Train','weight'],['deep-rest','Rest','flower']
+  ];
+  const shortcuts=examples.map(([act])=>WaveSearch.profile(act));
+  const favorites=['creative-practice','gentle-movement','deep-work','call-family','meditate'];
+  let expanded=false,matched='',explicit='',lastMinute=0,lastRevision=-1;
+  const words=()=>$('fv-words').value.trim();
+  const profile=()=>WaveSearch.profile(explicit||matched);
+  const goal=(a,label=a.name)=>({want:a.want,flavor:a.act,label,times:2,per:'any',show:'best'});
+  const normal=s=>s.trim().toLowerCase();
+  function options(list,chosen='',groups=false){
+    const row=x=>`<option value="${esc(x.act)}"${x.act===chosen?' selected':''}>${esc(x.name)}</option>`;
+    if(!groups)return list.map(row).join('');
+    return [...new Set(list.map(x=>x.group))].map(group=>
+      `<optgroup label="${esc(group)}">${list.filter(x=>x.group===group).map(row).join('')}</optgroup>`).join('');
+  }
+  function menu(){
+    const other=x=>!shortcuts.some(a=>a.act===x.act) && !selection.taken(x.want);
+    const list=expanded?WaveSearch.activities:favorites.map(id=>WaveSearch.profile(id));
+    return '<option value="" selected disabled>More activities</option>'+options(list.filter(other),'',expanded)+
+      (expanded?'':'<option value="+">All activities…</option>');
+  }
+  function row(a,title,motif,chosen){
+    const want=esc(a.want), selected=!!chosen, reply='fv-reply-'+want;
+    const name=chosen && (chosen.label!==a.name || actOf(chosen)!==a.act) ? goalName(chosen) : title;
+    const picture=chosen?image(actOf(chosen)):motif;
+    const preview=selected&&S.loc;
+    return `<label class="fv-row" data-picture="${picture}">
+      ${art[picture]}<span class="fv-name">${esc(name)}</span>
+      ${preview?`<span class="fv-reply" id="${reply}" aria-live="polite" aria-atomic="true">Finding a time…</span>`:''}
+      <input type="checkbox" id="fv-pick-${want}" name="fv-pick" aria-label="${esc(name)}"
+        data-fv="${selected?'remove':'example'}" data-key="${selected?want:esc(a.act)}"
+        ${selected?'checked':''}${preview?` aria-describedby="${reply}"`:''}>
+    </label>`;
+  }
+  function rows(){
+    const fixed=examples.map(([,title,motif],i)=>{
+      const a=shortcuts[i];
+      return row(a,title,motif,selection.taken(a.want));
+    });
+    const added=S.goals.filter(g=>!shortcuts.some(x=>x.want===g.want));
+    return fixed.concat(added.map(gl=>row(WaveSearch.profile(actOf(gl)),goalName(gl),image(actOf(gl)),gl))).join('');
+  }
+  function context(){
+    const notes=[];
+    if(journey.isSample())notes.push('These times use the sample chart.');
+    if(calendar.checked())notes.push(calendar.summary()+'.');
+    else if(calendar.status()==='expired')notes.push(calendar.expiredMessage);
+    return notes.join(' ');
+  }
+  function previews(){
+    if(S.onboarded||OB.step!==0)return;
+    journey.prune();
+    const note=$('fv-context');
+    if(note)note.textContent=context();
+    const revision=calendar.revision(),city=S.loc;
+    const changed=revision!==lastRevision;
+    lastRevision=revision;
+    if(!S.loc || !S.goals.length)return;
+    lastMinute=Math.ceil(Date.now()/60000);
+    for(const gl of S.goals){
+      const target=$('fv-reply-'+gl.want);
+      if(!target)continue;
+      if(changed)target.textContent='Finding a time…';
+      journey.preview(gl,pg=>{
+        if(!target.isConnected || OB.step!==0 || S.onboarded || !S.goals.includes(gl) ||
+           S.loc!==city || calendar.revision()!==revision)return;
+        const html=pg?thumbnail(pg):'Open wave for details';
+        if(target.innerHTML!==html)target.innerHTML=html;
+      });
+    }
+  }
+  function refresh(){
+    if(document.hidden||S.onboarded||OB.step!==0||!S.loc)return;
+    if(calendar.revision()!==lastRevision||(S.goals.length&&lastMinute!==Math.ceil(Date.now()/60000)))previews();
+  }
+  function actions(){
+    const full=selection.full();
+    return `<div class="fv-extras" ${full?'hidden':''}>
+        <label class="fv-more"><span aria-hidden="true">More activities</span>${art.down}
+          <select id="fv-choice" aria-label="More activities">${menu()}</select></label>
+        <button type="button" data-fv="custom" id="fv-custom"><span aria-hidden="true">+</span> Add your own</button>
+      </div>
+      <p id="fv-problem" class="small" role="alert"></p>
+      ${S.goals.length?`<button type="button" data-fv="continue" id="fv-next" class="fv-cta">${selection.nextLabel()} ${arrow}</button>`:''}
+      ${full?'':'<button type="button" class="fv-link fv-help" data-fv="ideas">Help me choose</button>'}`;
+  }
+  function opening(){
+    requestAnimationFrame(()=>previews());
+    return head()+`<section class="fv-main fv-open">
+      <h1>What would you like to make time for?</h1>
+      <p id="fv-hint">Choose 1 to 3 activities to see suggested times.</p>
+      <fieldset id="fv-rows" aria-label="Activities" aria-describedby="fv-hint">${rows()}</fieldset>
+      <div id="fv-actions">${actions()}</div>
+      <p id="fv-context" class="small ff-privacy" role="status">${esc(context())}</p>
+      <p class="small ff-privacy">Your choices last until you exit or refresh.</p>
+    </section>`;
+  }
+  function update(focus,added=false){
+    $('fv-rows').innerHTML=rows();
+    $('fv-actions').innerHTML=actions();
+    previews();
+    const input=$(focus)||$('fv-choice');
+    if(added)input?.closest('label')?.classList.add('fv-picked');
+    input?.focus({preventScroll:true});
+  }
+  function add(act){
+    const a=WaveSearch.profile(act);
+    if(!a)return;
+    const problem=selection.put(goal(a));
+    if(problem){
+      const box=$('fv-pick-'+a.want);
+      if(box)box.checked=!!selection.taken(a.want);
+      $('fv-problem').textContent=problem;
+      return;
+    }
+    expanded=false;
+    update('fv-pick-'+a.want,true);
+  }
+  function editor(){
+    return head('cancel-custom')+`<section class="fv-main fv-custom">
+      <h1><label for="fv-words">What would you like to do?</label></h1>
+      <input id="fv-words" maxlength="140" placeholder="Finish a song" autocomplete="off" enterkeyhint="done">
+      <div id="fv-map" hidden>
+        <label for="fv-profile" id="fv-prompt"></label>
+        <span class="fv-editor-select"><select id="fv-profile"><option value="">Choose an activity</option>${options(WaveSearch.activities,'',true)}</select>${art.down}</span>
+      </div>
+      <div id="fv-match" class="fv-match" role="status"></div>
+      <button type="button" id="fv-add" class="fv-cta" data-fv="add" disabled>Add activity ${arrow}</button>
+    </section>`;
+  }
+  function duplicate(){
+    const text=normal(words());
+    return S.goals.some(gl=>normal(goalName(gl))===text ||
+      examples.some(([act,name])=>actOf(gl)===act && gl.label===WaveSearch.profile(act).name && normal(name)===text));
+  }
+  function describe(){
+    const a=profile(),same=duplicate(),old=a&&selection.taken(a.want);
+    $('fv-map').hidden=!words()||same;
+    $('fv-map').dataset.suggested=String(!!a);
+    $('fv-prompt').textContent=a?'Using times for':'Which activity is closest?';
+    $('fv-profile').value=a?.act||'';
+    $('fv-add').disabled=!words()||(!a&&!same);
+    $('fv-match').textContent=same?'You already chose this activity.':'';
+    $('fv-add').textContent=same?'Back to activities':old?'Use instead of “'+goalName(old)+'”':'Add activity';
+  }
+  function closeEditor(focus='fv-custom'){
+    explicit=matched='';
+    go(0);
+    requestAnimationFrame(()=>$(focus)?.focus({preventScroll:true}));
+  }
+  function keep(){
+    if(!words())return;
+    if(duplicate()){closeEditor();return}
+    const a=profile();
+    if(!a){$('fv-profile').focus();return}
+    const problem=selection.put(goal(a,words()),null,!!selection.taken(a.want));
+    if(problem){$('fv-match').textContent=problem;return}
+    closeEditor('fv-pick-'+a.want);
+  }
+  function type(e){
+    if(e.isComposing||OB.step!==1||e.target.id!=='fv-words')return;
+    const match=WaveSearch.match(words())?.act||'';
+    if(!words() || (match&&match!==matched))explicit='';
+    matched=match;
+    describe();
+  }
+  document.addEventListener('input',type);
+  document.addEventListener('compositionend',type);
+  document.addEventListener('keydown',e=>{
+    if(e.target.id!=='fv-words'||OB.step!==1||e.isComposing)return;
+    if(e.key==='Escape'){e.preventDefault();closeEditor()}
+    if(e.key==='Enter'){
+      e.preventDefault();
+      // A keyboard shortcut must never silently replace an existing activity.
+      if(profile()&&selection.taken(profile().want)&&!duplicate())$('fv-add').focus();
+      else keep();
+    }
+  });
+  document.addEventListener('change',e=>{
+    const t=e.target;
+    if(t.id==='fv-profile'&&OB.step===1){
+      explicit=t.value;
+      describe();
+    }
+    if(t.id!=='fv-choice'||OB.step!==0)return;
+    if(t.value!=='+'){add(t.value);return}
+    expanded=true;
+    t.innerHTML=menu();
+    t.focus({preventScroll:true});
+    try{t.showPicker?.()}catch{}
+  });
+  function handle({dataset:{fv,key}}){
+    if(OB.step===1){
+      if(fv==='cancel-custom')closeEditor();
+      else if(fv==='add')keep();
+      else return false;
+      return true;
+    }
+    if(OB.step!==0)return false;
+    switch(fv){
+      case 'example':add(key);break;
+      case 'remove':
+        selection.remove(key);
+        update(shortcuts.some(a=>a.want===key)?'fv-pick-'+key:'fv-choice');
+        break;
+      case 'custom':
+        if(selection.full())break;
+        explicit=matched='';
+        go(1);
+        $('fv-words')?.focus({preventScroll:true});
+        break;
+      case 'continue':
+        if(S.goals.length)journey.start(false);
+        break;
+      default:return false;
+    }
+    return true;
+  }
+  return {opening,editor,handle,refresh};
 }
 
 if (INTAKE) P=intakePlanner(P);
@@ -7601,16 +7968,10 @@ if (INTAKE) P=intakePlanner(P);
 function createFirstVisit() {
   const art = intakeArt();
   const calendar = createIntakeCalendar();
-  const examples = [
-    ['first-draft','Write','pen'], ['train-hard','Train','weight'], ['deep-rest','Rest','flower']
-  ];
-  const featured = new Set(examples.map(([act])=>act));
-  const favorites = ['creative-practice','gentle-movement','deep-work','call-family','meditate'];
-  const state = {text:'',activity:'',more:false,last:-1,baseline:null,explicit:'',matched:''};
+  const state = {last:-1,baseline:null};
   const $ = id => document.getElementById(id);
-  const profile = () => WaveSearch.profile(state.activity);
   const pick = (name, value) => name===value ? ' selected' : '';
-  const picksForSetup=createIntakeActivities({state,art});
+  const picksForSetup=createIntakeActivities({state});
   const image = key => {
     const a = WaveSearch.profile(key);
     if (!a) return 'mark';
@@ -7626,114 +7987,14 @@ function createFirstVisit() {
     <a class="fi-exit" href="./" aria-label="Exit setup">Exit</a>
   </header>`;
   const journey = createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,calendar,picksForSetup,currentWave:()=>plot?.list[cursor]});
-  function choices(){
-    // The illustrated choices stay available for matching a custom phrase.
-    // Leave them, and anything already in the tray, out of both menus.
-    const other = x=>!featured.has(x.act) && (named() || !picksForSetup.taken(x.want));
-    const rows = (state.more ? WaveSearch.activities : favorites.map(x=>WaveSearch.profile(x))).filter(other);
-    const a = profile();
-    if (!state.more && a && other(a) && !rows.includes(a)) rows.unshift(a);
-    const option = x=>`<option value="${esc(x.act)}"${pick(x.act,state.activity)}>${esc(x.name)}</option>`;
-    let html = '';
-    if (state.more) {
-      for (const group of [...new Set(rows.map(x=>x.group))]) {
-        html+=`<optgroup label="${esc(group)}">${rows.filter(x=>x.group===group).map(option).join('')}</optgroup>`;
-      }
-    } else html = rows.map(option).join('')+'<option value="+">All activities…</option>';
-    const mapped=rows.some(x=>x.act===state.activity);
-    return `<option value=""${mapped?'':' selected'}>${named()&&!featured.has(state.activity)?'Choose the closest activity':'More activities'}</option>${html}`;
-  }
-  function opening(){
-    return head()+`<section class="fv-main fv-open">
-      <h1>What would you like to make time for?</h1>
-      <form id="fv-form">
-        <div class="fv-pick-label"><label for="fv-choice" id="fv-pick">Pick an activity</label>
-          <span class="small" id="fv-count" role="status">${picksForSetup.count()}</span></div>
-        <div class="fv-examples" role="group" aria-labelledby="fv-pick">
-          ${examples.map(([act,label,draw])=>`<button type="button" data-fv="example" data-key="${act}" aria-pressed="${pressed(act)}"${picksForSetup.full()&&!pressed(act)?' disabled':''}>${art[draw]}<span>${label}</span></button>`).join('')}
-        </div>
-        <span class="fv-select"><select id="fv-choice"${picksForSetup.full()?' disabled':''}>${choices()}</select>${art.down}</span>
-        <label for="fv-words">In your own words</label>
-        <div class="fv-entry"><input id="fv-words" maxlength="140" value="${esc(state.text)}" placeholder="Finish a song, call my sister…" autocomplete="off" enterkeyhint="next" aria-describedby="fv-match"${picksForSetup.full()?' disabled':''}>
-          <button type="button" id="fv-add" data-fv="add"${profile()?'':' hidden'}>${replaceWord()}</button></div>
-        <div class="fv-match" id="fv-match" role="status">${esc(prompt())}</div>
-        <div id="fv-chosen">${picksForSetup.tray()}</div>
-        <button type="button" data-fv="continue" id="fv-next" class="fv-cta" ${ready()?'':'disabled'}>Continue ${arrow}</button>
-      </form>
-      ${journey.invite()}
-      <p class="small ff-privacy">Your choices last until you exit or refresh.</p>
-    </section>`;
-  }
-  const named=()=>state.text.trim();
-  const replacing=()=>profile() && picksForSetup.taken(profile().want);
-  const replaceWord=()=>replacing()?'Replace':'Add';
-  const ready=()=>named()?profile()&&!replacing():S.goals.length>0;
-  function pressed(act) {
-    if(named())return act===state.activity;
-    const gl=picksForSetup.taken(WaveSearch.profile(act).want);
-    return !!gl&&actOf(gl)===act;
-  }
-  function prompt() {
-    if(picksForSetup.full())return 'Remove an activity to choose another.';
-    if(!named())return '';
-    if(replacing())return 'Use your wording in place of “'+goalName(replacing())+'” or pick a different activity above.';
-    return profile() ? 'We’ll use the timing for '+profile().name.toLowerCase()+'.' : 'Pick the closest activity above to keep your wording.';
-  }
-  function reflect(rebuild=true){
-    if(rebuild)$('fv-choice').innerHTML=choices();
-    $('fv-choice').disabled=$('fv-words').disabled=picksForSetup.full();
-    $('fv-add').hidden=!profile();
-    $('fv-add').textContent=replaceWord();
-    $('fv-match').textContent=prompt();
-    $('fv-next').disabled=!ready();
-    $('fv-count').textContent=picksForSetup.count();
-    for(const el of app.querySelectorAll('[data-fv="example"]')){
-      const on=pressed(el.dataset.key);
-      el.setAttribute('aria-pressed',String(on));
-      el.disabled=picksForSetup.full()&&!on;
-    }
-  }
-  function selectedChanged(error=''){
-    $('fv-chosen').innerHTML=picksForSetup.tray();
-    reflect();
-    if(error)$('fv-match').textContent=error;
-  }
-  function selectActivity(act,example=false){
-    if(named()){
-      state.explicit=act;
-      state.activity=act||state.matched;
-      reflect();
-      return;
-    }
-    const a=WaveSearch.profile(act);
-    if(!a)return;
-    if(example&&pressed(act)){
-      picksForSetup.remove(a.want);
-      selectedChanged();
-    }else selectedChanged(picksForSetup.put({want:a.want,flavor:a.act,label:a.name,times:2,per:'any',show:'best'}));
-  }
-  function keepWords(replace=false){
-    if(!named())return true;
-    const a=profile();
-    if(!a || (replacing()&&!replace)){
-      $('fv-match').textContent=prompt();
-      $(a?'fv-add':'fv-choice').focus();
-      return false;
-    }
-    const problem=picksForSetup.put({want:a.want,flavor:a.act,label:named(),times:2,per:'any',show:'best'},null,replace);
-    if(problem){selectedChanged(problem);return false}
-    state.text=state.activity=state.matched=state.explicit='';
-    $('fv-words').value='';
-    selectedChanged();
-    return true;
-  }
+  const picker=createIntakePicker({art,head,go,image,arrow,$,selection:picksForSetup,journey,calendar,thumbnail});
   function forActivity(){
     return `<div class="fv-choices">${S.goals.map(gl=>`<div class="fv-for">${art[image(actOf(gl))]}<span>${esc(goalName(gl))}</span></div>`).join('')}</div>`;
   }
   function place(){
     const savedPlace = S.loc && !CITIES.some(c=>c[0]===S.loc.city);
     const city = state.city ?? S.loc?.city;
-    return head(journey.backTo(),journey.where('Your city'))+`<section class="fv-main">
+    return head(S.loc?'result':journey.backTo(),journey.where('Your city'))+`<section class="fv-main">
       ${forActivity()}
       <h1>Where will you be?</h1>
       <p class="fv-intro">A nearby city is enough to see when the planets rise and set where you are.</p>
@@ -7747,7 +8008,7 @@ function createFirstVisit() {
     </section>`;
   }
   let plot=null, cursor=0;
-  function dayPlot(w){
+  function dayPlot(w,compact=false){
     const instant=new Date(compassStart(w)), pg=w.goal;
     const offset=localHour(instant)<S.wake && S.sleep>24 ? -24 : 0;
     const wake=atHour(instant,S.wake+offset), sleep=atHour(instant,S.sleep+offset);
@@ -7758,19 +8019,21 @@ function createFirstVisit() {
     // A time someone kept is their choice, even if it is a smaller wave.
     if(!list.includes(w))list.push(w);
     list.sort((a,b)=>a.start-b.start);
-    cursor=list.indexOf(w);
-    const first=w;
+    const index=list.indexOf(w);
     const halfHour=1800000;
     const edge=list.length===1 ? 3 : 1.5;
     const from=new Date(Math.max(+wake,Math.floor(+list[0].start/halfHour-edge)*halfHour));
     const to=new Date(Math.min(+sleep,Math.ceil(+list.at(-1).start/halfHour+edge)*halfHour));
-    const {points,svg}=intakeCurve(list,from,to);
-    return {from,to,list,points,svg,first};
+    const {points,svg}=intakeCurve(list,from,to,compact);
+    return {from,to,list,points,svg,index,first:w};
   }
   function selected(){
     const w=plot.list[cursor];
-    return `<div class="fv-when"><span class="fv-date">${esc(dayName(w.start))} in ${esc(S.loc.city==='Where you are'?'your time zone':S.loc.city)}</span>
-      <div class="fv-big">${esc(hm(w.start))}<small> ${ap(w.start)}</small></div></div>`;
+    const when=dayName(w.start)+' in '+(S.loc.city==='Where you are'?'your time zone':S.loc.city);
+    return `<div class="fv-when">
+      <button class="fv-date" type="button" data-fv="city" aria-label="${esc(when)}. Change city or hours">${esc(when)} ${art.down}</button>
+      <div class="fv-big">${esc(hm(w.start))}<small> ${ap(w.start)}</small></div>
+      <span class="fv-duration">${esc(durationLabel(w.goal.dur))}</span></div>`;
   }
   function pin(){
     const p=plot.points[cursor],x=16+p.x,y=89-p.height;
@@ -7879,18 +8142,34 @@ function createFirstVisit() {
     return hint + `<button class="fv-visit" type="button" data-fv="explore" data-index="${plot.list.indexOf(additional)}">
       ${art.star}<span>See why ${whose} adds a wave at ${esc(tm(additional.start))}</span>${art.arrow}</button>`;
   }
+  function firstPick(pg){
+    pg.windows.forEach(w=>{
+      w.goal=pg;
+      w.id=pg.want+':'+(+new Date(w.start));
+      updateWaveOffer(w);
+    });
+    const {w,status}=pickFor(pg);
+    if(w||!status)return w;
+    // A previous log can close today, but shouldn't hide tomorrow's wave.
+    const next=ahead(pg).find(r=>!dayStatus(pg.mine,ymd(r.start)));
+    return next && dayBest(pg,ymd(next.start));
+  }
+  function thumbnail(pg){
+    const w=firstPick(pg);
+    if(!w)return 'No time this week';
+    const {points,svg,index}=dayPlot(w,true);
+    const p=points[index],day=dayName(w.start);
+    return `<svg class="fv-mini" aria-hidden="true" viewBox="0 0 360 104" preserveAspectRatio="none">${svg}
+      <ellipse cx="${16+p.x}" cy="${89-p.height}" rx="17" ry="11" stroke="var(--bg)" stroke-width="4" fill="var(--fv-gold)"/></svg>
+      <span>${day==='Today'?'':`<small>${esc(day)}</small> `}${esc(tm(w.start))}</span>`;
+  }
   function result(){
     const gl=picksForSetup.active();
-    if(!gl)return opening();
-    const suggestion=picks().find(row=>row.pg.want===gl.want);
-    let w=suggestion?.w;
-    // A previous log can close today, but shouldn't hide tomorrow's wave.
-    if (!w && suggestion?.status) {
-      const next=ahead(suggestion.pg).find(r=>!dayStatus(gl,ymd(r.start)));
-      if (next) w=dayBest(suggestion.pg,ymd(next.start));
-    }
+    if(!gl)return picker.opening();
+    const w=firstPick(journey.current(gl));
     OB.firstSuggestion=w || null;
     plot=w ? dayPlot(w) : null;
+    cursor=plot?.index||0;
     const fallback=calendar.closed()?'':`<p>${calendar.checked()?'No full session stands out around your plans this week.':'No time stands out in the hours you chose this week.'}</p><button class="fv-link" data-fv="city">Change my hours</button>`;
     const comparison=compareChart();
     return journey.result({gl,w,chart:w?graph():fallback,comparison});
@@ -7901,44 +8180,21 @@ function createFirstVisit() {
     state.last=step;
     if(previous!==step){
       scrollTo(0,0);
-      if (previous>=0) requestAnimationFrame(()=>{
+      if (previous>=0 && step!==1) requestAnimationFrame(()=>{
         if(S.onboarded || OB.step!==step) return;
         const h=app.querySelector('.fv h1');
         if (h) {h.tabIndex=-1;h.focus({preventScroll:true})}
       });
     }
-    const body=step===2 ? place() : step===5 ? journey.chart() : step===6 ? journey.ideas() : step===3 ? result() : opening();
+    const body=step===2 ? place() : step===5 ? journey.chart() : step===6 ? journey.ideas() : step===3 ? result() : step===1 ? picker.editor() : picker.opening();
     return `<div class="fv ff">${body}</div>`;
   }
   document.addEventListener('input', e=>{
     const t=e.target;
     if(t.id==='fv-seek') choose(+t.value);
-    if(t.id!=='fv-words' || e.isComposing) return;
-    state.text=t.value;
-    const match=WaveSearch.match(state.text)?.act || '';
-    // Honor a manual correction while that phrase still matches the same
-    // activity. A new recognizable request can stand on its own.
-    if (!state.text.trim() || (match && match!==state.matched)) state.explicit='';
-    state.matched=match;
-    state.activity=state.explicit || match;
-    reflect();
   });
   document.addEventListener('change', e=>{
     const t=e.target;
-    if(t.id==='fv-choice'){
-      if (t.value==='+'){
-        state.more=true;
-        reflect();
-        t.focus({preventScroll:true});
-        if (typeof t.showPicker==='function') {try{ t.showPicker() }catch{}}
-      } else {
-        selectActivity(t.value);
-      }
-    }
-    if(t.id==='fv-current' && picksForSetup.select(t.value)){
-      render();
-      $('fv-current')?.focus({preventScroll:true});
-    }
     if(t.id==='ob-city' && $('fv-show')) {
       $('fv-show').disabled=t.value==='';
       $('fi-city').disabled=t.value==='';
@@ -7952,42 +8208,19 @@ function createFirstVisit() {
       document.querySelector('.fv-hours summary span:last-of-type').textContent=hhmm(S.wake)+' – '+hhmm(S.sleep);
     }
   },true);
-  // Keyboard and pointer navigation use the same validation.
-  function advanceActivity(){
-    if(S.onboarded||OB.step!==0)return;
-    if(!keepWords() || !S.goals.length)return;
-    state.baseline=null;
-    journey.manual();
-    go(2);
-  }
-  document.addEventListener('keydown',e=>{
-    if(e.key!=='Enter'||e.isComposing||e.target.id!=='fv-words')return;
-    e.preventDefault();
-    advanceActivity();
-  });
-  document.addEventListener('submit',e=>{
-    if(e.target.id!=='fv-form')return;
-    e.preventDefault();advanceActivity();
-  });
   document.addEventListener('click',e=>{
     const el=e.target.closest('[data-fv]');
     if (!el || S.onboarded) return;
-    if(el.dataset.fv==='ideas'&&OB.step===0&&!keepWords())return;
-    if(el.dataset.fv==='remove'&&OB.step===0){
-      picksForSetup.remove(el.dataset.key);
-      selectedChanged();
-      ($('fv-chosen').querySelector('button') || $('fv-choice')).focus({preventScroll:true});
-      return;
-    }
-    if (journey.handle(el)) return;
+    if (picker.handle(el) || journey.handle(el)) return;
     switch(el.dataset.fv){
-      case 'continue':advanceActivity();break;
-      case 'example':selectActivity(el.dataset.key,true);break;
-      case 'add':
-        if(keepWords(true))$(picksForSetup.full()?'fv-next':'fv-words').focus();
-        break;
       case 'activity':go(0);break;
-      case 'city':go(2);break;
+      case 'city':state.city=S.loc?.city;go(2);break;
+      case 'switch':
+        if(picksForSetup.select(el.dataset.key)){
+          render();
+          app.querySelector('[data-fv="switch"][aria-pressed="true"]')?.focus({preventScroll:true});
+        }
+        break;
       case 'chart':
         state.baseline={start:plot?+plot.first.start:null,existing:new Set(plot?.list.map(w=>+w.start)||[]),conditions:conditions()};
         go(5);break;
@@ -8047,7 +8280,10 @@ function createFirstVisit() {
   // A request can finish after a person has backed up, changed cities or
   // switched accounts. Update only the screen that still needs its answer.
   function refreshView() {
-    if (!S.onboarded && OB.step!==3) return;
+    if (!S.onboarded && OB.step!==3) {
+      picker.refresh();
+      return;
+    }
     if (layer.innerHTML && !layer.querySelector('.fw')) closeSheet();
     render();
     journey.updateWeek();
@@ -8065,7 +8301,8 @@ function createFirstVisit() {
     else render();
   }
   function expire() {
-    if (calendar.refresh()) refreshView();
+    if(calendar.refresh())refreshView();
+    else picker.refresh();
   }
   document.addEventListener('click', e=>{
     const control=e.target.closest('[data-fi]');

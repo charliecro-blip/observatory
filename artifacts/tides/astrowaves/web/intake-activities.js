@@ -1,6 +1,6 @@
 // Setup collects up to three different timing profiles. The regular app
 // keys plans and history by want, even when an activity has a custom name.
-function createIntakeActivities({state,art}) {
+function createIntakeActivities({state}) {
   const limit=3;
   const sources=new Map();
   let current='';
@@ -45,17 +45,12 @@ function createIntakeActivities({state,art}) {
       `<button type="button" data-fv="remove" data-key="${esc(gl.want)}" aria-label="Remove ${esc(goalName(gl))}">
         <span>${esc(goalName(gl))}</span><span aria-hidden="true">×</span></button>`).join('')}</div>`;
   }
-  function count(){
-    return S.goals.length?S.goals.length+' of '+limit:'Up to '+limit;
-  }
+  const nextLabel=()=>S.goals.length>1?'See my waves':'See my wave';
   function heading(gl,graphic) {
-    const title=`${graphic}<span>${esc(goalName(gl))}</span>`;
-    if(S.goals.length===1)return `<h1 class="fv-title">${title}</h1>`;
-    return `<div class="fv-switch">
-      <h1 class="fv-title">${title}${art.down}</h1>
-      <select id="fv-current" aria-label="Show waves for">${S.goals.map(g=>
-        `<option value="${esc(g.want)}"${gl.want===g.want?' selected':''}>${esc(goalName(g))}</option>`).join('')}</select>
-    </div>`;
+    if(S.goals.length===1)return `<h1 class="fv-title">${graphic}<span>${esc(goalName(gl))}</span></h1>`;
+    return `<h1 class="fv-sr">${esc(goalName(gl))}</h1>
+      <div class="fv-switch" role="group" aria-label="Show waves for">${S.goals.map(g=>
+        `<button type="button" data-fv="switch" data-key="${esc(g.want)}" aria-pressed="${gl.want===g.want}">${esc(goalName(g))}</button>`).join('')}</div>`;
   }
-  return {active,select,taken,full,ideaFor,put,remove,tray,count,heading,forgetReasons:()=>sources.clear()};
+  return {active,select,taken,full,ideaFor,put,remove,tray,nextLabel,heading,forgetReasons:()=>sources.clear()};
 }

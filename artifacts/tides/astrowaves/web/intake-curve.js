@@ -1,7 +1,7 @@
 // Each marker is a real start. Keep the curve local to those starts, with
 // a flat baseline in empty stretches. Two starts a few minutes apart can
 // share a crest without a vertical stroke between their different scores.
-function intakeCurve(list,from,to) {
+function intakeCurve(list,from,to,compact=false) {
   const width=328, base=89;
   const peak=Math.max(3,...list.map(r=>r.score));
   const points=list.map(r=>({
@@ -49,8 +49,10 @@ function intakeCurve(list,from,to) {
     }
     return d;
   }
+  const layers=compact?[.48,1]:[.16,.31,.47,.65,.82,1];
+  const stroke=k=>compact?(k===1?8:5):(k===1?2.75:1.3);
   const svg=`<path fill="currentColor" fill-opacity=".09" d="${line(1)}Z"/>
-    ${[.16,.31,.47,.65,.82,1].map(k=>`<path d="${line(k)}" fill="none" stroke="currentColor" stroke-width="${k===1?2.75:1.3}" opacity="${k===1?1:.13+k*.46}"/>`).join('')}
-    ${points.map((p,i)=>`<circle cx="${n(16+p.x)}" cy="${n(base-p.height)}" r="${list[i].highlight?3.4:2.2}" stroke="currentColor" stroke-width="1.4" fill="var(--bg)"/>`).join('')}`;
+    ${layers.map(k=>`<path d="${line(k)}" fill="none" stroke="currentColor" stroke-width="${stroke(k)}" opacity="${k===1?1:.13+k*.46}"/>`).join('')}
+    ${compact?'':points.map((p,i)=>`<circle cx="${n(16+p.x)}" cy="${n(base-p.height)}" r="${list[i].highlight?3.4:2.2}" stroke="currentColor" stroke-width="1.4" fill="var(--bg)"/>`).join('')}`;
   return {points,svg};
 }
