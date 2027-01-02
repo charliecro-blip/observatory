@@ -30,7 +30,7 @@ p, li { text-wrap: pretty; }
 <main>
 <a class="back" href="./index.html">← Astrowaves</a>
 <h1>Astrowaves privacy</h1>
-<p class="muted">Updated December 31, 2026. Astrowaves is made by Charlie Cross and operated by Cross Astrology LLC, a Texas limited liability company.</p>
+<p class="muted">Updated January 2, 2027. Astrowaves is made by Charlie Cross and operated by Cross Astrology LLC, a Texas limited liability company.</p>
 
 <div class="card">
 <p>You can use Astrowaves without an account. Your device calculates the readings and times. You choose whether to sync your record, save an event in Compass, send feedback or share usage counts.</p>
@@ -61,22 +61,24 @@ p, li { text-wrap: pretty; }
 <h2>Using Compass on the web</h2>
 <p>“Review my Compass chart” asks Compass for the birth chart saved to the account you’re signed into. If you choose to use it, Astrowaves saves a copy of the birth details here and shares it with your connected Astrowaves devices if sync is on. Editing the chart in Astrowaves leaves the original Compass chart unchanged.</p>
 <p>If you open Astrowaves from Compass Today, Compass can provide a week of busy times in the same tab. The calendar information includes start and end times and, for linked activities, the activity category. It leaves out event titles, guests and meeting locations. Astrowaves uses those busy times for up to ten minutes.</p>
-<p>When you try the new setup, you can use your saved Astrowaves chart or ask for a copy of your Compass chart. The preview keeps your changes in memory until you leave or reload the page.</p>
+<p>When you try the new setup, you can use your saved Astrowaves chart or ask for a copy of your Compass chart. Your activity choices and chart edits in this preview last until you leave or reload the page. A reminder you set or an event you save lasts beyond the preview.</p>
 <p>Your tab can also hold unfinished Compass forms, the requested activity and a time you choose to review. The apps use these details to take you back to your work for up to two hours. A guest can carry a selected time through sign-in.</p>
 <p>Choosing “Review in Compass” opens a draft. When you save it, Compass stores the event name, date, time and any task or habit link in your account under the <a href="/privacy">Compass privacy policy</a>. You can separately choose to show suggestions on Today. The link between an event and an Astrowaves activity stays in this browser. If you log an activity in Astrowaves from Today, that entry follows your sync settings.</p>
 
 <h2>Checking your calendar during setup</h2>
-<p>“Check my calendar” looks for openings over seven days, starting today in the city you chose. Astrowaves skips all-day events unless you include them. Checking a calendar leaves your events and your Compass settings unchanged.</p>
+<p>Astrowaves looks for openings over seven days, starting today in the city you chose. Astrowaves skips all-day events unless you include them. Checking a calendar leaves your events and your Compass settings unchanged.</p>
 <p><strong>Google Calendar.</strong> You can choose a Google account without signing in to Compass. Compass receives your time zone and calendar choice and asks Google for read-only access. A temporary cookie matches the Google window to your browser for up to ten minutes. Compass uses the access token for this check and discards it. Google may remember your permission, which you can remove in <a href="https://myaccount.google.com/permissions">your Google account</a>.</p>
-<p><strong>My Compass schedule.</strong> If you’re signed into Compass, you can check your saved plans and the Google calendars you already use for scheduling. This uses your existing Compass connection.</p>
+<p><strong>My Compass schedule.</strong> If you’re signed into Compass in this browser, Astrowaves automatically checks your saved plans and linked Google calendars before suggesting times. It checks again when the information expires or you return from a Google Calendar draft. To stop checking during this preview, choose “Ignore busy times.”</p>
 <p>For either check, Compass sends the tab the start and end of busy periods and the number of days covered by all-day events. Event titles, guests and locations stay out of the response.</p>
 <p><strong>Apple Calendar and Outlook.</strong> If you choose an .ics file, your browser reads it on this device. If you paste an existing subscription link, Compass uses it to fetch the full calendar from your provider and passes it to your browser. Compass doesn’t save the link or the calendar. Anyone with a public link may be able to read that calendar, so use a file if you want to keep it private.</p>
-<p>The preview keeps the busy times and any subscription link in memory in this tab for up to ten minutes or until local midnight, whichever comes first. Choosing “Ignore busy times,” exiting setup or reloading the page clears the check. A link is read again only when you ask.</p>
+<p>The preview keeps the busy times and any subscription link in memory in this tab for up to ten minutes or until local midnight, whichever comes first. Choosing “Ignore busy times,” exiting setup or reloading the page clears the check. A one-time Google check, Apple Calendar or Outlook file, or calendar link is read again only when you ask.</p>
 
 <p class="muted">The calendar reader uses <a href="https://registry.npmjs.org/ical.js/-/ical.js-2.2.1.tgz">ical.js 2.2.1 (source code)</a> by Philipp Kewisch and contributors, under the <a href="https://www.mozilla.org/MPL/2.0/">Mozilla Public License 2.0</a>.</p>
 
-<h2>Saving a wave as a calendar file</h2>
-<p>A calendar file contains the activity name, time and notes about the suggestion. If you import it, your calendar provider handles that event under its own settings.</p>
+<h2>Reminders and calendar events on the web</h2>
+<p>When you choose “Set reminder” during setup, Astrowaves asks your browser for permission to send a single notification. Compass holds your account ID, the wave and alert times, a reminder ID and your browser’s delivery address and keys until it sends, cancels or retires the reminder. The push service receives the reminder ID and start time. Your browser keeps the activity name here and may display it on your lock screen.</p>
+<p>To cancel a pending alert, return to <a href="./#intake">setup</a> in this browser and open “My reminders.” Your browser clears the saved reminder when it receives the alert, when you cancel it or when you next open setup after it expires. This leaves your regular Compass notification settings alone.</p>
+<p>“Open Google Calendar” sends Google the activity name, time and time zone for a draft you can review and save. A calendar file from setup includes the activity and time. The reminder file also includes an alert and marks the time as free. Files from other parts of Astrowaves can include notes about the suggestion. When you save an event or import a file, your calendar provider handles it under its own settings.</p>
 
 <h2>Calendar and reminders on iPhone</h2>
 <p>If you give Astrowaves calendar access, your iPhone can return events from all your calendars for the dates being checked. Astrowaves filters those events on the phone and uses the calendars you select to suggest times. If you clear every box, the app stops asking for events. Astrowaves sends no calendar events to its servers.</p>

@@ -1,0 +1,52 @@
+/* Keep the time, calendar status and the two immediate actions together. */
+.fv-meta,.fv-meta summary,.fv-meta .fv-check-link,.fv-footer,.fv-footer .fv-link,.wa-sheet .fv-link,.wa-primary,#fv-practical button{display:flex;align-items:center;justify-content:center}
+.fv-meta{gap:12px;flex-wrap:wrap;row-gap:0;margin-top:1px}
+.fv-meta .fv-duration{font-size:17px;padding-right:12px;border-right:1px solid var(--fv-rule);line-height:1.1}
+.fv-meta summary,.fv-meta .fv-check-link{font:540 16px/1.25 var(--text);color:var(--fv-blue);padding:0;gap:5px}
+.fv-meta summary .icon:first-child{color:var(--fv-water)}
+.fv-meta summary .icon:last-child{width:15px;height:15px}
+.fv-meta details[open] summary .icon:last-child{transform:rotate(180deg)}
+.fv-meta:has([open]) .fv-duration{display:none}
+.fv-meta .fi-calendar{margin:0 0 8px}
+.fv-final .fv-plot{margin-top:1px}
+#fv-practical{display:grid;grid-template-columns:1fr 1.13fr;gap:10px;margin:20px 0}
+#fv-practical button:not(.btn),.wa-primary{font:600 18px/1.2 var(--text);min-height:54px;border-radius:13px;gap:7px;padding:9px 6px;text-align:center}
+#fv-practical button .icon{width:21px;height:21px}
+#fv-practical [data-fv=remind]:not(.btn),.wa-primary{background:var(--fv-blue);color:var(--bg);text-decoration:none}
+#fv-practical [data-fv=calendar]:not(.btn){border:1.4px solid var(--fv-blue);color:var(--fv-blue)}
+.fv-footer{justify-content:space-between;gap:10px;margin-top:7px}
+.fv-footer .fv-link,.wa-sheet .fv-link{gap:7px;margin:0}
+.fv-footer .fv-link[data-fw]{color:var(--muted)}
+.fv-note .ff-reminder{border-bottom:0}
+.fi-wait{border-block:1px solid var(--fv-rule,var(--line));padding:2px 0 10px;margin-top:14px}
+.fi-wait button,.fv .fi-wait button:not(.btn),#wa-manage .fv-link{font:560 17px/1.25 var(--text);color:var(--accent);background:none;border:none;padding:5px 0;text-align:left;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.fi-wait button+button{margin-right:12px}
+.fi-wait button:first-of-type{margin-right:12px}
+.fv-open .fi-wait p,.fv-open .fi-wait{text-align:center}
+.wa-sheet h2{font:400 28px/1.18 var(--display);padding-right:62px;margin:4px 0 16px}
+.wa-sheet .wa-time{font-size:19px;margin-bottom:18px}
+.wa-time strong{font-size:22px}
+.wa-time span{display:block;font-size:16px;color:var(--muted)}
+.wa-sheet select{width:100%;margin-top:5px}
+.wa-sheet .fv-link,.wa-primary{width:100%;margin-top:10px}
+.wa-sheet .wa-primary{margin-top:20px}
+.wa-sheet .fv-link+.small,.wa-primary+.small{text-align:center;margin-top:5px;text-wrap:balance}
+.wa-sheet .fv-link[data-wa=file],.wa-sheet .fv-link[data-wa=compass]{padding-top:14px;border-top:1px solid var(--fv-rule);min-height:50px}
+.wa-sheet .wa-item{border-top:1px solid var(--fv-rule);padding-top:16px;margin-top:8px}
+.wa-sheet .wa-item .fv-link{justify-content:start;margin-top:0}
+.wa-sheet #wa-status:empty{display:none}
+.wa-sheet #wa-status{color:var(--fv-gold)}
+@media(max-width:380px){
+  #fv-practical{gap:8px}
+  #fv-practical button:not(.btn){font-size:17px;gap:5px}
+  #fv-practical button .icon{width:18px;height:18px}
+}
+@media(max-width:345px){
+  #fv-practical button .icon{display:none}
+  .fv-meta{column-gap:7px}
+  .fv-meta .fv-duration{font-size:16px;padding-right:7px}
+}
+@media(max-height:720px){
+  #fv-practical{margin-block:13px}
+  .fv-final .fv-axis{margin-bottom:9px}
+}

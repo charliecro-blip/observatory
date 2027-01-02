@@ -6,7 +6,8 @@ function createIntakeCalendar() {
   let status = 'off', active = null, revision = 0;
   // Keep the choice for retries and the week picker, even when the last
   // check expired or there were no all-day entries in its date range.
-  let skipAllDay = true;
+  let skipAllDay = true, automatic = true;
+  let pendingZone = '', draftRevision = null;
   let counter = 0, controller;
 
   function credentials() {
@@ -19,6 +20,8 @@ function createIntakeCalendar() {
   function reset(next) {
     controller?.abort();
     controller = null;
+    pendingZone = '';
+    draftRevision = null;
     counter++;
     active = null;
     status = next;
@@ -39,9 +42,16 @@ function createIntakeCalendar() {
       Array.isArray(check.busy) && check.busy.every(b => b && Number.isFinite(b.start) &&
         Number.isFinite(b.end) && b.start >= check.from && b.end <= check.until && b.end > b.start);
   }
-  function refresh() {
+  // Returning from a draft is not proof that it was saved. Refresh only
+  // the linked Google schedule, once, and let its busy times decide.
+  function openedDraft(){
+    if(active && !active.direct && status==='ready')draftRevision=revision;
+  }
+  function refresh(returning=false) {
+    if (pendingZone && pendingZone!==tz()) { reset('expired'); return true; }
     if (!active) return false;
     if (credentials()?.owner !== active.owner) reset('session');
+    else if (returning && draftRevision===revision) reset('expired');
     else if (active.zone !== tz() || Date.now() >= active.expires || Date.now() < active.started) reset('expired');
     else return false;
     return true;
@@ -49,6 +59,8 @@ function createIntakeCalendar() {
   function accept(data,owner,zone,started,skip,direct=null) {
     reset(data.connected?'ready':'compass');
     skipAllDay=skip;
+    // A one-time grant or file never turns into a different source on expiry.
+    automatic=!direct;
     BUSY=data.busy.map(b=>({title:'Busy',start:new Date(b.start),end:new Date(b.end),free:false}));
     active={owner,zone,started,from:data.from,until:data.until,checkedAt:data.checkedAt,allDay:data.allDay,direct,
       expires:Math.min(+Sky.localAt(new Date(),zone,24),Math.min(started,data.checkedAt)+lifetime)};
@@ -90,12 +102,17 @@ function createIntakeCalendar() {
     if(!modalSignal){
       skipAllDay = skip;
       reset('loading');
+      pendingZone=tz();
     }
     const id=counter, session=credentials(), zone=tz(), started=Date.now();
     const abort=new AbortController();
     const cancel=()=>abort.abort();
     const fail=next=>{
-      if(!modalSignal && id===counter)status=next;
+      if(!modalSignal && id===counter){
+        status=next;
+        pendingZone='';
+        revision++;
+      }
       return false;
     };
     if(modalSignal?.aborted)return false;
@@ -126,6 +143,21 @@ function createIntakeCalendar() {
       if(controller===abort)controller=null;
     }
   }
+  // One shared request for all the picks. A missed or canceled check
+  // must not let a provisional time slip onto the screen.
+  function prepare(ready){
+    refresh();
+    if(!S.loc || !S.goals.length || !automatic || !credentials() ||
+       (status!=='off' && status!=='expired'))return;
+    const request=check();
+    const pending=counter;
+    request.then(ok=>{
+      if(ok || pending===counter)ready();
+    });
+  }
+  function paused(){
+    return status==='loading'||status==='expired'||status==='offline'||status==='session';
+  }
   function optIn() {
     return `<label class="fi-check"><input type="checkbox" id="fi-include" ${skipAllDay?'':'checked'}>
       <span>Include all-day events</span></label>`;
@@ -136,8 +168,26 @@ function createIntakeCalendar() {
     if (status==='compass') return 'Using Compass plans only';
     return skipAllDay ? 'Using Compass plans and timed Google events' : 'Using Compass and Google Calendar';
   }
-  const expiredMessage='The last check expired. These times may overlap your plans.';
+  const expiredMessage='It’s time to check your calendar again.';
+  function shortLabel(){
+    if(!active)return 'Check my calendar';
+    if(active.direct)return names[active.direct.source.provider]+' checked';
+    return status==='compass'?'Compass plans checked':'Calendar checked';
+  }
+  function waiting(){
+    const message={
+      loading:'Checking your calendar…',
+      session:'We couldn’t access your Compass schedule.',
+      expired:expiredMessage,
+      offline:'We couldn’t check your calendar.'
+    }[status];
+    return `<div class="fi-wait" role="status"><p>${esc(message)}</p>
+      ${status==='loading'?'':`${credentials()&&automatic?'<button type="button" data-fi="check">Try again</button>':''}
+        <button type="button" data-fi="open" aria-haspopup="dialog">Choose a calendar</button>`}
+      <button type="button" data-fi="off">Show times without checking</button></div>`;
+  }
   function panel() {
+    if(paused())return waiting();
     const allDay = active?.allDay;
     const source=active?.direct?.source;
     const name=names[source?.provider] || 'Google Calendar';
@@ -148,10 +198,7 @@ function createIntakeCalendar() {
       : days ? 'All-day events in '+name+' cover '+days+' full '+(days===1?'day.':'days.')
       : 'An all-day event overlaps part of this week.';
     const label = {
-      off:'', loading:'Checking the next seven days…',
-      session:'These times don’t include your Compass plans. You can check Google Calendar here.',
-      offline:'We couldn’t check your calendar, so these times may overlap your plans.',
-      expired:expiredMessage,
+      off:'',
       compass:'We checked your Compass plans. Google Calendar isn’t connected.',
       ready:active ? (source ? 'Checked '+name+(source.mode==='file'?' file':source.mode==='link'?' link':'')+' at ' :
         (skipAllDay?'Checked Compass plans and timed Google events at ':'Checked Compass and Google Calendar at ')) + tm(new Date(active.checkedAt)) + '.' : ''
@@ -162,13 +209,14 @@ function createIntakeCalendar() {
       ${message?`<div class="fi-holds"><p>${esc(message)}</p></div>`:''}
       ${label?`<p>${esc(label)}</p>`:''}
       ${status==='ready'?button(skipAllDay?'include':'skip',skipAllDay?'Include all-day events':'Skip all-day events'):''}
-      ${status==='loading'?'':button('open',active?'Change calendar':'Check my calendar')}
+      ${button('open',active?'Change calendar':'Check my calendar')}
       ${source?.mode==='link'?button('reread','Check again'):active&&!source?button('check','Check again'):''}
       ${active?button('off','Ignore busy times'):''}
       ${status==='off'?'<small>We’ll skip all-day events.</small>':''}
     </div>`;
   }
   function want(on) {
+    automatic=on;
     if (!on) { skipAllDay=true; reset('off'); }
   }
   function includeAllDay(on) {
@@ -176,8 +224,9 @@ function createIntakeCalendar() {
     skipAllDay=!on;
     if (active || status==='loading') reset('expired');
   }
-  return {check, receive, refresh, panel, optIn, want, includeAllDay, closed, summary, names, expiredMessage,
-    owner:()=>credentials()?.owner, source:()=>active?.direct?.source,
+  return {check, prepare, paused, shortLabel, openedDraft, receive, refresh, panel, optIn, want, includeAllDay, closed, summary, names, expiredMessage,
+    credentials, owner:()=>credentials()?.owner,
+    automatic:()=>automatic && !!credentials(), source:()=>active?.direct?.source,
     status:()=>status, revision:()=>revision, checked:()=>!!active,
     covers:(start,end)=>!active || (+start>=active.from && +end<=active.until),
     pending:()=>status==='loading',

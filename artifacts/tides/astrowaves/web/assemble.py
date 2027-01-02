@@ -8,10 +8,10 @@ def assemble(*, hosted=False):
     body = (HERE / 'app.html').read_text()
     setup = ['intake-art.js', 'intake-calendar.js', 'intake-connect.js', 'intake-activities.js', 'focus-model.js',
              'intake-starts.js', 'focus-week.js', 'focus-view.js', 'intake-curve.js', 'intake-picker.js',
-             'first-visit.js'] if hosted else []
+             'intake-reminders.js', 'wave-actions.js', 'first-visit.js'] if hosted else []
     for marker, files in [
         ('/* web journal styles */', ['almanac.css', 'you.css'] +
-         (['first-visit.css', 'focus.css', 'intake-picker.css'] if hosted else [])),
+         (['first-visit.css', 'focus.css', 'intake-picker.css', 'wave-actions.css'] if hosted else [])),
         ('/* web journal code */', [
             'almanac.js', 'record.js', 'compass-chart.js', 'journal.js',
             'device-crypto.js', 'sync-record.js', 'sync-protocol.js', 'device-sync.js',

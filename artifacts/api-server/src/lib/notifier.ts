@@ -5,6 +5,7 @@ import { sendPushToTester } from "../routes/push";
 import { sendEmail, emailConfigured, unsubscribeUrl } from "./email.js";
 import { composeDay, composeWeek, composeNewMoon, renderHtml, logEmailEvent } from "../routes/reports.js";
 import { logger } from "./logger";
+import { startWaveReminders } from "./waveReminders";
 
 // ── Subscription cache ───────────────────────────────────────────────────────
 // The 60s tick used to SELECT push_subscriptions on every beat, which kept the
@@ -304,6 +305,7 @@ export function startNotifier() {
     logger.info("Notifier: VAPID keys not set, push disabled — email cron active");
     return;
   }
+  startWaveReminders();
   // Run every 60 seconds
   setInterval(() => { tick().catch(e => logger.warn({ e }, "notifier tick error")); }, 60_000);
   logger.info("Notifier: started (60s tick, hourly DB cache) — ritual pings 8am/8pm local, VOC + phases in waking hours, email reports at subscriber hour");

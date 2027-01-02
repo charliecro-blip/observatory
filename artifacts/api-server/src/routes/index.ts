@@ -16,6 +16,7 @@ import planningRouter from "./planning";
 import tasksRouter from "./tasks";
 import habitsRouter from "./habits";
 import pushRouter from "./push";
+import waveRemindersRouter from "./waveReminders";
 import googleCalRouter from "./googleCal";
 import wavesFeedRouter from "./wavesFeed";
 import adviseRouter from "./advise";
@@ -70,6 +71,7 @@ router.use(habitsRouter);
 // linked to it, so it only ever served whoever knew to ask. /export/ical with
 // a feed token is the one calendar surface.
 router.use(pushRouter);
+router.use("/waves/reminders", waveRemindersRouter);
 router.use(googleCalRouter);
 router.use(wavesFeedRouter);
 router.use(adviseRouter);

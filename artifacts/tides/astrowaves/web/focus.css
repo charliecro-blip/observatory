@@ -146,8 +146,6 @@ body:has(#fi-window[open]){overflow:hidden}
 .ff-reminder>summary{min-height:52px;justify-content:space-between}
 .ff-reminder[open]>summary .icon{transform:rotate(180deg)}
 .ff-reminder[open]{padding-bottom:8px}
-.ff .ff-weeklink:not(.btn){display:flex;align-items:center;gap:10px;min-height:56px;width:100%;padding:7px 0;color:var(--fv-blue);font-weight:600;text-align:left;border-bottom:1px solid var(--fv-rule)}
-.ff-weeklink .icon:last-child{margin-left:auto}
 .ff .fv-final .fv-cta:not(.btn){margin-top:17px}
 .fw h2{font:400 28px/1.14 var(--display);letter-spacing:-.012em;margin:2px 60px 0 0;text-wrap:balance}
 .fw .fw-name{color:var(--muted);font-size:17px;margin:9px 0 19px}

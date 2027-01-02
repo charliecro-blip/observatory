@@ -1,6 +1,6 @@
 // An activity and a city are enough to see a first wave. A saved chart
 // can inform the ideas, but choosing one never requires birth details.
-function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,currentWave,calendar,picksForSetup:selection}){
+function createFocusJourney({state,reminders,art,head,go,image,forActivity,arrow,pick,$,currentWave,calendar,picksForSetup:selection}){
   const reading=YouReading.intake;
   const model=weeklyFocusModel({P,Sky,Search:WaveSearch,read:reading.read});
   const week=createFocusWeek({model,art,currentWave,calendar,selection});
@@ -203,7 +203,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       <button type="button" class="fv-link" data-fv="own">Choose my own activity</button>
     </section>`;
   }
-  function result({gl,w,chart,comparison}){
+  function personal(gl,w){
     const idea=selection.ideaFor(gl);
     const backToIdeas=`<button class="fv-link" type="button" data-fv="ideas">See the other ideas</button>`;
     const chartOptions=`${isSample()?'':'<button type="button" class="fv-link" data-fv="replace-chart">Edit birth details</button>'}
@@ -216,19 +216,20 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       ${backToIdeas}${chartOptions}</details>`;
     else personal=`<details class="ff-reminder"><summary>${isSample()?'What’s in the sample chart?':'What’s happening in my chart?'} ${art.down}</summary>
       ${YouReading.first(gl) || '<p>There’s no clear reading for this activity with the details you gave us.</p>'}${chartOptions}</details>`;
+    return personal+(isSample()?'<button class="fv-link" type="button" data-fv="replace-chart">Use my own chart</button>':'');
+  }
+  function result({gl,w,chart,comparison}){
+    const idea=selection.ideaFor(gl);
     const label=S.goals.length>1?'Your waves':'Your first wave';
     return head(fromIdeas?'ideas':'activity',where(label))+`<section class="fv-main fv-final">
       ${selection.heading(gl,idea?motif(idea.icon):art[image(actOf(gl))])}
       ${chart}
       <div id="fv-compare">${comparison}</div>
-      ${calendar.closed()?'':personal}
-      ${calendar.panel()}
+      ${w?'':calendar.panel()+personal(gl,w)}
       ${week.conflicts()}
-      ${calendar.closed()?personal:''}
-      ${week.invitation()}
-      <button class="fv-cta" type="button" data-act="ob-done">See my day ${arrow}</button>
-      ${w?`<button class="fv-link" type="button" data-fv="calendar">Calendar options for <span id="fv-stamp">${esc(tm(w.offered || w.at || w.start))}</span></button>`:''}
-      ${isSample()?'<button class="fv-link" type="button" data-fv="replace-chart">Use my own chart</button>':''}
+      <div class="fv-footer">${week.invitation()}
+        <button class="fv-link" type="button" data-act="ob-done">See my day ${arrow}</button>
+      </div>
     </section>`;
   }
   function handle(el){
@@ -352,12 +353,12 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     const label=isSample()?'Sample chart · '+esc(S.loc.city):'Setup preview';
     return `<div class="ff-badge">
       <div class="between"><strong>${label}</strong><button class="ff-text" data-fi="restart">Restart</button><a class="fi-exit" href="./">Exit</a></div>
-      <span>Changes here last until you exit or refresh.</span>
+      <span>Changes here last until you exit or refresh.</span>${reminders()}
       ${calendar.closed() || (calendar.status()!=='off' && !calendar.checked())?calendar.panel():calendar.checked()?`<details><summary>${calendar.summary()}</summary>${calendar.panel()}</details>`:''}
       ${week.conflicts()}
       </div>`;
   }
-  return {start,current:week.current,preview:week.preview,prune:week.prune,chart,ideas,afterBirth,handle,result,where,badge,connected,returnIdeas,isSample,
+  return {start,current:week.current,preview:week.preview,prune:week.prune,chart,ideas,afterBirth,handle,result,personal,where,badge,connected,returnIdeas,isSample,
     shortcut:()=>`<button type="button" class="fv-link" id="ff-available" data-fv="early-week" ${(state.city??S.loc?.city)?'':'disabled'}>Choose days for this week</button>`,
     backTo:()=>fromIdeas?'ideas':'activity',busyFor:week.busyFor,available:week.available,
     today:week.today,week:week.openWeek,summary:week.summary,project:week.project,hasWeek:week.hasWeek,updateWeek:week.update};

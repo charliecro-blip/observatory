@@ -23,8 +23,12 @@ function createFirstVisit() {
     ${where ? `<span class="fv-indicator">${esc(where)}</span>` : ''}
     <a class="fi-exit" href="./" aria-label="Exit setup">Exit</a>
   </header>`;
-  const journey = createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,calendar,picksForSetup,currentWave:()=>plot?.list[cursor]});
-  const picker=createIntakePicker({art,head,go,image,arrow,$,selection:picksForSetup,journey,calendar,thumbnail});
+  let plot=null, cursor=0;
+  const current=()=>plot?.list[cursor];
+  const actions=createWaveActions({art,$,calendar,current,refresh:refreshView,
+    busyFor:gl=>journey.busyFor(gl)});
+  const journey = createFocusJourney({state,reminders:actions.manageLink,art,head,go,image,forActivity,arrow,pick,$,calendar,picksForSetup,currentWave:current});
+  const picker=createIntakePicker({art,reminders:actions.manageLink,head,go,image,arrow,$,selection:picksForSetup,journey,calendar,thumbnail,ready:refreshView});
   function forActivity(){
     return `<div class="fv-choices">${S.goals.map(gl=>`<div class="fv-for">${art[image(actOf(gl))]}<span>${esc(goalName(gl))}</span></div>`).join('')}</div>`;
   }
@@ -44,7 +48,6 @@ function createFirstVisit() {
       ${navigator.geolocation ? '<button type="button" class="fv-link" data-act="ob-geo">Use my location instead</button>' : ''}
     </section>`;
   }
-  let plot=null, cursor=0;
   function dayPlot(w,compact=false){
     const instant=new Date(compassStart(w)), pg=w.goal;
     const offset=localHour(instant)<S.wake && S.sleep>24 ? -24 : 0;
@@ -69,8 +72,7 @@ function createFirstVisit() {
     const when=dayName(w.start)+' in '+(S.loc.city==='Where you are'?'your time zone':S.loc.city);
     return `<div class="fv-when">
       <button class="fv-date" type="button" data-fv="city" aria-label="${esc(when)}. Change city or hours">${esc(when)} ${art.down}</button>
-      <div class="fv-big">${esc(hm(w.start))}<small> ${ap(w.start)}</small></div>
-      <span class="fv-duration">${esc(durationLabel(w.goal.dur))}</span></div>`;
+      <div class="fv-big">${esc(hm(w.start))}<small> ${ap(w.start)}</small></div></div>`;
   }
   function pin(){
     const p=plot.points[cursor],x=16+p.x,y=89-p.height;
@@ -122,6 +124,7 @@ function createFirstVisit() {
           ${ordinary && link && !sameCrossing ? `<p>${esc(link)}</p>` : ''}
           ${effect ? `<p>${esc(effect)}</p>` : !personal ? `<p>This time fits ${esc(durationLabel(w.goal.dur))} for “${esc(fallback)}” within your waking hours.</p>` : ''}
           ${personal}
+          ${journey.personal(mine,w)}
           <p class="small muted">Each dot marks a possible start. Higher dots mean more support for this activity.</p>
         </details>
         ${issues.length?`<p class="fv-flag">${esc(issues.join(' '))}</p>`:''}
@@ -136,11 +139,18 @@ function createFirstVisit() {
         <div id="fv-when" aria-live="polite" aria-atomic="true">${selected()}</div>
         ${browse?`<button type="button" data-fv="next" aria-label="Later wave" ${cursor+1===list.length?'disabled':''}>${art.arrow}</button>`:''}
       </div>
+      <div class="fv-meta">
+        <span class="fv-duration">${esc(waveDuration(list[cursor].goal.dur))}</span>
+        ${calendar.checked()?`<details><summary>${art.check} ${esc(calendar.shortLabel())} ${art.down}</summary>
+          ${calendar.panel()}</details>`:
+          '<button class="fv-check-link" type="button" data-fi="open" aria-haspopup="dialog">Check my calendar</button>'}
+      </div>
       <div class="fv-plot">
         <svg viewBox="0 0 360 90" aria-hidden="true">${svg}<g id="fv-pin">${pin()}</g></svg>
         ${browse ? `<input type="range" id="fv-seek" min="0" max="${list.length-1}" step="1" value="${cursor}" aria-label="Compare start times" aria-valuetext="${esc(tm(list[cursor].start))}">`:''}
       </div>
       <div class="fv-axis"><span>${esc(tm(from))}</span><span>${browse ? 'Slide to compare '+list.length+' times' : ''}</span><span>${esc(tm(to))}</span></div>
+      <div id="fv-practical">${actions.buttons()}</div>
       <div id="fv-detail">${detail()}</div>
     </section>`;
   }
@@ -149,7 +159,7 @@ function createFirstVisit() {
     cursor=Math.min(plot.list.length-1,Math.max(0,idx));
     const field=$('fv-seek');
     field.value=String(cursor);field.setAttribute('aria-valuetext',tm(plot.list[cursor].start));
-    if ($('fv-stamp')) $('fv-stamp').textContent=tm(plot.list[cursor].start);
+    if ($('fv-practical')) $('fv-practical').innerHTML=actions.buttons();
     $('fv-pin').innerHTML=pin();$('fv-when').innerHTML=selected();
     const wasOpen=$('fv-detail').querySelector('details')?.open;
     $('fv-detail').innerHTML=detail();
@@ -203,6 +213,12 @@ function createFirstVisit() {
   function result(){
     const gl=picksForSetup.active();
     if(!gl)return picker.opening();
+    calendar.prepare(refreshView);
+    if(calendar.paused()){
+      OB.firstSuggestion=null; plot=null; cursor=0;
+      return head(journey.backTo(),journey.where('Your first wave'))+
+        `<section class="fv-main fv-final"><h1>${esc(goalName(gl))}</h1>${calendar.panel()}</section>`;
+    }
     const w=firstPick(journey.current(gl));
     OB.firstSuggestion=w || null;
     plot=w ? dayPlot(w) : null;
@@ -281,17 +297,7 @@ function createFirstVisit() {
       }
       case 'prev':choose(cursor-1);break;
       case 'next':choose(cursor+1);break;
-      case 'calendar':{
-        const row=plot.list[cursor];
-        if (+row.start < Date.now()-60000) {render();toast('That time has passed.');break;}
-        if (row===plot.first) calendarSheet(OB.firstSuggestion);
-        else {
-          const w={...row,id:'find:'+row.goal.want+':'+(+row.start),at:row.start,oneOff:true};
-          FOUND[w.id]=w;
-          calendarSheet(w);
-        }
-        break;
-      }
+      case 'calendar':case 'remind':actions.open(el.dataset.fv);break;
     }
   });
   // The input exposes each candidate as a key stop, while the pointer
@@ -326,7 +332,9 @@ function createFirstVisit() {
     journey.updateWeek();
   }
   async function check(skip) {
-    await calendar.check(skip);
+    const result=calendar.check(skip);
+    refreshView();
+    await result;
     refreshView();
   }
   let checkCity=false;
@@ -337,8 +345,14 @@ function createFirstVisit() {
     if(checkCity)openIntakeCalendar(calendar,art,refreshView,{fromCity:true});
     else render();
   }
-  function expire() {
-    if(calendar.refresh())refreshView();
+  function refreshCalendar(returning=false){
+    const changed=calendar.refresh(returning);
+    if(!document.hidden && (S.onboarded||OB.step===3))calendar.prepare(refreshView);
+    return changed;
+  }
+  function expire(e) {
+    if(document.hidden)return;
+    if(refreshCalendar(!!e))refreshView();
     else picker.refresh();
   }
   document.addEventListener('click', e=>{
@@ -369,6 +383,7 @@ function createFirstVisit() {
     }
   });
   window.addEventListener('pageshow', expire);
+  window.addEventListener('focus', expire);
   document.addEventListener('visibilitychange', expire);
   setInterval(expire,15000);
   function commit(update,expected,version) {
@@ -385,6 +400,6 @@ function createFirstVisit() {
     if (!birth.time) delete chart.Moon;
     return chart;
   }
-  return {page,...journey,cityChosen,refresh:calendar.refresh,commit,positions,
-    covers:(start,end)=>calendar.covers(start,end)&&journey.available(start,end),pending:calendar.pending,closed:calendar.closed};
+  return {page,...journey,cityChosen,refresh:refreshCalendar,commit,positions,
+    covers:(start,end)=>calendar.covers(start,end)&&journey.available(start,end),pending:calendar.paused,closed:calendar.closed};
 }
