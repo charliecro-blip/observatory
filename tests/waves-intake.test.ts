@@ -31,7 +31,7 @@ function browser(hash="#intake", overrides={}) {
   const store = new Map([["astrowaves-web",JSON.stringify(record)],["obs_tester_id","fixture"],["obs_session_token","session"]]);
   let instant = +now;
   const el = () => ({innerHTML:"",hidden:false,value:"",textContent:"",isConnected:true,focus(){},scrollIntoView(){},
-    querySelectorAll:()=>[],querySelector:()=>null,setAttribute(){}});
+    querySelectorAll:()=>[],querySelector:()=>null,setAttribute(){},closest:()=>null,dataset:{}});
   const fields:Record<string,any> = {app:el(),layer:el(),tabs:el()};
   const fetch = vi.fn();
   const setItem = vi.fn(), removeItem = vi.fn();
@@ -52,24 +52,26 @@ function browser(hash="#intake", overrides={}) {
 }
 
 describe("Astrowaves web setup",()=>{
-  it.each([{}, {birth:null}, {chartPaused:true}])("offers activities, then free text, then help before mentioning a chart, with %j",overrides=>{
+  it.each([{}, {birth:null}, {chartPaused:true}])("makes each selection sufficient and offers a separate route to free text, with %j",overrides=>{
     const {web,fetch}=browser("#intake",overrides);
     const screen=web.onboarding();
-    expect(screen).toMatch(/Pick an activity[\s\S]+id="fv-choice"[\s\S]+In your own words[\s\S]+id="fv-words"[\s\S]+Help me choose/);
-    expect(screen).not.toMatch(/birth|chart|data-fv="discover"/i);
+    expect(screen).toContain("Choose 1 to 3 activities to see suggested times.");
+    expect(screen.match(/type="checkbox"/g)).toHaveLength(3);
+    expect(screen).toMatch(/id="fv-choice"[\s\S]+Add your own[\s\S]+Help me choose/);
+    expect(screen).not.toMatch(/birth|chart|data-fv="discover"|fv-words|Continue|fv-count|fv-next/i);
     expect(screen).toContain('data-fv="ideas"');
     expect(screen).toContain('All activities…');
     expect(fetch).not.toHaveBeenCalled();
   });
   it.each([{birth:null},{chartPaused:true}])("offers chart ideas on request and lets a newcomer go straight to a wave, with %j",overrides=>{
-    const {web,fetch,setItem}=browser("#intake",overrides);
+    const {web,fetch,setItem}=browser("#intake",{...overrides,loc:null});
     web.render=()=>{};
     const select=(fv:string,key="")=>web.firstVisit.handle({dataset:{fv,key}});
     select("ideas");
     const ideas=web.onboarding();
     expect(ideas).toContain("Ideas for this week");
     expect(ideas).toContain("See ideas from my birth chart");
-    expect(ideas).toContain("General ideas");
+    expect(ideas).toContain("Choose 1 to 3 activities");
     expect(ideas).not.toMatch(/Birth date|Why this idea|transit/i);
     expect(model.starters).toHaveLength(3);
     for(const item of model.starters) {
@@ -184,6 +186,8 @@ function interactiveSetup(overrides={}) {
   };
   const fv=(action:string,key?:string)=>button("fv",action,key);
   const fw=(action:string,key?:string)=>button("fw",action,key);
+  const calendar=web.createIntakeCalendar();
+  web.createIntakeCalendar=()=>calendar;
   web.firstVisit=web.createFirstVisit();
   web.render=()=>{};
   web.toast=vi.fn();
@@ -191,7 +195,42 @@ function interactiveSetup(overrides={}) {
   web.closeSheet=()=>{web.layer.innerHTML=""};
   web.layer.querySelector=(selector:string)=>selector==='[data-fw="see"]'?field("see"):null;
   const fi=(action:string)=>button("fi",action);
-  return {...fixture,field,input,fv,fw,fi};
+  return {...fixture,field,input,fv,fw,fi,calendar};
+}
+
+// Queue messages so removal, navigation and stale replies can be tested
+// independently. Run the shipped worker with the same cloned data as a tab.
+function withPreviewWorker(web:any) {
+  const queue:Array<()=>void>=[];
+  const sent:any[]=[];
+  const sources:string[]=[];
+  web.Worker=class {
+    onmessage!: (event:any)=>void;
+    world:any;
+    constructor(script:string) {
+      sources.push(script);
+      this.world=vm.createContext({
+        location:{search:script.slice(script.indexOf("?"))},
+        // Use the exact core.js loaded above in the realm that owns the cloned dates.
+        importScripts:(url:string)=>{
+          sources.push(url);
+          this.world.StarswellPlan=P;
+        },
+        postMessage:(data:unknown)=>this.onmessage({data:structuredClone(data)}),
+      });
+      this.world.self=this.world;
+      vm.runInContext(read("static/waves/intake-worker.js"),this.world);
+    }
+    postMessage(message:any) {
+      const data=structuredClone(message);
+      sent.push(data);
+      queue.push(()=>this.world.onmessage({data}));
+    }
+    terminate(){}
+  };
+  web.requestAnimationFrame=(fn:()=>void)=>fn();
+  web.document.querySelector=(q:string)=>q==="meta[name=\"astrowaves-build\"]"?{content:"Web 123abc45"}:null;
+  return {sent,sources,deliver:()=>queue.shift()!()};
 }
 
 describe("The same time on the graph, Today and the calendar",()=>{
@@ -226,14 +265,120 @@ describe("The same time on the graph, Today and the calendar",()=>{
       expect(options).toContain("Walking or yoga");
     }
     input("fv-choice","creative-practice","change");
-    expect(field("fv-choice").innerHTML).not.toContain("Making art");
+    expect(menu(web.onboarding())).not.toContain("Making art");
+    expect(web.onboarding()).not.toContain("fv-words");
+    fv("custom");
     input("fv-words","Leg day");
-    expect(field("fv-match").textContent).toContain("hard training");
+    expect(field("fv-profile").value).toBe("train-hard");
     fv("add");
     expect(web.S.goals.map((g:any)=>g.label)).toEqual(["Making art","Leg day"]);
+    fv("custom");
     input("fv-words","Something else entirely");
-    fv("example","first-draft");fv("add");
+    expect(field("fv-prompt").textContent).toBe("Which activity is closest?");
+    expect(field("fv-add").disabled).toBe(true);
+    input("fv-profile","first-draft","change");fv("add");
     expect(web.S.goals[2].flavor).toBe("first-draft");
+  });
+  it("previews a real peak, moves it around a calendar event and defaults to skipping all-day events",async()=>{
+    const {web,field,tick,calendar,fv,fetch,setItem}=interactiveSetup({birth:null});
+    tick(shot- +now);
+    const {sent,sources,deliver}=withPreviewWorker(web);
+    const onPage=vi.spyOn(web.P,"findWaves");
+    const wholeWeek=vi.spyOn(web.P,"plan");
+    const row=()=>field("fv-reply-move").innerHTML;
+    fv("example","train-hard");
+    expect(sent).toHaveLength(1);
+    expect(sources).toEqual(["./intake-worker.js?v=123abc45","./core.js?v=123abc45"]);
+    deliver();
+    expect(row()).toContain('class="fv-mini"');
+    expect(row()).toContain("3:58 pm");
+    expect(web.OB.firstSuggestion).toBeFalsy();
+    fv("continue");
+    expect(web.OB.step).toBe(3);
+    expect(web.onboarding()).toContain("Change city or hours");
+    expect(+web.OB.firstSuggestion.start).toBe(at(15,58));
+    expect(onPage).not.toHaveBeenCalled();
+    expect(wholeWeek).not.toHaveBeenCalled();
+    const source={provider:"apple",mode:"file"};
+    expect(calendar.receive(data,tz,true,source,"fixture")).toBe(true);
+    fv("activity");
+    expect(web.onboarding()).toContain("Using Apple Calendar");
+    expect(sent).toHaveLength(2);
+    expect(sent[1].options.busy).toHaveLength(1);
+    expect(sent[1].options.busy[0]).not.toHaveProperty("title");
+    deliver();
+    expect(row()).toContain("4:30 pm");
+    fv("continue");
+    expect(web.onboarding()).toContain("Checked Apple Calendar file");
+    expect(+web.OB.firstSuggestion.start).toBe(at(16,30));
+    expect(onPage).not.toHaveBeenCalled();
+    await calendar.check(false);
+    fv("activity");
+    web.onboarding();
+    deliver();
+    expect(row()).not.toContain("4:30 pm");
+    fv("continue");
+    expect(web.onboarding()).toContain("All-day events in Apple Calendar cover all seven days.");
+    expect(web.OB.firstSuggestion).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
+  },20000);
+  it("reuses only the current selections and shows the day for a future start with the saved chart and log",()=>{
+    const {web,field,fv,setItem,fetch}=interactiveSetup({done:[{at:now.toISOString(),how:"other",want:"write"}]});
+    const {sent,deliver}=withPreviewWorker(web);
+    fv("example","train-hard");
+    fv("example","first-draft");
+    expect(sent).toHaveLength(2);
+    expect(sent[1].options.natal).toEqual(natal);
+    expect(JSON.stringify(sent)).not.toMatch(/Original essay|1990-02-14|fixture|session/);
+    fv("remove","move");
+    deliver();
+    expect(field("fv-reply-move").innerHTML).toBe("");
+    deliver();
+    const row=field("fv-reply-write").innerHTML;
+    expect(row).toContain("Tomorrow");
+    fv("continue");
+    const view=web.onboarding();
+    expect(view).toContain("What’s happening in my chart?");
+    expect(row).toContain(web.tm(web.OB.firstSuggestion.start));
+    expect(web.dayName(web.OB.firstSuggestion.start)).toBe("Tomorrow");
+    expect(sent).toHaveLength(2);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
+  },15000);
+  it("still finds the same peak when the browser blocks the preview worker",()=>{
+    const {web,field,tick,fv}=interactiveSetup({birth:null});
+    tick(shot- +now);
+    const jobs:Array<()=>void>=[];
+    web.setTimeout=(job:()=>void)=>jobs.push(job);
+    web.Worker=class {constructor(){throw new Error("Disabled in this browser")}};
+    fv("example","train-hard");
+    expect(jobs.length).toBe(1);
+    jobs.shift()!();
+    expect(field("fv-reply-move").innerHTML).toContain("3:58 pm");
+    fv("continue");
+    expect(web.onboarding()).toContain("First pick · Why this time?");
+    expect(+web.OB.firstSuggestion.start).toBe(at(15,58));
+  });
+  it("opens the custom editor only on request and leaves the selected activity alone if canceled",()=>{
+    const {web,fv,input,field}=interactiveSetup({loc:null});
+    const {sent}=withPreviewWorker(web);
+    fv("example","deep-rest");
+    const chosen=web.onboarding();
+    expect(chosen).toContain('aria-label="Rest"');
+    expect(chosen).toContain('data-fv="remove"');
+    expect(chosen).not.toMatch(/fv-words|fv-picks|fv-count|Continue|Finding a time/);
+    fv("custom");
+    expect(web.onboarding()).toContain('id="fv-words"');
+    input("fv-words","  REST ");
+    expect(field("fv-add").textContent).toBe("Back to activities");
+    input("fv-words","Finish a song");
+    fv("cancel-custom");
+    expect(web.S.goals.map((g:any)=>g.label)).toEqual(["Rest"]);
+    expect(web.onboarding()).toBe(chosen);
+    fv("continue");
+    expect(web.onboarding()).toContain("Where will you be?");
+    expect(sent).toHaveLength(0);
   });
   it("replays the 11 starts in Austin, with one score per start and the actual Mars crossing inside the session",()=>{
     const {web,setItem,fetch}=replay();
@@ -338,29 +483,33 @@ describe("Choosing more than one activity in setup",()=>{
   it("mixes a shortcut, custom wording and an idea without resetting the list on Back",()=>{
     const {web,fv,input,fetch,setItem}=interactiveSetup({birth:null});
     fv("example","first-draft");
+    expect(web.onboarding()).toContain("See my wave");
+    fv("custom");
     input("fv-words","Take a walk around the lake");
     fv("add");
     fv("ideas");
-    expect(web.onboarding()).toContain("2 of 3");
+    expect(web.onboarding()).toContain("2 selected");
     fv("toggle-idea","starter/journal");
     expect(web.S.goals.map((g:any)=>g.label)).toEqual(["Writing","Take a walk around the lake","Keep a journal"]);
-    expect(web.onboarding()).toContain("3 of 3");
+    expect(web.onboarding()).toContain("3 selected");
     fv("example","deep-rest");
     fv("toggle-idea","starter/call-family");
     expect(web.S.goals).toHaveLength(3);
     fv("continue-ideas");
-    expect(web.onboarding()).toContain("Show my waves");
+    expect(web.OB.step).toBe(3);
+    expect(web.onboarding()).toContain("Show waves for");
     fv("ideas");fv("opening");
-    expect(web.onboarding()).toContain("Remove Take a walk around the lake");
+    expect(web.onboarding()).toContain('aria-label="Take a walk around the lake"');
+    expect(web.onboarding()).toContain("See my waves");
     fv("remove","write");
-    input("fv-choice","deep-rest","change");
+    fv("example","deep-rest");
     expect(web.S.goals.map((g:any)=>g.flavor)).toEqual(["gentle-movement","journal","deep-rest"]);
     fv("continue");
     web.useCity(loc);
     expect(web.onboarding()).toContain("Show waves for");
     for(const gl of web.S.goals){
-      input("fv-current",gl.want,"change");
-      expect(web.onboarding()).toContain(">"+gl.label+"</span>");
+      fv("switch",gl.want);
+      expect(web.onboarding()).toContain(`aria-pressed="true">${gl.label}</button>`);
       expect(web.OB.firstSuggestion.goal.want).toBe(gl.want);
     }
     web.finishSetup();
@@ -371,20 +520,21 @@ describe("Choosing more than one activity in setup",()=>{
   it("requires a deliberate replacement for two names sharing the same timing profile",()=>{
     const {web,fv,input,field}=interactiveSetup();
     fv("example","first-draft");
+    fv("custom");
     input("fv-words","Write a short story");
-    expect(field("fv-add").textContent).toBe("Replace");
+    expect(field("fv-add").textContent).toBe("Use instead of “Writing”");
     fv("continue");
-    expect(web.OB.step).toBe(0);
+    expect(web.OB.step).toBe(1);
     expect(web.S.goals[0].label).toBe("Writing");
     fv("add");
     expect(web.S.goals.map((g:any)=>g.label)).toEqual(["Write a short story"]);
-    fv("example","train-hard");fv("example","train-hard");
+    fv("example","train-hard");fv("remove","move");
     expect(web.S.goals).toHaveLength(1);
   });
   it("brings a paused chart back only on request, returns to ideas and keeps the original selection",()=>{
     const {web,fv,fetch,setItem}=interactiveSetup({chartPaused:true});
     fv("example","deep-rest");fv("ideas");
-    expect(web.onboarding()).toContain("General ideas");
+    expect(web.onboarding()).toContain("See ideas from my birth chart");
     fv("ideas-chart");
     expect(web.onboarding()).toContain("Use my saved Astrowaves chart");
     expect(web.natal()).toBeNull();
@@ -394,12 +544,12 @@ describe("Choosing more than one activity in setup",()=>{
     expect(web.onboarding()).toContain("Remove Rest");
     fv("general");
     expect(web.natal()).toBeNull();
-    expect(web.onboarding()).toContain("General ideas");
+    expect(web.onboarding()).toContain("See ideas from my birth chart");
     expect(fetch).not.toHaveBeenCalled();
     expect(setItem).not.toHaveBeenCalled();
   });
   it("keeps three chart suggestions distinct and shows each reason on its own wave",()=>{
-    const {web,fv,input}=interactiveSetup({birth:null});
+    const {web,fv}=interactiveSetup({birth:null});
     fv("ideas");fv("ideas-chart");fv("sample");
     expect(web.onboarding()).toContain("From the sample chart");
     const options=model.ideas(natal,true,now,tz);
@@ -408,7 +558,7 @@ describe("Choosing more than one activity in setup",()=>{
     fv("continue-ideas");
     web.useCity(loc);
     for(const q of options){
-      input("fv-current",q.profile.want,"change");
+      fv("switch",q.profile.want);
       const result=web.onboarding();
       expect(result).toContain("Why this activity this week?");
       expect(result).toContain(engine.WaveChart.connection(q.act,q.x.planet));

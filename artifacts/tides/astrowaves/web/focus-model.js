@@ -7,7 +7,9 @@ function intakePlanner(engine) {
   const cache={read:()=>timeline,write:value=>{timeline=value}};
   const plan=options=>engine.plan({cache,...options});
   function findWaves(options) {
-    const result=engine.findWaves({cache,...options});
+    return rankStarts(options,engine.findWaves({cache,...options}));
+  }
+  function rankStarts(options,result) {
     const act=engine.actFor(options.want,options.act);
     if(act!=='train-hard')return result;
     const weights=engine.ACTS_PLANETS(act);
@@ -21,7 +23,7 @@ function intakePlanner(engine) {
     }
     return result;
   }
-  return {...engine,plan,findWaves};
+  return {...engine,plan,findWaves,rankStarts};
 }
 
 // Use the timing engine's aspect windows and the same finder for the

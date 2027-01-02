@@ -2,6 +2,7 @@
 // anything to the calendar, the real profile or the synced Almanac.
 function createFocusWeek({model,art,currentWave,calendar,selection}){
   const kept=new Map();
+  const starts=createIntakeStarts(calendar);
   let draft=null;
   const textDate=dt=>parts(dt,{weekday:'short',month:'short',day:'numeric'});
   const number=n=>n+' '+(n===1?'time':'times');
@@ -67,6 +68,31 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
   // Use the exact scored starts in the finder. The legacy daily short list
   // merges hours, rounds scores and drops many smaller crossings. Mixing
   // the two scales made the first pick sit below a different crest.
+  function query(gl,minutes){
+    const now=new Date();
+    return {...findContext(),now,lat:S.loc.lat,lon:S.loc.lon,want:gl.want,act:actOf(gl),minutes,
+      from:atHour(now,0),to:atHour(now,168),hours:[S.wake,S.sleep],natal:natal(),
+      busy:busyFor(gl).map(({start,end,free})=>({start,end,free}))};
+  }
+  // Both sizes of wave use this one goal. Opening the full plot shouldn't
+  // also compute the rest of Today, the week and the alternate activities.
+  function setupGoal(gl){
+    return {...P.GOALS[gl.want],mine:gl,want:gl.want,act:actOf(gl),minor:[],spans:[],windows:[]};
+  }
+  function current(gl){
+    const pg=setupGoal(gl);
+    project(pg);
+    return pg;
+  }
+  function preview(gl,done){
+    const pg=setupGoal(gl);
+    if(saved(gl)){project(pg);done(pg);return}
+    starts.preview(query(gl,pg.dur),rows=>{
+      if(!rows){done(null);return}
+      populate(pg,rows);
+      done(pg);
+    });
+  }
   function project(pg){
     const schedule=saved(pg.mine);
     if(schedule){
@@ -76,13 +102,13 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
       return;
     }
     if(pg.mine.precision && pg.mine.precision!=='moment')return;
-    const now=new Date(), act=actOf(pg.mine);
-    const result=P.findWaves({...findContext(),now,lat:S.loc.lat,lon:S.loc.lon,
-      want:pg.want,act,minutes:pg.dur,from:atHour(now,0),to:atHour(now,168),
-      hours:[S.wake,S.sleep],natal:natal(),busy:busyFor(pg.mine)});
+    populate(pg,starts.read(query(pg.mine,pg.dur)));
+  }
+  function populate(pg,rows){
     const byDate=new Map();
-    for(const row of result.waves){
-      if(!calendar.covers(row.start,row.end))continue;
+    for(const start of rows){
+      if(!calendar.covers(start.start,start.end))continue;
+      const row={...start};
       row.at=+row.start===+row.peak?row.start:null;
       row.word=P.WORD[row.planet];
       const key=ymd(row.start);
@@ -320,5 +346,5 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
       }
     }
   });
-  return {open,invitation,summary,today,openWeek,project,update,busyFor,available,conflicts,hasWeek:()=>originals().length>0};
+  return {open,invitation,summary,today,openWeek,project,current,preview,prune:starts.prune,update,busyFor,available,conflicts,hasWeek:()=>originals().length>0};
 }

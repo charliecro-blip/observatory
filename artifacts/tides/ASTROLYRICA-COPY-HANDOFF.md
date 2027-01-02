@@ -12,38 +12,49 @@ shapes, rewritten in the Astrolyrica voice. Keys and structure are load-bearing
 
 ## Astrowaves · Try the new setup on the web
 
-Setup starts with one to three activities. The picker, your own wording and Help me choose can all contribute to the same list. Help me choose shows the same birth chart readings as You, or three general suggestions when no chart is active. The chart invitation appears in Help me choose and after the first wave.
+Choose up to three activities from the list, in your own words, or with Help me choose. With a saved city, each selected row shows its next suggested time. You can check your calendar and compare times with a birth chart from the wave. Help me choose uses the same chart readings as You and offers three general ideas without a chart.
 
-### Before choosing an activity
+### Choosing activities
 
 - What would you like to make time for?
-- Pick an activity
-- Up to 3
-- {n} of 3
+- Choose 1 to 3 activities to see suggested times.
+- Write
+- Train
+- Rest
+- Finding a time…
+- Open wave for details
+- No time this week
+- More activities
+- All activities…
+- Add your own
+- What would you like to do?
+- Finish a song
+- Using times for
+- Which activity is closest?
+- Choose an activity
+- Add activity
+- Use instead of “{activity}”
+- You already chose this activity.
+- Back to activities
+- See my wave
+- See my waves
+- Choose 1 to 3 activities
+- {n} selected
 - Your activities
 - Remove {activity}
 - Remove an activity to choose another.
-- Add
-- Replace
-- Use your wording in place of “{activity}” or pick a different activity above.
 - Use this instead of “{activity}”
 - You already have times for this activity under “{activity}”.
-- More activities
-- In your own words
-- Finish a song, call my sister…
-- Pick the closest activity above to keep your wording.
-- We’ll use the timing for {activity}.
 - Help me choose
+- These times use the sample chart.
 - Your choices last until you exit or refresh.
 - Ideas for this week
-- General ideas
 - See ideas from my birth chart
 - What’s in focus this week?
 - We’ll compare the planets this week with their positions when you were born to suggest up to three activities.
 - Show my ideas
 - From your birth chart
 - From the sample chart
-- Choose activities
 - Over the next seven days, we look for a planet that comes close to a particular angle with a planet in the birth chart. Astrologers call that a transit.
 - We give more weight to transits happening now, those that reach the exact angle this week and those involving slower planets. Each idea draws on a different planet in the birth chart.
 - Your calendar comes in once you’ve chosen what to make time for.
@@ -89,7 +100,8 @@ Setup starts with one to three activities. The picker, your own wording and Help
 
 - Where will you be?
 - Show my waves
-- Activity {n} of {count}
+- Your waves
+- {day} in {city}. Change city or hours
 - Show waves for
 - Show my first wave
 - First pick · Why this time?

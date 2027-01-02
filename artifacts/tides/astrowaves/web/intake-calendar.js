@@ -136,6 +136,7 @@ function createIntakeCalendar() {
     if (status==='compass') return 'Using Compass plans only';
     return skipAllDay ? 'Using Compass plans and timed Google events' : 'Using Compass and Google Calendar';
   }
+  const expiredMessage='The last check expired. These times may overlap your plans.';
   function panel() {
     const allDay = active?.allDay;
     const source=active?.direct?.source;
@@ -150,7 +151,7 @@ function createIntakeCalendar() {
       off:'', loading:'Checking the next seven days…',
       session:'These times don’t include your Compass plans. You can check Google Calendar here.',
       offline:'We couldn’t check your calendar, so these times may overlap your plans.',
-      expired:'The last check expired. These times may overlap your plans.',
+      expired:expiredMessage,
       compass:'We checked your Compass plans. Google Calendar isn’t connected.',
       ready:active ? (source ? 'Checked '+name+(source.mode==='file'?' file':source.mode==='link'?' link':'')+' at ' :
         (skipAllDay?'Checked Compass plans and timed Google events at ':'Checked Compass and Google Calendar at ')) + tm(new Date(active.checkedAt)) + '.' : ''
@@ -175,7 +176,7 @@ function createIntakeCalendar() {
     skipAllDay=!on;
     if (active || status==='loading') reset('expired');
   }
-  return {check, receive, refresh, panel, optIn, want, includeAllDay, closed, summary, names,
+  return {check, receive, refresh, panel, optIn, want, includeAllDay, closed, summary, names, expiredMessage,
     owner:()=>credentials()?.owner, source:()=>active?.direct?.source,
     status:()=>status, revision:()=>revision, checked:()=>!!active,
     covers:(start,end)=>!active || (+start>=active.from && +end<=active.until),
