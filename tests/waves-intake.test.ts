@@ -37,7 +37,7 @@ function browser(hash="#intake", overrides={}) {
   const setItem = vi.fn(), removeItem = vi.fn();
   const web = vm.createContext({...engine,window:{...engine,addEventListener(){},
       crypto:{subtle:{},randomUUID:()=>"test"}},
-    URLSearchParams,AbortController,location:{hostname:"compass.day",search:"",hash},navigator:{},console,
+    TextEncoder,URLSearchParams,AbortController,Response,location:{hostname:"compass.day",search:"",hash},navigator:{},console,
     document:{hidden:false,activeElement:{tagName:"BODY"},addEventListener(){},documentElement:el(),
       getElementById:(s:string)=>fields[s] ??= el(),querySelector:()=>null},
     localStorage:{getItem:(s:string)=>store.get(s)??null,setItem,removeItem},
@@ -64,7 +64,8 @@ describe("Astrowaves web setup",()=>{
     expect(fetch).not.toHaveBeenCalled();
   });
   it.each([{birth:null},{chartPaused:true}])("offers chart ideas on request and lets a newcomer go straight to a wave, with %j",overrides=>{
-    const {web,fetch,setItem}=browser("#intake",{...overrides,loc:null});
+    const {web,fetch,setItem,store}=browser("#intake",{...overrides,loc:null});
+    store.delete("obs_session_token");store.delete("obs_tester_id");
     web.render=()=>{};
     const select=(fv:string,key="")=>web.firstVisit.handle({dataset:{fv,key}});
     select("ideas");
@@ -168,8 +169,12 @@ describe("Astrowaves web setup",()=>{
 
 // Dispatch only the listeners registered by the isolated setup. The real
 // page, chart engine, planner and calendar are used in all of these flows.
-function interactiveSetup(overrides={}) {
+function interactiveSetup(overrides={},signedIn=false) {
   const fixture=browser("#intake",overrides);
+  if(!signedIn){
+    fixture.store.delete("obs_tester_id");
+    fixture.store.delete("obs_session_token");
+  }
   const {web}=fixture;
   const events:Record<string,Array<(e:any)=>void>>={};
   web.document.addEventListener=(kind:string,f:(e:any)=>void)=>(events[kind]??=[]).push(f);
@@ -195,7 +200,8 @@ function interactiveSetup(overrides={}) {
   web.closeSheet=()=>{web.layer.innerHTML=""};
   web.layer.querySelector=(selector:string)=>selector==='[data-fw="see"]'?field("see"):null;
   const fi=(action:string)=>button("fi",action);
-  return {...fixture,field,input,fv,fw,fi,calendar};
+  const wa=(action:string)=>button("wa",action);
+  return {...fixture,field,input,fv,fw,fi,wa,calendar};
 }
 
 // Queue messages so removal, navigation and stale replies can be tested
@@ -279,6 +285,111 @@ describe("The same time on the graph, Today and the calendar",()=>{
     input("fv-profile","first-draft","change");fv("add");
     expect(web.S.goals[2].flavor).toBe("first-draft");
   });
+  it("checks once before the first three previews and never shows a peak that runs into a meeting",async()=>{
+    const {web,field,tick,calendar,fv,fetch,setItem}=interactiveSetup({birth:null},true);
+    tick(shot- +now);
+    const {sent,deliver}=withPreviewWorker(web);
+    let resolve!:(r:Response)=>void;
+    fetch.mockReturnValueOnce(new Promise<Response>(yes=>{resolve=yes}));
+    fv("example","train-hard");
+    fv("example","first-draft");
+    fv("example","deep-rest");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith("/api/integrations/google-cal/waves-availability?tz=America%2FChicago&allDay=skip",
+      expect.objectContaining({method:"GET",cache:"no-store",headers:{"x-tester-id":"fixture","x-session-token":"session"}}));
+    expect(field("fv-check").innerHTML).toContain("Checking your calendar");
+    expect(field("fv-next").hidden).toBe(true);
+    expect(sent).toHaveLength(0);
+    expect(field("fv-reply-move").innerHTML).not.toContain("3:58 pm");
+    resolve(Response.json({...day,busy:meeting,connected:true,allDay:{days:1,ignored:true}}));
+    await vi.waitFor(()=>expect(sent).toHaveLength(3));
+    expect(calendar.status()).toBe("ready");
+    expect(field("fv-next").hidden).toBe(false);
+    for(const message of sent){
+      expect(message.options.busy).toHaveLength(1);
+      expect(message.options.busy[0]).not.toHaveProperty("title");
+      deliver();
+    }
+    expect(field("fv-reply-move").innerHTML).toContain("4:30 pm");
+    fv("continue");
+    const html=web.onboarding();
+    expect(html).toContain("timed Google events");
+    expect(+web.OB.firstSuggestion.start).toBe(at(16,30));
+    for(const gl of web.S.goals){
+      const pg=web.firstVisit.current(gl);
+      const choices=[...pg.starts.values()].flat();
+      expect(choices.length).toBeGreaterThan(0);
+      expect(choices.every((r:any)=>+r.start>=at(16,30)||+r.end<=at(16,0))).toBe(true);
+    }
+    expect(setItem).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  },25000);
+  it("does not race the city or ideas shortcut, uses the saved chart and renews a signed-in check",async()=>{
+    const {web,field,fv,fetch,calendar,tick,setItem}=interactiveSetup({loc:null},true);
+    const current=()=>({...intakeRange(new Date(web.Date.now()),tz),connected:false,busy:[]});
+    fetch.mockResolvedValueOnce(Response.json(current()));
+    fv("ideas");fv("take",model.ideas(natal,true,now,tz)[0].id);
+    expect(fetch).not.toHaveBeenCalled();
+    web.useCity(loc);
+    expect(web.onboarding()).toContain("Checking your calendar");
+    expect(web.OB.firstSuggestion).toBeNull();
+    await vi.waitFor(()=>expect(calendar.status()).toBe("compass"));
+    expect(web.onboarding()).toContain("Google Calendar isn’t connected");
+    expect(web.natal()).toEqual(natal);
+    expect(web.OB.firstSuggestion).toBeTruthy();
+    tick(601000);
+    fetch.mockResolvedValueOnce(Response.json(current()));
+    expect(web.onboarding()).toContain("Checking your calendar");
+    expect(web.OB.firstSuggestion).toBeNull();
+    await vi.waitFor(()=>expect(calendar.status()).toBe("compass"));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(field("fv-reply-move").innerHTML).toBe("");
+    expect(setItem).not.toHaveBeenCalled();
+  },15000);
+  it("rechecks once on returning from a linked Google draft, even if the tab never reloaded",async()=>{
+    const {web,field,fv,wa,fetch,calendar,tick}=interactiveSetup({birth:null},true);
+    tick(shot- +now);
+    const res={...day,connected:true,busy:[],allDay:{days:0,ignored:true}};
+    fetch.mockResolvedValueOnce(Response.json(res)).mockResolvedValueOnce(Response.json({...res,busy:meeting}));
+    fv("example","train-hard");fv("continue");
+    expect(web.OB.step).toBe(0);
+    await vi.waitFor(()=>expect(calendar.status()).toBe("ready"));
+    fv("continue");web.onboarding();
+    expect(+web.OB.firstSuggestion.start).toBe(at(15,58));
+    fv("calendar");
+    expect(web.firstVisit.refresh(true)).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    wa("google");
+    expect(web.firstVisit.refresh()).toBe(false);
+    expect(web.firstVisit.refresh(true)).toBe(true);
+    expect(web.firstVisit.refresh(true)).toBe(false);
+    expect(calendar.paused()).toBe(true);
+    await vi.waitFor(()=>expect(calendar.status()).toBe("ready"));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    web.onboarding();
+    expect(+web.OB.firstSuggestion.start).toBe(at(16,30));
+    expect(field("wa-status").textContent).toBe("");
+  },15000);
+  it("keeps previews empty after a failed automatic check until retry or explicit opt-out",async()=>{
+    const {web,field,fi,fv,fetch,calendar,tick}=interactiveSetup({},true);
+    const {sent}=withPreviewWorker(web);
+    fetch.mockRejectedValueOnce(Error("offline"));
+    fv("example","first-draft");
+    await vi.waitFor(()=>expect(calendar.status()).toBe("offline"));
+    expect(field("fv-check").innerHTML).toMatch(/Try again[\s\S]+Show times without checking/);
+    expect(sent).toHaveLength(0);
+    fetch.mockResolvedValueOnce(Response.json({...intakeRange(now,tz),connected:true,busy:[],allDay:{days:0,ignored:true}}));
+    fi("check");
+    await vi.waitFor(()=>expect(sent).toHaveLength(1));
+    expect(calendar.status()).toBe("ready");
+    fi("off");
+    tick(601000);
+    fv("example","deep-rest");
+    fv("continue");
+    expect(web.onboarding()).toContain("Check my calendar");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(calendar.status()).toBe("off");
+  },15000);
   it("previews a real peak, moves it around a calendar event and defaults to skipping all-day events",async()=>{
     const {web,field,tick,calendar,fv,fetch,setItem}=interactiveSetup({birth:null});
     tick(shot- +now);
@@ -300,7 +411,7 @@ describe("The same time on the graph, Today and the calendar",()=>{
     expect(onPage).not.toHaveBeenCalled();
     expect(wholeWeek).not.toHaveBeenCalled();
     const source={provider:"apple",mode:"file"};
-    expect(calendar.receive(data,tz,true,source,"fixture")).toBe(true);
+    expect(calendar.receive(data,tz,true,source,undefined)).toBe(true);
     fv("activity");
     expect(web.onboarding()).toContain("Using Apple Calendar");
     expect(sent).toHaveLength(2);
@@ -404,7 +515,9 @@ describe("The same time on the graph, Today and the calendar",()=>{
     expect(rows[selected]).toBe(first);
     expect(curve.points[selected].height).toBe(Math.max(...curve.points.map((p:any)=>p.height)));
     expect(screen).toContain(curve.svg);
-    expect(screen).toContain("Calendar options for <span id=\"fv-stamp\">3:58 pm");
+    expect(screen).toContain('aria-valuetext="3:58 pm"');
+    expect(screen).toMatch(/Remind me[\s\S]+Add to calendar[\s\S]+Why this time\?[\s\S]+Plan my week[\s\S]+See my day/);
+    expect(screen).not.toContain("Calendar options for");
     expect(web.compassStart(first)).toBe(at(15,58));
     web.finishSetup();
     expect(web.picks()[0].w.offered).toBe(at(15,58));
@@ -412,6 +525,68 @@ describe("The same time on the graph, Today and the calendar",()=>{
     expect(setItem).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });
+  it("ties the reminder and calendar sheets to the time under the cursor without making requests",()=>{
+    const {web,field,fv,fetch,setItem,tick}=interactiveSetup({birth:null,done:[]});
+    tick(shot- +now);
+    fv("example","train-hard");fv("continue");
+    const screen=web.onboarding();
+    const wave=web.OB.firstSuggestion;
+    const starts=wave.goal.starts.get(web.ymd(wave.start));
+    const selected=Number(screen.match(/id="fv-seek"[^>]* value="(\d+)"/)[1]);
+    expect(+starts[selected].start).toBe(at(15,58));
+    web.app.querySelector=()=>field("arrow");
+    fv("next");
+    const later=+starts[selected+1].start;
+    expect(later).toBeGreaterThan(+wave.start);
+    fv("remind");
+    expect(web.layer.innerHTML).toContain(web.tm(later));
+    expect(web.layer.innerHTML).toContain("10 minutes before · "+web.tm(later-600000));
+    expect(web.layer.innerHTML).toContain("Download reminder");
+    expect(web.layer.innerHTML).not.toContain("Set reminder");
+    fv("calendar");
+    expect(web.layer.innerHTML).toContain(web.tm(later)+" – "+web.tm(later+3600000));
+    expect(web.layer.innerHTML).toContain("dates="+web.icsStamp(later)+"%2F"+web.icsStamp(later+3600000));
+    expect(web.layer.innerHTML).not.toContain("Mars");
+    expect(web.layer.innerHTML).toContain("Review in Compass");
+    expect(fetch).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
+  },15000);
+  it("keeps the entire adjusted event clear of commitments and includes exact times without chart details",()=>{
+    const {web,fv,tick,calendar}=interactiveSetup({done:[],birth:null});
+    tick(shot- +now);
+    const busy=[{start:at(17,0),end:at(17,30)}];
+    expect(calendar.receive({...data,timed:busy,including:busy,days:0},tz,true,{provider:"apple",mode:"file"},undefined)).toBe(true);
+    fv("example","train-hard");fv("continue");web.onboarding();
+    expect(+web.OB.firstSuggestion.start).toBe(at(15,58));
+    fv("calendar");
+    expect(web.layer.innerHTML).toMatch(/value="60" selected [^d]/);
+    expect(web.layer.innerHTML).toMatch(/value="90" +disabled/);
+    expect(web.layer.innerHTML).toContain("3:58 pm – 4:58 pm");
+    const c={want:"move",start:at(15,58),minutes:60,label:"Call Sam, then Jo; & plan? ✨".repeat(6)+"\r\nATTENDEE:injected",zone:tz,
+      birth,chart:"private",why:"Mars"};
+    const url=new URL(web.waveGoogleDraft(c));
+    expect(url.origin).toBe("https://calendar.google.com");
+    expect(url.searchParams.get("text")).toBe(c.label);
+    expect(url.searchParams.get("dates")).toBe("20261231T215800Z/20261231T225800Z");
+    expect(url.searchParams.get("stz")).toBe(tz);
+    expect(url.searchParams.get("etz")).toBe(tz);
+    expect(url.href).not.toMatch(/Mars|private|1990/);
+    const event=web.waveCalendarFile(c),reminder=web.waveCalendarFile(c,10);
+    expect(event).toContain("DTEND:20261231T225800Z");
+    expect(event).toContain("TRANSP:OPAQUE");
+    expect(event).not.toContain("VALARM");
+    expect(reminder).toContain("DTEND:20261231T215900Z");
+    expect(reminder).toContain("TRANSP:TRANSPARENT");
+    expect(reminder).toContain("TRIGGER:-PT10M");
+    expect(web.waveCalendarFile(c,0)).toContain("TRIGGER:PT0S");
+    for(const file of [event,reminder]){
+      expect(file).toContain("DTSTART:20261231T215800Z");
+      expect(file).not.toMatch(/Mars|private|1990|\r\nATTENDEE/);
+      const lines=file.split("\r\n");
+      expect(lines.every((s:string)=>Buffer.byteLength(s)<=75)).toBe(true);
+      expect(file.replace(/\r\n /g,"")).toContain("SUMMARY:"+web.icsText(c.label));
+    }
+  },15000);
   it("keeps real close starts without vertical cliffs or stretching the curve over hours with no starts",()=>{
     const {web}=browser();
     const wave=(minute:number,score:number)=>({start:new Date(at(12,minute)),score});
@@ -450,14 +625,16 @@ describe("The same time on the graph, Today and the calendar",()=>{
     expect(fetch).not.toHaveBeenCalled();
     expect(setItem).not.toHaveBeenCalled();
   },15000);
-  it("shows a first wave if the calendar check was unavailable, and identifies unchecked times",async()=>{
+  it("waits for a decision if a requested calendar check was unavailable",async()=>{
     const {web,cal}=replay();
     await cal.check();
     expect(cal.status()).toBe("session");
     const view=web.onboarding();
-    expect(view).toContain("These times don’t include your Compass plans");
+    expect(view).toContain("Show times without checking");
+    expect(web.OB.firstSuggestion).toBeNull();
+    cal.want(false);
     expect(view).not.toMatch(/When are you free|Open Compass|Sign in to Compass|Check again/);
-    expect(view).toContain("Check my calendar");
+    expect(web.onboarding()).toContain("Check my calendar");
     expect(web.OB.firstSuggestion).toBeTruthy();
   });
   it.each([["google","primary"],["google","busy"],["apple","link"],["outlook","file"]])("validates the %s %s snapshot and forgets it after ten minutes",(provider,mode)=>{
@@ -565,10 +742,12 @@ describe("Choosing more than one activity in setup",()=>{
     }
   },25000);
   it("keeps schedules per activity, avoids overlap, and survives switching all-day events on and off",async()=>{
-    const {web,fv,fw,fi,fetch,field,setItem}=interactiveSetup({birth:null});
+    const {web,fv,fw,fi,fetch,field,setItem}=interactiveSetup({birth:null},true);
+    fetch.mockResolvedValueOnce(Response.json({...intakeRange(now,tz),connected:true,busy:[],allDay:{days:0,ignored:true}}));
     for(const act of ["first-draft","train-hard","deep-rest"])fv("example",act);
     fv("continue");
     web.useCity(loc);
+    await vi.waitFor(()=>expect(web.firstVisit.pending()).toBe(false));
     const starts:number[]=[];
     for(const gl of web.S.goals){
       web.onboarding();
@@ -778,7 +957,8 @@ describe("Calendar checks stay in memory for one session",()=>{
       await cal.check();
       expect(cal.status()).toBe("offline");
       expect(cal.pending()).toBe(false);
-      expect(cal.panel()).toContain("these times may overlap your plans");
+      expect(cal.paused()).toBe(true);
+      expect(cal.panel()).toContain("Show times without checking");
       expect(web.BUSY).toEqual([]);
     }
     store.delete("obs_session_token");

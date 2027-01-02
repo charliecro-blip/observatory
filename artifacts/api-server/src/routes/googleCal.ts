@@ -256,9 +256,10 @@ export async function fetchGcalBusy(testerId: string, startIso: string, endIso: 
   }
 }
 
-// An explicit check in Astrowaves, using the same selection of calendars as
+// Astrowaves checks the same selection of calendars as
 // Compass. The caller cannot choose an arbitrary account or date range.
 router.get("/integrations/google-cal/waves-availability", async (req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
   const owner = req.get("x-tester-id");
   const token = req.get("x-session-token");
   if (!owner || !token || (await verifySession(owner, token)).state !== "valid") {

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Astrowaves">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="astrowaves-build" content="Web ae64f6f7">
+<meta name="astrowaves-build" content="Web ddf29ccd">
 <title>Astrowaves</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F3EEE4">
@@ -675,8 +675,6 @@ body:has(#fi-window[open]){overflow:hidden}
 .ff-reminder>summary{min-height:52px;justify-content:space-between}
 .ff-reminder[open]>summary .icon{transform:rotate(180deg)}
 .ff-reminder[open]{padding-bottom:8px}
-.ff .ff-weeklink:not(.btn){display:flex;align-items:center;gap:10px;min-height:56px;width:100%;padding:7px 0;color:var(--fv-blue);font-weight:600;text-align:left;border-bottom:1px solid var(--fv-rule)}
-.ff-weeklink .icon:last-child{margin-left:auto}
 .ff .fv-final .fv-cta:not(.btn){margin-top:17px}
 .fw h2{font:400 28px/1.14 var(--display);letter-spacing:-.012em;margin:2px 60px 0 0;text-wrap:balance}
 .fw .fw-name{color:var(--muted);font-size:17px;margin:9px 0 19px}
@@ -819,6 +817,59 @@ body:has(#fi-window[open]){overflow:hidden}
   .ff .fv-head:has(.fv-brand){padding-top:8px;margin-bottom:14px}
 }
 
+/* Keep the time, calendar status and the two immediate actions together. */
+.fv-meta,.fv-meta summary,.fv-meta .fv-check-link,.fv-footer,.fv-footer .fv-link,.wa-sheet .fv-link,.wa-primary,#fv-practical button{display:flex;align-items:center;justify-content:center}
+.fv-meta{gap:12px;flex-wrap:wrap;row-gap:0;margin-top:1px}
+.fv-meta .fv-duration{font-size:17px;padding-right:12px;border-right:1px solid var(--fv-rule);line-height:1.1}
+.fv-meta summary,.fv-meta .fv-check-link{font:540 16px/1.25 var(--text);color:var(--fv-blue);padding:0;gap:5px}
+.fv-meta summary .icon:first-child{color:var(--fv-water)}
+.fv-meta summary .icon:last-child{width:15px;height:15px}
+.fv-meta details[open] summary .icon:last-child{transform:rotate(180deg)}
+.fv-meta:has([open]) .fv-duration{display:none}
+.fv-meta .fi-calendar{margin:0 0 8px}
+.fv-final .fv-plot{margin-top:1px}
+#fv-practical{display:grid;grid-template-columns:1fr 1.13fr;gap:10px;margin:20px 0}
+#fv-practical button:not(.btn),.wa-primary{font:600 18px/1.2 var(--text);min-height:54px;border-radius:13px;gap:7px;padding:9px 6px;text-align:center}
+#fv-practical button .icon{width:21px;height:21px}
+#fv-practical [data-fv=remind]:not(.btn),.wa-primary{background:var(--fv-blue);color:var(--bg);text-decoration:none}
+#fv-practical [data-fv=calendar]:not(.btn){border:1.4px solid var(--fv-blue);color:var(--fv-blue)}
+.fv-footer{justify-content:space-between;gap:10px;margin-top:7px}
+.fv-footer .fv-link,.wa-sheet .fv-link{gap:7px;margin:0}
+.fv-footer .fv-link[data-fw]{color:var(--muted)}
+.fv-note .ff-reminder{border-bottom:0}
+.fi-wait{border-block:1px solid var(--fv-rule,var(--line));padding:2px 0 10px;margin-top:14px}
+.fi-wait button,.fv .fi-wait button:not(.btn),#wa-manage .fv-link{font:560 17px/1.25 var(--text);color:var(--accent);background:none;border:none;padding:5px 0;text-align:left;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.fi-wait button+button{margin-right:12px}
+.fi-wait button:first-of-type{margin-right:12px}
+.fv-open .fi-wait p,.fv-open .fi-wait{text-align:center}
+.wa-sheet h2{font:400 28px/1.18 var(--display);padding-right:62px;margin:4px 0 16px}
+.wa-sheet .wa-time{font-size:19px;margin-bottom:18px}
+.wa-time strong{font-size:22px}
+.wa-time span{display:block;font-size:16px;color:var(--muted)}
+.wa-sheet select{width:100%;margin-top:5px}
+.wa-sheet .fv-link,.wa-primary{width:100%;margin-top:10px}
+.wa-sheet .wa-primary{margin-top:20px}
+.wa-sheet .fv-link+.small,.wa-primary+.small{text-align:center;margin-top:5px;text-wrap:balance}
+.wa-sheet .fv-link[data-wa=file],.wa-sheet .fv-link[data-wa=compass]{padding-top:14px;border-top:1px solid var(--fv-rule);min-height:50px}
+.wa-sheet .wa-item{border-top:1px solid var(--fv-rule);padding-top:16px;margin-top:8px}
+.wa-sheet .wa-item .fv-link{justify-content:start;margin-top:0}
+.wa-sheet #wa-status:empty{display:none}
+.wa-sheet #wa-status{color:var(--fv-gold)}
+@media(max-width:380px){
+  #fv-practical{gap:8px}
+  #fv-practical button:not(.btn){font-size:17px;gap:5px}
+  #fv-practical button .icon{width:18px;height:18px}
+}
+@media(max-width:345px){
+  #fv-practical button .icon{display:none}
+  .fv-meta{column-gap:7px}
+  .fv-meta .fv-duration{font-size:16px;padding-right:7px}
+}
+@media(max-height:720px){
+  #fv-practical{margin-block:13px}
+  .fv-final .fv-axis{margin-bottom:9px}
+}
+
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -839,7 +890,7 @@ body:has(#fi-window[open]){overflow:hidden}
 </div></nav>
 <div id="layer"></div>
 
-<script src="./core.js?v=ae64f6f7"></script>
+<script src="./core.js?v=ddf29ccd"></script>
 <script>
 (function () {
 'use strict';
@@ -6249,7 +6300,8 @@ function createIntakeCalendar() {
   let status = 'off', active = null, revision = 0;
   // Keep the choice for retries and the week picker, even when the last
   // check expired or there were no all-day entries in its date range.
-  let skipAllDay = true;
+  let skipAllDay = true, automatic = true;
+  let pendingZone = '', draftRevision = null;
   let counter = 0, controller;
 
   function credentials() {
@@ -6262,6 +6314,8 @@ function createIntakeCalendar() {
   function reset(next) {
     controller?.abort();
     controller = null;
+    pendingZone = '';
+    draftRevision = null;
     counter++;
     active = null;
     status = next;
@@ -6282,9 +6336,16 @@ function createIntakeCalendar() {
       Array.isArray(check.busy) && check.busy.every(b => b && Number.isFinite(b.start) &&
         Number.isFinite(b.end) && b.start >= check.from && b.end <= check.until && b.end > b.start);
   }
-  function refresh() {
+  // Returning from a draft is not proof that it was saved. Refresh only
+  // the linked Google schedule, once, and let its busy times decide.
+  function openedDraft(){
+    if(active && !active.direct && status==='ready')draftRevision=revision;
+  }
+  function refresh(returning=false) {
+    if (pendingZone && pendingZone!==tz()) { reset('expired'); return true; }
     if (!active) return false;
     if (credentials()?.owner !== active.owner) reset('session');
+    else if (returning && draftRevision===revision) reset('expired');
     else if (active.zone !== tz() || Date.now() >= active.expires || Date.now() < active.started) reset('expired');
     else return false;
     return true;
@@ -6292,6 +6353,8 @@ function createIntakeCalendar() {
   function accept(data,owner,zone,started,skip,direct=null) {
     reset(data.connected?'ready':'compass');
     skipAllDay=skip;
+    // A one-time grant or file never turns into a different source on expiry.
+    automatic=!direct;
     BUSY=data.busy.map(b=>({title:'Busy',start:new Date(b.start),end:new Date(b.end),free:false}));
     active={owner,zone,started,from:data.from,until:data.until,checkedAt:data.checkedAt,allDay:data.allDay,direct,
       expires:Math.min(+Sky.localAt(new Date(),zone,24),Math.min(started,data.checkedAt)+lifetime)};
@@ -6333,12 +6396,17 @@ function createIntakeCalendar() {
     if(!modalSignal){
       skipAllDay = skip;
       reset('loading');
+      pendingZone=tz();
     }
     const id=counter, session=credentials(), zone=tz(), started=Date.now();
     const abort=new AbortController();
     const cancel=()=>abort.abort();
     const fail=next=>{
-      if(!modalSignal && id===counter)status=next;
+      if(!modalSignal && id===counter){
+        status=next;
+        pendingZone='';
+        revision++;
+      }
       return false;
     };
     if(modalSignal?.aborted)return false;
@@ -6369,6 +6437,21 @@ function createIntakeCalendar() {
       if(controller===abort)controller=null;
     }
   }
+  // One shared request for all the picks. A missed or canceled check
+  // must not let a provisional time slip onto the screen.
+  function prepare(ready){
+    refresh();
+    if(!S.loc || !S.goals.length || !automatic || !credentials() ||
+       (status!=='off' && status!=='expired'))return;
+    const request=check();
+    const pending=counter;
+    request.then(ok=>{
+      if(ok || pending===counter)ready();
+    });
+  }
+  function paused(){
+    return status==='loading'||status==='expired'||status==='offline'||status==='session';
+  }
   function optIn() {
     return `<label class="fi-check"><input type="checkbox" id="fi-include" ${skipAllDay?'':'checked'}>
       <span>Include all-day events</span></label>`;
@@ -6379,8 +6462,26 @@ function createIntakeCalendar() {
     if (status==='compass') return 'Using Compass plans only';
     return skipAllDay ? 'Using Compass plans and timed Google events' : 'Using Compass and Google Calendar';
   }
-  const expiredMessage='The last check expired. These times may overlap your plans.';
+  const expiredMessage='It’s time to check your calendar again.';
+  function shortLabel(){
+    if(!active)return 'Check my calendar';
+    if(active.direct)return names[active.direct.source.provider]+' checked';
+    return status==='compass'?'Compass plans checked':'Calendar checked';
+  }
+  function waiting(){
+    const message={
+      loading:'Checking your calendar…',
+      session:'We couldn’t access your Compass schedule.',
+      expired:expiredMessage,
+      offline:'We couldn’t check your calendar.'
+    }[status];
+    return `<div class="fi-wait" role="status"><p>${esc(message)}</p>
+      ${status==='loading'?'':`${credentials()&&automatic?'<button type="button" data-fi="check">Try again</button>':''}
+        <button type="button" data-fi="open" aria-haspopup="dialog">Choose a calendar</button>`}
+      <button type="button" data-fi="off">Show times without checking</button></div>`;
+  }
   function panel() {
+    if(paused())return waiting();
     const allDay = active?.allDay;
     const source=active?.direct?.source;
     const name=names[source?.provider] || 'Google Calendar';
@@ -6391,10 +6492,7 @@ function createIntakeCalendar() {
       : days ? 'All-day events in '+name+' cover '+days+' full '+(days===1?'day.':'days.')
       : 'An all-day event overlaps part of this week.';
     const label = {
-      off:'', loading:'Checking the next seven days…',
-      session:'These times don’t include your Compass plans. You can check Google Calendar here.',
-      offline:'We couldn’t check your calendar, so these times may overlap your plans.',
-      expired:expiredMessage,
+      off:'',
       compass:'We checked your Compass plans. Google Calendar isn’t connected.',
       ready:active ? (source ? 'Checked '+name+(source.mode==='file'?' file':source.mode==='link'?' link':'')+' at ' :
         (skipAllDay?'Checked Compass plans and timed Google events at ':'Checked Compass and Google Calendar at ')) + tm(new Date(active.checkedAt)) + '.' : ''
@@ -6405,13 +6503,14 @@ function createIntakeCalendar() {
       ${message?`<div class="fi-holds"><p>${esc(message)}</p></div>`:''}
       ${label?`<p>${esc(label)}</p>`:''}
       ${status==='ready'?button(skipAllDay?'include':'skip',skipAllDay?'Include all-day events':'Skip all-day events'):''}
-      ${status==='loading'?'':button('open',active?'Change calendar':'Check my calendar')}
+      ${button('open',active?'Change calendar':'Check my calendar')}
       ${source?.mode==='link'?button('reread','Check again'):active&&!source?button('check','Check again'):''}
       ${active?button('off','Ignore busy times'):''}
       ${status==='off'?'<small>We’ll skip all-day events.</small>':''}
     </div>`;
   }
   function want(on) {
+    automatic=on;
     if (!on) { skipAllDay=true; reset('off'); }
   }
   function includeAllDay(on) {
@@ -6419,8 +6518,9 @@ function createIntakeCalendar() {
     skipAllDay=!on;
     if (active || status==='loading') reset('expired');
   }
-  return {check, receive, refresh, panel, optIn, want, includeAllDay, closed, summary, names, expiredMessage,
-    owner:()=>credentials()?.owner, source:()=>active?.direct?.source,
+  return {check, prepare, paused, shortLabel, openedDraft, receive, refresh, panel, optIn, want, includeAllDay, closed, summary, names, expiredMessage,
+    credentials, owner:()=>credentials()?.owner,
+    automatic:()=>automatic && !!credentials(), source:()=>active?.direct?.source,
     status:()=>status, revision:()=>revision, checked:()=>!!active,
     covers:(start,end)=>!active || (+start>=active.from && +end<=active.until),
     pending:()=>status==='loading',
@@ -6994,7 +7094,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
   }
   function originals(){
     validate();
-    return calendar.pending()?[]:[...kept.values()];
+    return calendar.paused()?[]:[...kept.values()];
   }
   function conflict(p){
     return BUSY.some(b=>!b.free&&+b.start<+p.end&&+b.end>+p.start);
@@ -7089,7 +7189,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
     pg.minor=pg.minor.filter(m=>!pg.windows.some(w=>+w.start===Math.floor(+m.at/60000)*60000));
   }
   function invitation(){
-    return `<button type="button" data-fw="open" class="ff-weeklink">${art.time}<span>Fit this into my week</span>${art.arrow}</button>`;
+    return `<button type="button" data-fw="open" class="fv-link">Plan my week</button>`;
   }
   function open(skipWave=false,want){
     const gl=S.goals.find(g=>g.want===(want||(S.onboarded?WEEK_GOAL:''))) || selection.active();
@@ -7120,7 +7220,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
       ${others.length?`<p class="small">We’ll leave room for ${others.map(w=>'“'+esc(goalName(w.goal))+'”').join(' and ')} at the times you kept.</p>`:''}
       ${calendar.panel()}
       <p class="small" id="fw-feedback" role="status">${esc(feedback())}</p>
-      <button type="button" class="fv-cta" data-fw="see" ${cfg.enabled.length&&!calendar.pending()?'':'disabled'}>Show me times ${art.arrow}</button>
+      <button type="button" class="fv-cta" data-fw="see" ${cfg.enabled.length&&!calendar.paused()?'':'disabled'}>Show me times ${art.arrow}</button>
       ${kept.has(draft.goal.want)?'<button type="button" class="fv-link" data-fw="clear">Remove this schedule</button>':''}
       </div>`);
   }
@@ -7137,7 +7237,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
     cfg.count=+document.getElementById('fw-count').value;
     cfg.minutes=+document.getElementById('fw-mins').value;
     document.getElementById('fw-feedback').textContent=feedback();
-    layer.querySelector('[data-fw="see"]').disabled=!cfg.enabled.length || calendar.pending();
+    layer.querySelector('[data-fw="see"]').disabled=!cfg.enabled.length || calendar.paused();
   }
   function collect(){
     const {goal,settings,byDay}=draft;
@@ -7196,7 +7296,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
     const page=layer.querySelector('[data-week-page]')?.dataset.weekPage;
     if(!draft || !page)return;
     if(page==='edit'){edit();return}
-    if(calendar.pending()){
+    if(calendar.paused()){
       sheet(`<div class="fv fw" data-week-page="review"><h2>Next seven days</h2>${calendar.panel()}</div>`);
       return;
     }
@@ -7314,7 +7414,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
 
 // An activity and a city are enough to see a first wave. A saved chart
 // can inform the ideas, but choosing one never requires birth details.
-function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,currentWave,calendar,picksForSetup:selection}){
+function createFocusJourney({state,reminders,art,head,go,image,forActivity,arrow,pick,$,currentWave,calendar,picksForSetup:selection}){
   const reading=YouReading.intake;
   const model=weeklyFocusModel({P,Sky,Search:WaveSearch,read:reading.read});
   const week=createFocusWeek({model,art,currentWave,calendar,selection});
@@ -7517,7 +7617,7 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       <button type="button" class="fv-link" data-fv="own">Choose my own activity</button>
     </section>`;
   }
-  function result({gl,w,chart,comparison}){
+  function personal(gl,w){
     const idea=selection.ideaFor(gl);
     const backToIdeas=`<button class="fv-link" type="button" data-fv="ideas">See the other ideas</button>`;
     const chartOptions=`${isSample()?'':'<button type="button" class="fv-link" data-fv="replace-chart">Edit birth details</button>'}
@@ -7530,19 +7630,20 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
       ${backToIdeas}${chartOptions}</details>`;
     else personal=`<details class="ff-reminder"><summary>${isSample()?'What’s in the sample chart?':'What’s happening in my chart?'} ${art.down}</summary>
       ${YouReading.first(gl) || '<p>There’s no clear reading for this activity with the details you gave us.</p>'}${chartOptions}</details>`;
+    return personal+(isSample()?'<button class="fv-link" type="button" data-fv="replace-chart">Use my own chart</button>':'');
+  }
+  function result({gl,w,chart,comparison}){
+    const idea=selection.ideaFor(gl);
     const label=S.goals.length>1?'Your waves':'Your first wave';
     return head(fromIdeas?'ideas':'activity',where(label))+`<section class="fv-main fv-final">
       ${selection.heading(gl,idea?motif(idea.icon):art[image(actOf(gl))])}
       ${chart}
       <div id="fv-compare">${comparison}</div>
-      ${calendar.closed()?'':personal}
-      ${calendar.panel()}
+      ${w?'':calendar.panel()+personal(gl,w)}
       ${week.conflicts()}
-      ${calendar.closed()?personal:''}
-      ${week.invitation()}
-      <button class="fv-cta" type="button" data-act="ob-done">See my day ${arrow}</button>
-      ${w?`<button class="fv-link" type="button" data-fv="calendar">Calendar options for <span id="fv-stamp">${esc(tm(w.offered || w.at || w.start))}</span></button>`:''}
-      ${isSample()?'<button class="fv-link" type="button" data-fv="replace-chart">Use my own chart</button>':''}
+      <div class="fv-footer">${week.invitation()}
+        <button class="fv-link" type="button" data-act="ob-done">See my day ${arrow}</button>
+      </div>
     </section>`;
   }
   function handle(el){
@@ -7666,12 +7767,12 @@ function createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,cu
     const label=isSample()?'Sample chart · '+esc(S.loc.city):'Setup preview';
     return `<div class="ff-badge">
       <div class="between"><strong>${label}</strong><button class="ff-text" data-fi="restart">Restart</button><a class="fi-exit" href="./">Exit</a></div>
-      <span>Changes here last until you exit or refresh.</span>
+      <span>Changes here last until you exit or refresh.</span>${reminders()}
       ${calendar.closed() || (calendar.status()!=='off' && !calendar.checked())?calendar.panel():calendar.checked()?`<details><summary>${calendar.summary()}</summary>${calendar.panel()}</details>`:''}
       ${week.conflicts()}
       </div>`;
   }
-  return {start,current:week.current,preview:week.preview,prune:week.prune,chart,ideas,afterBirth,handle,result,where,badge,connected,returnIdeas,isSample,
+  return {start,current:week.current,preview:week.preview,prune:week.prune,chart,ideas,afterBirth,handle,result,personal,where,badge,connected,returnIdeas,isSample,
     shortcut:()=>`<button type="button" class="fv-link" id="ff-available" data-fv="early-week" ${(state.city??S.loc?.city)?'':'disabled'}>Choose days for this week</button>`,
     backTo:()=>fromIdeas?'ideas':'activity',busyFor:week.busyFor,available:week.available,
     today:week.today,week:week.openWeek,summary:week.summary,project:week.project,hasWeek:week.hasWeek,updateWeek:week.update};
@@ -7738,7 +7839,7 @@ function intakeCurve(list,from,to,compact=false) {
 
 // Picking, describing an activity and asking for ideas are alternate routes.
 // A checkbox always toggles a choice, even after an unfinished custom draft.
-function createIntakePicker({art,head,go,image,arrow,$,selection,journey,calendar,thumbnail}){
+function createIntakePicker({art,reminders,head,go,image,arrow,$,selection,journey,calendar,thumbnail,ready}){
   const examples=[
     ['first-draft','Write','pen'],['train-hard','Train','weight'],['deep-rest','Rest','flower']
   ];
@@ -7786,22 +7887,29 @@ function createIntakePicker({art,head,go,image,arrow,$,selection,journey,calenda
     const notes=[];
     if(journey.isSample())notes.push('These times use the sample chart.');
     if(calendar.checked())notes.push(calendar.summary()+'.');
-    else if(calendar.status()==='expired')notes.push(calendar.expiredMessage);
+    else if(calendar.automatic() && !S.goals.length)notes.push('We’ll check your Compass schedule when you choose an activity.');
     return notes.join(' ');
   }
   function previews(){
     if(S.onboarded||OB.step!==0)return;
     journey.prune();
+    if(S.loc && S.goals.length)calendar.prepare(ready);
     const note=$('fv-context');
     if(note)note.textContent=context();
     const revision=calendar.revision(),city=S.loc;
     const changed=revision!==lastRevision;
     lastRevision=revision;
+    const waiting=calendar.paused() && S.loc && S.goals.length;
+    const feedback=$('fv-check');
+    if(feedback)feedback.innerHTML=waiting?calendar.panel():'';
+    const next=$('fv-next');
+    if(next)next.hidden=!!waiting;
     if(!S.loc || !S.goals.length)return;
     lastMinute=Math.ceil(Date.now()/60000);
     for(const gl of S.goals){
       const target=$('fv-reply-'+gl.want);
       if(!target)continue;
+      if(waiting){target.textContent='';continue}
       if(changed)target.textContent='Finding a time…';
       journey.preview(gl,pg=>{
         if(!target.isConnected || OB.step!==0 || S.onboarded || !S.goals.includes(gl) ||
@@ -7823,6 +7931,7 @@ function createIntakePicker({art,head,go,image,arrow,$,selection,journey,calenda
         <button type="button" data-fv="custom" id="fv-custom"><span aria-hidden="true">+</span> Add your own</button>
       </div>
       <p id="fv-problem" class="small" role="alert"></p>
+      <div id="fv-check"></div>
       ${S.goals.length?`<button type="button" data-fv="continue" id="fv-next" class="fv-cta">${selection.nextLabel()} ${arrow}</button>`:''}
       ${full?'':'<button type="button" class="fv-link fv-help" data-fv="ideas">Help me choose</button>'}`;
   }
@@ -7835,6 +7944,7 @@ function createIntakePicker({art,head,go,image,arrow,$,selection,journey,calenda
       <div id="fv-actions">${actions()}</div>
       <p id="fv-context" class="small ff-privacy" role="status">${esc(context())}</p>
       <p class="small ff-privacy">Your choices last until you exit or refresh.</p>
+      ${reminders()}
     </section>`;
   }
   function update(focus,added=false){
@@ -7952,13 +8062,367 @@ function createIntakePicker({art,head,go,image,arrow,$,selection,journey,calenda
         $('fv-words')?.focus({preventScroll:true});
         break;
       case 'continue':
-        if(S.goals.length)journey.start(false);
+        if(S.goals.length&&!calendar.paused())journey.start(false);
         break;
       default:return false;
     }
     return true;
   }
   return {opening,editor,handle,refresh};
+}
+
+// A wave is one request for this browser. The /waves/ worker has its own
+// subscription and never enables Compass's recurring notifications.
+function createIntakeReminders(calendar,changed){
+  const storage='astrowaves-alerts-v1', root='/waves/reminders/';
+  const path='/api/waves/reminders';
+  const byId=new Map();
+  const capable=()=>!!(calendar.owner() && window.isSecureContext && window.caches &&
+    navigator.serviceWorker && window.PushManager && window.crypto?.randomUUID &&
+    window.Notification && window.Notification.permission!=='denied');
+  const mine=r=>r.owner===calendar.owner() && r.start-r.lead*60000>Date.now();
+  const list=()=>[...byId.values()].filter(mine).sort((a,b)=>a.start-b.start);
+  const existing=(start,label)=>list().find(r=>r.start===+start && r.label===label);
+  const same=session=>{
+    const current=calendar.credentials();
+    return session && current?.owner===session.owner && current.token===session.token;
+  };
+  async function request(session,method,id='',payload){
+    if(!same(session))throw Error('session');
+    const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),12000);
+    try{
+      const response=await fetch(path+id,{
+        method,signal:abort.signal,cache:'no-store',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',
+        headers:{'x-tester-id':session.owner,'x-session-token':session.token,'content-type':'application/json'},
+        body:payload?JSON.stringify(payload):undefined
+      });
+      if(!same(session))throw Error('session');
+      return response;
+    } finally {clearTimeout(timer)}
+  }
+  async function load(){
+    const session=calendar.credentials();
+    if(!session || !window.caches || !await window.caches.has(storage))return;
+    const cache=await window.caches.open(storage);
+    const saved=[];
+    for(const key of await cache.keys()){
+      const r=await (await cache.match(key))?.json();
+      if(!r || r.start+60000<=Date.now()){await cache.delete(key);continue}
+      if(mine(r))saved.push(r);
+    }
+    if(!saved.length)return;
+    const response=await request(session,'GET');
+    if(!response.ok)return;
+    const {ids}=await response.json();
+    if(!same(session)||!Array.isArray(ids))return;
+    for(const r of saved){
+      if(ids.includes(r.id))byId.set(r.id,r);
+      else await cache.delete(root+r.id);
+    }
+    changed();
+  }
+  // Registration.ready can refer to Compass's worker for the root scope
+  // on the first visit. Wait for this registration's own active instance.
+  async function device(){
+    const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),10000);
+    let publicKey;
+    try {
+      const key=await fetch('/api/push/vapid-key',{cache:'no-store',mode:'same-origin',redirect:'error',signal:abort.signal});
+      if(!key.ok)throw Error('device');
+      publicKey=(await key.json()).publicKey;
+    } finally {clearTimeout(timer)}
+    const reg=await navigator.serviceWorker.register('/waves/reminder-worker.js',
+      {scope:'/waves/',updateViaCache:'none'});
+    if(!reg.active){
+      const worker=reg.installing||reg.waiting;
+      if(!worker)throw Error('device');
+      await new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>finish(false),10000);
+        const check=()=>{
+          if(worker.state==='activated')finish(true);
+          else if(worker.state==='redundant')finish(false);
+        };
+        function finish(ok){
+          clearTimeout(timeout);worker.removeEventListener('statechange',check);
+          if(ok)resolve();else reject(Error('device'));
+        }
+        worker.addEventListener('statechange',check);check();
+      });
+    }
+    const subscription=await reg.pushManager.getSubscription() ||
+      await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
+    const {endpoint,keys}=subscription.toJSON();
+    return {endpoint,keys};
+  }
+  async function schedule({start,label,lead},valid){
+    const session=calendar.credentials();
+    if(!capable()||!session)throw Error('device');
+    // Request permission directly inside the Set reminder click, never
+    // while rendering a preview, opening a sheet or choosing an activity.
+    const notifications=window.Notification;
+    if(notifications.permission!=='granted' && await notifications.requestPermission()!=='granted')throw Error('denied');
+    const subscription=await device();
+    const cache=await window.caches.open(storage);
+    if(!same(session)||!valid() || start-lead*60000<=Date.now())throw Error('expired');
+    const r={id:window.crypto.randomUUID(),owner:session.owner,start,label,lead};
+    await cache.put(root+r.id,new Response(JSON.stringify(r)));
+    let response;
+    try {
+      response=await request(session,'PUT','/'+r.id,{start,lead,subscription});
+    } catch {
+      // If the reply was lost, check whether the save went through. An
+      // ambiguous result is still cancelable, never a second automatic send.
+      const check=await request(session,'GET').catch(()=>null);
+      const data=check?.ok?await check.json().catch(()=>null):null;
+      if(!data?.ids){
+        r.unconfirmed=true;
+        byId.set(r.id,r);
+        changed();
+        return r;
+      }
+      response={ok:data.ids.includes(r.id)};
+    }
+    if(!response.ok){
+      await cache.delete(root+r.id);
+      throw Error(response.status===429?'full':'device');
+    }
+    byId.set(r.id,r);
+    changed();
+    return r;
+  }
+  async function cancel(id){
+    const record=byId.get(id);
+    if(!record || !mine(record))throw Error('expired');
+    const response=await request(calendar.credentials(),'DELETE','/'+id);
+    if(!response.ok && response.status!==404)throw Error('cancel');
+    byId.delete(id);
+    await window.caches.open(storage).then(cache=>cache.delete(root+id)).catch(()=>{});
+    changed();
+    return response.ok;
+  }
+  navigator.serviceWorker?.addEventListener('message',event=>{
+    if(byId.delete(event.data?.waveDelivered))changed();
+  });
+  return {load,capable,schedule,existing,cancel,list};
+}
+
+// Share the selected session only when the person chooses a destination.
+// Calendar descriptions never inherit a wave's chart or its explanation.
+function waveGoogleDraft({label,start,minutes,zone}){
+  const params=new URLSearchParams({action:'TEMPLATE',text:label,
+    dates:icsStamp(start)+'/'+icsStamp(start+minutes*60000),stz:zone,etz:zone});
+  return 'https://calendar.google.com/calendar/r/eventedit?'+params;
+}
+
+function waveDuration(minutes){
+  return minutes%60 ? minutes+' min' : minutes===60?'1 hour':minutes/60+' hours';
+}
+
+function waveCalendarFile({label,start,minutes,want},lead=null){
+  const reminder=lead!==null;
+  const title=icsText(label);
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Astrowaves//EN','BEGIN:VEVENT',
+    'UID:'+(reminder?'reminder':'event')+'-'+want.replace(/[^a-z0-9-]/gi,'')+'-'+start+'@astrowaves',
+    'DTSTAMP:'+icsStamp(new Date()),'DTSTART:'+icsStamp(start),
+    'DTEND:'+icsStamp(start+(reminder?1:minutes)*60000),'SUMMARY:'+title,
+    'TRANSP:'+(reminder?'TRANSPARENT':'OPAQUE')];
+  if(reminder)lines.push('BEGIN:VALARM','TRIGGER:'+(lead?'-PT'+lead+'M':'PT0S'),
+    'ACTION:DISPLAY','DESCRIPTION:'+title,'END:VALARM');
+  lines.push('END:VEVENT','END:VCALENDAR');
+  // Fold long custom names at UTF-8 character boundaries, including the
+  // leading space on a continuation line in the 75-octet limit.
+  const encoder=new TextEncoder();
+  return lines.map(line=>{
+    let out='',length=0;
+    for(const c of line){
+      const size=encoder.encode(c).length;
+      if(length+size>75){out+='\r\n ';length=1}
+      out+=c;length+=size;
+    }
+    return out;
+  }).join('\r\n')+'\r\n';
+}
+
+function createWaveActions({art,$,calendar,current,refresh,busyFor}){
+  const reminders=createIntakeReminders(calendar,update);
+  const leads=[0,5,10,15,30,60];
+  const icon=d=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const bell=icon('M6 10a6 6 0 0 1 12 0c0 5 2 5 2 7H4c0-2 2-2 2-7ZM10 20q2 2 4 0M12 2v2');
+  const date=icon('M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3ZM3 10h18M8 3v4m8-4v4M9 15h6m-3-3v6');
+  const status=message=>{if($('wa-status'))$('wa-status').textContent=message};
+  const day=start=>parts(start,{weekday:'short',month:'short',day:'numeric'});
+  const stamp=start=>esc(day(start)+' · '+tm(start));
+  const name=w=>goalName(w.goal.mine);
+  const minutesLeft=start=>leads.filter(n=>start-n*60000>Date.now());
+  let choice=null;
+  let submitting=false;
+  function buttons(){
+    const w=current();
+    if(!w)return '';
+    const saved=reminders.existing(w.start,name(w));
+    return `<button type="button" data-fv="remind" aria-haspopup="dialog">
+        ${saved?art.check:bell} ${saved?(saved.unconfirmed?'Check reminder':'Reminder set'):'Remind me'}</button>
+      <button type="button" data-fv="calendar" aria-haspopup="dialog">${date} Add to calendar</button>`;
+  }
+  function manageLink(){
+    return `<div id="wa-manage" ${reminders.list().length?'':'hidden'}>
+      <button class="fv-link" type="button" data-wa="manage" aria-haspopup="dialog">My reminders</button></div>`;
+  }
+  function update(){
+    const bar=$('fv-practical');
+    if(bar && current())bar.innerHTML=buttons();
+    if($('wa-manage'))$('wa-manage').hidden=!reminders.list().length;
+  }
+  reminders.load().catch(()=>{});
+  function fits(c,minutes=c.minutes){
+    const end=c.start+minutes*60000;
+    return Number.isInteger(minutes) && minutes>0 && minutes<=240 &&
+      calendar.covers(c.start,end) && P.fitsSession(c.want,c.start,end,c.zone,S.wake,S.sleep) &&
+      !busyFor(c.row.goal.mine).some(b=>!b.free && +b.start<end && +b.end>c.start);
+  }
+  function currentTime(c){
+    if(!c||c.row!==current()||calendar.refresh()||calendar.paused()||calendar.revision()!==c.revision||
+       c.start<=Date.now()||tz()!==c.zone){
+      closeSheet();refresh();
+      toast('Choose a time from the updated wave.');
+      return false;
+    }
+    if(!fits(c)){
+      const message='Choose a shorter session or a different time.';
+      if($('wa-status'))status(message);else toast(message);
+      return false;
+    }
+    return true;
+  }
+  function show(title,body){
+    sheet(`<section class="fv wa-sheet"><h2>${title}</h2>${body}
+      <p id="wa-status" role="status" class="small"></p></section>`);
+  }
+  function summary(c,end=false){
+    return `<p class="wa-time"><strong>${esc(c.label)}</strong><br>${stamp(c.start)}${end?' – '+esc(tm(c.start+c.minutes*60000)):''}
+      <span>${esc(c.city)}</span></p>`;
+  }
+  function event(c){
+    const lengths=[...new Set([15,20,30,45,60,90,120,180,c.minutes])].sort((a,b)=>a-b);
+    const options=lengths.map(n=>`<option value="${n}" ${n===c.minutes?'selected':''} ${fits(c,n)?'':'disabled'}>${esc(waveDuration(n))}</option>`).join('');
+    show('Add to calendar',`<div id="wa-summary">${summary(c,true)}</div>
+      <label for="wa-duration">Duration</label>
+      <select id="wa-duration">${options}</select>
+      <a class="wa-primary" data-wa="google" href="${esc(waveGoogleDraft(c))}" target="_blank" rel="noopener noreferrer">Open Google Calendar ${art.arrow}</a>
+      <p class="small">Review the event in Google Calendar and choose Save.</p>
+      <button class="fv-link" type="button" data-wa="file">Download calendar file</button>
+      <p class="small">Open the file in Apple Calendar, Outlook or another calendar app to add it.</p>
+      <button class="fv-link" type="button" data-wa="compass">Review in Compass ${art.arrow}</button>`);
+  }
+  function reminder(c,reason=''){
+    const saved=reminders.existing(c.start,c.label);
+    if(saved){
+      show(saved.unconfirmed?'Check reminder':'Reminder set',summary(c)+cancelRow(saved,false));
+      return;
+    }
+    const available=minutesLeft(c.start);
+    const lead=available.includes(c.lead)?c.lead:available.filter(n=>n<=10).at(-1);
+    if(lead===undefined){currentTime(c);return}
+    c.lead=lead;
+    const here=reminders.capable() && !reason;
+    const leadText=n=>!n?'At the start':n===60?'1 hour before':n+' minutes before';
+    show('Remind me',summary(c)+`<label for="wa-lead">When</label>
+      <select id="wa-lead">${available.map(n=>`<option value="${n}" ${n===lead?'selected':''}>${leadText(n)} · ${esc(tm(c.start-n*60000))}</option>`).join('')}</select>
+      ${here?`<p class="small">Get one browser notification with the activity name and time, even after you leave setup.</p>
+        <button type="button" class="fv-cta" data-wa="set">Set reminder</button>`:
+        `<p class="small">${esc(reason||'Browser reminders aren’t available here.')} Open the file in your calendar to add a reminder that leaves you marked free.</p>
+        <button type="button" class="fv-cta" data-wa="alarm">Download reminder</button>`}`);
+  }
+  function cancelRow(r,full){
+    const when=r.unconfirmed?'We couldn’t confirm this reminder. You can still cancel it.':
+      'One browser notification at '+tm(r.start-r.lead*60000)+'.';
+    return `<div class="wa-item">${full?`<strong>${esc(r.label)}</strong><div>${stamp(r.start)}</div>`:''}
+      <p class="small">${esc(when)}</p>
+      <button type="button" class="fv-link" data-wa="cancel" data-id="${esc(r.id)}">Cancel reminder</button></div>`;
+  }
+  function manage(){
+    choice=null;
+    const all=reminders.list();
+    if(!all.length){closeSheet();update();return}
+    show('My reminders',all.map(r=>cancelRow(r,true)).join(''));
+  }
+  function open(kind){
+    const row=current();
+    if(!row)return;
+    choice={row,label:name(row),want:row.goal.want,start:+row.start,minutes:row.goal.dur,
+      revision:calendar.revision(),zone:tz(),city:S.loc.city};
+    if(!currentTime(choice))return;
+    if(kind==='remind')reminder(choice);
+    else event(choice);
+  }
+  function download(c,lead){
+    const blob=new Blob([waveCalendarFile(c,lead)],{type:'text/calendar;charset=utf-8'});
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);link.download=lead===null?'astrowaves.ics':'astrowaves-reminder.ics';
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    status('Open the downloaded file in your calendar to finish.');
+  }
+  async function send(c,button){
+    if(submitting)return;
+    submitting=true;button.disabled=true;
+    if($('wa-lead'))$('wa-lead').disabled=true;
+    status('Setting your reminder…');
+    try {
+      const saved=await reminders.schedule(c,()=>button.isConnected && c===choice && currentTime(c));
+      if(button.isConnected && c===choice)reminder(c);
+      else toast(saved.unconfirmed?'Check My reminders to see whether it was saved.':'Reminder set for '+tm(saved.start-saved.lead*60000)+'.');
+    } catch(error){
+      if(!button.isConnected || c!==choice)return;
+      if(error.message==='expired'){reminder(c);status('Choose a reminder time that’s still ahead.');return}
+      const why=error.message==='denied'?'Notifications are off for this browser.':
+        error.message==='full'?'You have 21 reminders pending.':'We couldn’t set a browser reminder.';
+      reminder(c,why);
+    } finally {submitting=false}
+  }
+  async function cancel(button){
+    button.disabled=true;
+    try {
+      const canceled=await reminders.cancel(button.dataset.id);
+      if(button.isConnected){
+        if(!choice && reminders.list().length)manage();
+        else closeSheet();
+      }
+      toast(canceled?'Reminder canceled.':'This reminder is no longer pending.');
+    } catch {
+      if(button.isConnected){button.disabled=false;status('We couldn’t cancel the reminder. Try again.')}
+    }
+  }
+  document.addEventListener('change',e=>{
+    if(!choice)return;
+    if(e.target.id==='wa-lead')choice.lead=+e.target.value;
+    if(e.target.id!=='wa-duration')return;
+    choice.minutes=+e.target.value;
+    if(!currentTime(choice))return;
+    $('wa-summary').innerHTML=summary(choice,true);
+    layer.querySelector('[data-wa="google"]').href=waveGoogleDraft(choice);
+  });
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('[data-wa]');
+    if(!button)return;
+    const action=button.dataset.wa, c=choice;
+    if(action==='manage'){manage();return}
+    if(action==='cancel'){cancel(button);return}
+    if(!currentTime(c)){e.preventDefault();return}
+    if(action==='set'||action==='alarm'){
+      if(!minutesLeft(c.start).includes(c.lead)){reminder(c);status('Choose a reminder time that’s still ahead.');return}
+      if(action==='set')send(c,button);
+      else download(c,c.lead);
+    }
+    if(action==='google')calendar.openedDraft();
+    if(action==='file')download(c,null);
+    if(action==='compass'){
+      const w=c.row.id?c.row:{...c.row,id:'find:'+c.want+':'+c.start,oneOff:true};
+      goToCompass(w,c.minutes,c.start);
+    }
+  });
+  return {buttons,manageLink,open};
 }
 
 if (INTAKE) P=intakePlanner(P);
@@ -7986,8 +8450,12 @@ function createFirstVisit() {
     ${where ? `<span class="fv-indicator">${esc(where)}</span>` : ''}
     <a class="fi-exit" href="./" aria-label="Exit setup">Exit</a>
   </header>`;
-  const journey = createFocusJourney({state,art,head,go,image,forActivity,arrow,pick,$,calendar,picksForSetup,currentWave:()=>plot?.list[cursor]});
-  const picker=createIntakePicker({art,head,go,image,arrow,$,selection:picksForSetup,journey,calendar,thumbnail});
+  let plot=null, cursor=0;
+  const current=()=>plot?.list[cursor];
+  const actions=createWaveActions({art,$,calendar,current,refresh:refreshView,
+    busyFor:gl=>journey.busyFor(gl)});
+  const journey = createFocusJourney({state,reminders:actions.manageLink,art,head,go,image,forActivity,arrow,pick,$,calendar,picksForSetup,currentWave:current});
+  const picker=createIntakePicker({art,reminders:actions.manageLink,head,go,image,arrow,$,selection:picksForSetup,journey,calendar,thumbnail,ready:refreshView});
   function forActivity(){
     return `<div class="fv-choices">${S.goals.map(gl=>`<div class="fv-for">${art[image(actOf(gl))]}<span>${esc(goalName(gl))}</span></div>`).join('')}</div>`;
   }
@@ -8007,7 +8475,6 @@ function createFirstVisit() {
       ${navigator.geolocation ? '<button type="button" class="fv-link" data-act="ob-geo">Use my location instead</button>' : ''}
     </section>`;
   }
-  let plot=null, cursor=0;
   function dayPlot(w,compact=false){
     const instant=new Date(compassStart(w)), pg=w.goal;
     const offset=localHour(instant)<S.wake && S.sleep>24 ? -24 : 0;
@@ -8032,8 +8499,7 @@ function createFirstVisit() {
     const when=dayName(w.start)+' in '+(S.loc.city==='Where you are'?'your time zone':S.loc.city);
     return `<div class="fv-when">
       <button class="fv-date" type="button" data-fv="city" aria-label="${esc(when)}. Change city or hours">${esc(when)} ${art.down}</button>
-      <div class="fv-big">${esc(hm(w.start))}<small> ${ap(w.start)}</small></div>
-      <span class="fv-duration">${esc(durationLabel(w.goal.dur))}</span></div>`;
+      <div class="fv-big">${esc(hm(w.start))}<small> ${ap(w.start)}</small></div></div>`;
   }
   function pin(){
     const p=plot.points[cursor],x=16+p.x,y=89-p.height;
@@ -8085,6 +8551,7 @@ function createFirstVisit() {
           ${ordinary && link && !sameCrossing ? `<p>${esc(link)}</p>` : ''}
           ${effect ? `<p>${esc(effect)}</p>` : !personal ? `<p>This time fits ${esc(durationLabel(w.goal.dur))} for “${esc(fallback)}” within your waking hours.</p>` : ''}
           ${personal}
+          ${journey.personal(mine,w)}
           <p class="small muted">Each dot marks a possible start. Higher dots mean more support for this activity.</p>
         </details>
         ${issues.length?`<p class="fv-flag">${esc(issues.join(' '))}</p>`:''}
@@ -8099,11 +8566,18 @@ function createFirstVisit() {
         <div id="fv-when" aria-live="polite" aria-atomic="true">${selected()}</div>
         ${browse?`<button type="button" data-fv="next" aria-label="Later wave" ${cursor+1===list.length?'disabled':''}>${art.arrow}</button>`:''}
       </div>
+      <div class="fv-meta">
+        <span class="fv-duration">${esc(waveDuration(list[cursor].goal.dur))}</span>
+        ${calendar.checked()?`<details><summary>${art.check} ${esc(calendar.shortLabel())} ${art.down}</summary>
+          ${calendar.panel()}</details>`:
+          '<button class="fv-check-link" type="button" data-fi="open" aria-haspopup="dialog">Check my calendar</button>'}
+      </div>
       <div class="fv-plot">
         <svg viewBox="0 0 360 90" aria-hidden="true">${svg}<g id="fv-pin">${pin()}</g></svg>
         ${browse ? `<input type="range" id="fv-seek" min="0" max="${list.length-1}" step="1" value="${cursor}" aria-label="Compare start times" aria-valuetext="${esc(tm(list[cursor].start))}">`:''}
       </div>
       <div class="fv-axis"><span>${esc(tm(from))}</span><span>${browse ? 'Slide to compare '+list.length+' times' : ''}</span><span>${esc(tm(to))}</span></div>
+      <div id="fv-practical">${actions.buttons()}</div>
       <div id="fv-detail">${detail()}</div>
     </section>`;
   }
@@ -8112,7 +8586,7 @@ function createFirstVisit() {
     cursor=Math.min(plot.list.length-1,Math.max(0,idx));
     const field=$('fv-seek');
     field.value=String(cursor);field.setAttribute('aria-valuetext',tm(plot.list[cursor].start));
-    if ($('fv-stamp')) $('fv-stamp').textContent=tm(plot.list[cursor].start);
+    if ($('fv-practical')) $('fv-practical').innerHTML=actions.buttons();
     $('fv-pin').innerHTML=pin();$('fv-when').innerHTML=selected();
     const wasOpen=$('fv-detail').querySelector('details')?.open;
     $('fv-detail').innerHTML=detail();
@@ -8166,6 +8640,12 @@ function createFirstVisit() {
   function result(){
     const gl=picksForSetup.active();
     if(!gl)return picker.opening();
+    calendar.prepare(refreshView);
+    if(calendar.paused()){
+      OB.firstSuggestion=null; plot=null; cursor=0;
+      return head(journey.backTo(),journey.where('Your first wave'))+
+        `<section class="fv-main fv-final"><h1>${esc(goalName(gl))}</h1>${calendar.panel()}</section>`;
+    }
     const w=firstPick(journey.current(gl));
     OB.firstSuggestion=w || null;
     plot=w ? dayPlot(w) : null;
@@ -8244,17 +8724,7 @@ function createFirstVisit() {
       }
       case 'prev':choose(cursor-1);break;
       case 'next':choose(cursor+1);break;
-      case 'calendar':{
-        const row=plot.list[cursor];
-        if (+row.start < Date.now()-60000) {render();toast('That time has passed.');break;}
-        if (row===plot.first) calendarSheet(OB.firstSuggestion);
-        else {
-          const w={...row,id:'find:'+row.goal.want+':'+(+row.start),at:row.start,oneOff:true};
-          FOUND[w.id]=w;
-          calendarSheet(w);
-        }
-        break;
-      }
+      case 'calendar':case 'remind':actions.open(el.dataset.fv);break;
     }
   });
   // The input exposes each candidate as a key stop, while the pointer
@@ -8289,7 +8759,9 @@ function createFirstVisit() {
     journey.updateWeek();
   }
   async function check(skip) {
-    await calendar.check(skip);
+    const result=calendar.check(skip);
+    refreshView();
+    await result;
     refreshView();
   }
   let checkCity=false;
@@ -8300,8 +8772,14 @@ function createFirstVisit() {
     if(checkCity)openIntakeCalendar(calendar,art,refreshView,{fromCity:true});
     else render();
   }
-  function expire() {
-    if(calendar.refresh())refreshView();
+  function refreshCalendar(returning=false){
+    const changed=calendar.refresh(returning);
+    if(!document.hidden && (S.onboarded||OB.step===3))calendar.prepare(refreshView);
+    return changed;
+  }
+  function expire(e) {
+    if(document.hidden)return;
+    if(refreshCalendar(!!e))refreshView();
     else picker.refresh();
   }
   document.addEventListener('click', e=>{
@@ -8332,6 +8810,7 @@ function createFirstVisit() {
     }
   });
   window.addEventListener('pageshow', expire);
+  window.addEventListener('focus', expire);
   document.addEventListener('visibilitychange', expire);
   setInterval(expire,15000);
   function commit(update,expected,version) {
@@ -8348,8 +8827,8 @@ function createFirstVisit() {
     if (!birth.time) delete chart.Moon;
     return chart;
   }
-  return {page,...journey,cityChosen,refresh:calendar.refresh,commit,positions,
-    covers:(start,end)=>calendar.covers(start,end)&&journey.available(start,end),pending:calendar.pending,closed:calendar.closed};
+  return {page,...journey,cityChosen,refresh:refreshCalendar,commit,positions,
+    covers:(start,end)=>calendar.covers(start,end)&&journey.available(start,end),pending:calendar.paused,closed:calendar.closed};
 }
 
 if (COMPASS_WEB || (HOST && HOST.native)) {

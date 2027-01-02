@@ -31,7 +31,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
   }
   function originals(){
     validate();
-    return calendar.pending()?[]:[...kept.values()];
+    return calendar.paused()?[]:[...kept.values()];
   }
   function conflict(p){
     return BUSY.some(b=>!b.free&&+b.start<+p.end&&+b.end>+p.start);
@@ -126,7 +126,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
     pg.minor=pg.minor.filter(m=>!pg.windows.some(w=>+w.start===Math.floor(+m.at/60000)*60000));
   }
   function invitation(){
-    return `<button type="button" data-fw="open" class="ff-weeklink">${art.time}<span>Fit this into my week</span>${art.arrow}</button>`;
+    return `<button type="button" data-fw="open" class="fv-link">Plan my week</button>`;
   }
   function open(skipWave=false,want){
     const gl=S.goals.find(g=>g.want===(want||(S.onboarded?WEEK_GOAL:''))) || selection.active();
@@ -157,7 +157,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
       ${others.length?`<p class="small">We’ll leave room for ${others.map(w=>'“'+esc(goalName(w.goal))+'”').join(' and ')} at the times you kept.</p>`:''}
       ${calendar.panel()}
       <p class="small" id="fw-feedback" role="status">${esc(feedback())}</p>
-      <button type="button" class="fv-cta" data-fw="see" ${cfg.enabled.length&&!calendar.pending()?'':'disabled'}>Show me times ${art.arrow}</button>
+      <button type="button" class="fv-cta" data-fw="see" ${cfg.enabled.length&&!calendar.paused()?'':'disabled'}>Show me times ${art.arrow}</button>
       ${kept.has(draft.goal.want)?'<button type="button" class="fv-link" data-fw="clear">Remove this schedule</button>':''}
       </div>`);
   }
@@ -174,7 +174,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
     cfg.count=+document.getElementById('fw-count').value;
     cfg.minutes=+document.getElementById('fw-mins').value;
     document.getElementById('fw-feedback').textContent=feedback();
-    layer.querySelector('[data-fw="see"]').disabled=!cfg.enabled.length || calendar.pending();
+    layer.querySelector('[data-fw="see"]').disabled=!cfg.enabled.length || calendar.paused();
   }
   function collect(){
     const {goal,settings,byDay}=draft;
@@ -233,7 +233,7 @@ function createFocusWeek({model,art,currentWave,calendar,selection}){
     const page=layer.querySelector('[data-week-page]')?.dataset.weekPage;
     if(!draft || !page)return;
     if(page==='edit'){edit();return}
-    if(calendar.pending()){
+    if(calendar.paused()){
       sheet(`<div class="fv fw" data-week-page="review"><h2>Next seven days</h2>${calendar.panel()}</div>`);
       return;
     }

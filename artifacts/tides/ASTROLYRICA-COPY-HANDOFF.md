@@ -12,7 +12,7 @@ shapes, rewritten in the Astrolyrica voice. Keys and structure are load-bearing
 
 ## Astrowaves · Try the new setup on the web
 
-Choose up to three activities from the list, in your own words, or with Help me choose. With a saved city, each selected row shows its next suggested time. You can check your calendar and compare times with a birth chart from the wave. Help me choose uses the same chart readings as You and offers three general ideas without a chart.
+Choose up to three activities from the list, in your own words, or with Help me choose. With a saved city, each selected row shows its next suggested time. For a signed-in Compass user, the first suggestions already use their plans and linked Google calendars. The wave shows the duration and calendar status above the graph, then offers a one-time reminder and a calendar draft. “Why this time?” includes the birth chart reading. Help me choose uses the same chart readings as You and offers three general ideas without a chart.
 
 ### Choosing activities
 
@@ -21,6 +21,7 @@ Choose up to three activities from the list, in your own words, or with Help me 
 - Write
 - Train
 - Rest
+- We’ll check your Compass schedule when you choose an activity.
 - Finding a time…
 - Open wave for details
 - No time this week
@@ -167,10 +168,17 @@ Choose up to three activities from the list, in your own words, or with Help me 
 - Using Compass plans and timed Google events
 - Using Compass and Google Calendar
 - Your calendar has no openings left in the next seven days.
-- These times don’t include your Compass plans. You can check Google Calendar here.
 - We checked your Compass plans. Google Calendar isn’t connected.
-- We couldn’t check your calendar, so these times may overlap your plans.
-- The last check expired. These times may overlap your plans.
+- Calendar checked
+- Compass plans checked
+- {calendar} checked
+- Checking your calendar…
+- We couldn’t access your Compass schedule.
+- We couldn’t check your calendar.
+- It’s time to check your calendar again.
+- Try again
+- Choose a calendar
+- Show times without checking
 - Check again
 - Ignore busy times
 - Would my first pick change?
@@ -189,7 +197,7 @@ Choose up to three activities from the list, in your own words, or with Help me 
 - We’ll use these details for this preview only.
 - Update my wave
 - Why this activity this week?
-- Fit this into my week
+- See my day
 - Plan my week
 - Which days work?
 - Show me times
@@ -204,6 +212,48 @@ Choose up to three activities from the list, in your own words, or with Help me 
 - What else fits this week?
 - Try this once
 - Add to my activities
+
+### Keeping a time during setup
+
+- Remind me
+- When
+- At the start · {time}
+- {minutes} minutes before · {time}
+- 1 hour before · {time}
+- Get one browser notification with the activity name and time, even after you leave setup.
+- Set reminder
+- Setting your reminder…
+- Reminder set
+- Reminder set for {time}.
+- My reminders
+- One browser notification at {time}.
+- Cancel reminder
+- Reminder canceled.
+- This reminder is no longer pending.
+- We couldn’t cancel the reminder. Try again.
+- Check reminder
+- We couldn’t confirm this reminder. You can still cancel it.
+- Check My reminders to see whether it was saved.
+- Choose a reminder time that’s still ahead.
+- Browser reminders aren’t available here.
+- Notifications are off for this browser.
+- You have 21 reminders pending.
+- We couldn’t set a browser reminder.
+- Open the file in your calendar to add a reminder that leaves you marked free.
+- Download reminder
+- Astrowaves
+- {activity} · {time}
+- Your wave · {time}
+- Add to calendar
+- Duration
+- Open Google Calendar
+- Review the event in Google Calendar and choose Save.
+- Download calendar file
+- Open the file in Apple Calendar, Outlook or another calendar app to add it.
+- Open the downloaded file in your calendar to finish.
+- Review in Compass
+- Choose a time from the updated wave.
+- Choose a shorter session or a different time.
 
 ## Today in Compass · December 2026
 

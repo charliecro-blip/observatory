@@ -18,4 +18,5 @@ export * from "./customActivities";
 export * from "./googleCal";
 export * from "./testerProfile";
 export * from "./waveSync";
+export * from "./waveReminders";
 export * from "./usageEvents";

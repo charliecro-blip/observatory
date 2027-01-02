@@ -1,6 +1,6 @@
 // Picking, describing an activity and asking for ideas are alternate routes.
 // A checkbox always toggles a choice, even after an unfinished custom draft.
-function createIntakePicker({art,head,go,image,arrow,$,selection,journey,calendar,thumbnail}){
+function createIntakePicker({art,reminders,head,go,image,arrow,$,selection,journey,calendar,thumbnail,ready}){
   const examples=[
     ['first-draft','Write','pen'],['train-hard','Train','weight'],['deep-rest','Rest','flower']
   ];
@@ -48,22 +48,29 @@ function createIntakePicker({art,head,go,image,arrow,$,selection,journey,calenda
     const notes=[];
     if(journey.isSample())notes.push('These times use the sample chart.');
     if(calendar.checked())notes.push(calendar.summary()+'.');
-    else if(calendar.status()==='expired')notes.push(calendar.expiredMessage);
+    else if(calendar.automatic() && !S.goals.length)notes.push('We’ll check your Compass schedule when you choose an activity.');
     return notes.join(' ');
   }
   function previews(){
     if(S.onboarded||OB.step!==0)return;
     journey.prune();
+    if(S.loc && S.goals.length)calendar.prepare(ready);
     const note=$('fv-context');
     if(note)note.textContent=context();
     const revision=calendar.revision(),city=S.loc;
     const changed=revision!==lastRevision;
     lastRevision=revision;
+    const waiting=calendar.paused() && S.loc && S.goals.length;
+    const feedback=$('fv-check');
+    if(feedback)feedback.innerHTML=waiting?calendar.panel():'';
+    const next=$('fv-next');
+    if(next)next.hidden=!!waiting;
     if(!S.loc || !S.goals.length)return;
     lastMinute=Math.ceil(Date.now()/60000);
     for(const gl of S.goals){
       const target=$('fv-reply-'+gl.want);
       if(!target)continue;
+      if(waiting){target.textContent='';continue}
       if(changed)target.textContent='Finding a time…';
       journey.preview(gl,pg=>{
         if(!target.isConnected || OB.step!==0 || S.onboarded || !S.goals.includes(gl) ||
@@ -85,6 +92,7 @@ function createIntakePicker({art,head,go,image,arrow,$,selection,journey,calenda
         <button type="button" data-fv="custom" id="fv-custom"><span aria-hidden="true">+</span> Add your own</button>
       </div>
       <p id="fv-problem" class="small" role="alert"></p>
+      <div id="fv-check"></div>
       ${S.goals.length?`<button type="button" data-fv="continue" id="fv-next" class="fv-cta">${selection.nextLabel()} ${arrow}</button>`:''}
       ${full?'':'<button type="button" class="fv-link fv-help" data-fv="ideas">Help me choose</button>'}`;
   }
@@ -97,6 +105,7 @@ function createIntakePicker({art,head,go,image,arrow,$,selection,journey,calenda
       <div id="fv-actions">${actions()}</div>
       <p id="fv-context" class="small ff-privacy" role="status">${esc(context())}</p>
       <p class="small ff-privacy">Your choices last until you exit or refresh.</p>
+      ${reminders()}
     </section>`;
   }
   function update(focus,added=false){
@@ -214,7 +223,7 @@ function createIntakePicker({art,head,go,image,arrow,$,selection,journey,calenda
         $('fv-words')?.focus({preventScroll:true});
         break;
       case 'continue':
-        if(S.goals.length)journey.start(false);
+        if(S.goals.length&&!calendar.paused())journey.start(false);
         break;
       default:return false;
     }

@@ -37,9 +37,10 @@ async function check(zone: unknown = tz, token = "signed-in", allDay?: unknown) 
   const request = { get: (name: string) => name === "x-tester-id" ? "owner" : token,
     query: { tz:zone, from:0, until:1, testerId:"other", allDay } };
   const result = { status: 200, body: null as any };
-  const response = { status(n: number) { result.status=n; return this; },
+  const response = { setHeader:vi.fn(), status(n: number) { result.status=n; return this; },
     json(data: unknown) { result.body=data; } };
   await route.route.stack[0].handle(request, response);
+  expect(response.setHeader).toHaveBeenCalledWith("Cache-Control","private, no-store");
   return result;
 }
 
